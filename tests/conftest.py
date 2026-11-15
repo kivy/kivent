@@ -16,6 +16,7 @@ from kivy.lang import Builder
 
 import kivent_core
 import kivent_cymunk
+import kivent_lighting
 import kivent_maps.map_system
 import kivent_particles
 import kivent_projectiles
@@ -51,6 +52,8 @@ SYSTEMS = {
     'tile_map': 'MapSystem',
     'skeleton': 'SkeletonSystem',
     'renderer': 'Renderer',
+    'light': 'LightSystem',
+    'camera': 'GameView',
 }
 # What some systems need to know, such as another system
 SETTINGS = {

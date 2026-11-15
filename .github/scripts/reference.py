@@ -126,7 +126,9 @@ def scan(path):
         if not text or text.startswith('#'):
             i += 1
             continue
-        if re.match(r'[ru]?("""|\'\'\')', text):
+        # A long text can also have a name, such as a shader
+        if re.match(r'(\w+ = )?[ru]?("""|\'\'\')', text):
+            lines[i] = re.sub(r'^\s*\w+ = ', '', line)
             _, i = read_docstring(lines, i)
             continue
         depth = len(line) - len(line.lstrip())
@@ -345,7 +347,10 @@ class Writer:
 
     def write(self):
         pages = {page: self.write_page(page) for page in PAGES} | {'index': self.write_index()}
-        return pages, [f'has no words: {name}' for name in self.missing]
+        empty = [page for page in PAGES if not any(
+            classes or functions for _, _, classes, functions in self.pages[page])]
+        return pages, [f'has no words: {name}' for name in self.missing] + [
+            f'nothing was found for the page: {page}' for page in empty]
 
 
 def on_files(files, config):

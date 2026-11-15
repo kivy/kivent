@@ -42,7 +42,7 @@ def main(cymunk, *options):
     release = '--release' in options
     folders = {'cymunk': pathlib.Path(cymunk)}
     for name in ('core', 'cymunk', 'maps', 'particles', 'projectiles',
-                 'skeleton'):
+                 'skeleton', 'lighting'):
         folders[f'kivent-{name}'] = ROOT / 'modules' / name
     # It has no code, and installs all the others.
     folders['kivent'] = ROOT / 'modules' / 'kivent'

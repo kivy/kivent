@@ -20,7 +20,8 @@ import zipfile
 from email.parser import Parser
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MODULES = ('core', 'cymunk', 'maps', 'particles', 'projectiles', 'skeleton')
+MODULES = ('core', 'cymunk', 'maps', 'particles', 'projectiles', 'skeleton',
+           'lighting')
 PYTHONS = ('cp311', 'cp312', 'cp313', 'cp314')
 # Part of the name of the wheels, and the versions of Python they are for.
 WHEELS = {

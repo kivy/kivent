@@ -13,7 +13,7 @@ mkdir -p "$2"
 wheels=$(cd "$1" && pwd)
 output=$(cd "$2" && pwd)
 
-for module in core cymunk maps particles projectiles skeleton kivent; do
+for module in core cymunk maps particles projectiles skeleton lighting kivent; do
   PIP_FIND_LINKS=$wheels python -m build --sdist --outdir "$output" "modules/$module"
 done
 
@@ -23,7 +23,7 @@ work=$(mktemp -d)
 cp "$wheels"/cymunk-*.whl "$work"
 python -m venv "$work/venv"
 export PIP_FIND_LINKS="$output $work"
-export PIP_NO_BINARY=kivent,kivent-core,kivent-cymunk,kivent-maps,kivent-particles,kivent-projectiles,kivent-skeleton
+export PIP_NO_BINARY=kivent,kivent-core,kivent-cymunk,kivent-maps,kivent-particles,kivent-projectiles,kivent-skeleton,kivent-lighting
 "$work/venv/bin/python" -m pip install --no-cache-dir kivent
 KIVY_NO_ARGS=1 KIVY_GL_BACKEND=mock KIVY_WINDOW=sdl2 SDL_VIDEODRIVER=dummy \
   "$work/venv/bin/python" .github/scripts/import_extensions.py

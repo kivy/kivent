@@ -71,7 +71,7 @@ jobs:
           python -m pip install -r build-requirements.txt tmx six
           python -m pip install --no-build-isolation \
             "cymunk @ git+https://github.com/kivy/cymunk"
-          for module in core cymunk maps particles projectiles skeleton; do
+          for module in core cymunk maps particles projectiles skeleton lighting; do
             echo "::group::$module"
             python -m pip install --no-build-isolation --no-deps \
               "./modules/$module"

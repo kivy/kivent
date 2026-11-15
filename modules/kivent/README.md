@@ -9,7 +9,7 @@ This installs all of it:
 python -m pip install kivent
 ```
 
-There is no code in this package. It only brings these six, in the same version:
+There is no code in this package. It only brings these seven, in the same version:
 
 | Package | What it does |
 |---|---|
@@ -19,6 +19,7 @@ There is no code in this package. It only brings these six, in the same version:
 | `kivent-particles` | Fire, smoke and sparks |
 | `kivent-projectiles` | Weapons and bullets |
 | `kivent-skeleton` | Characters made of bones |
+| `kivent-lighting` | Night, torches and other lights |
 
 Do you want to stay on one version of Kivy? Use `kivent[kivy2]` or `kivent[kivy3]`.
 

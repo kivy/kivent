@@ -128,6 +128,7 @@ jobs:
           - kivent-particles
           - kivent-projectiles
           - kivent-skeleton
+          - kivent-lighting
           - kivent  # No code, it installs the others
     # An admin has to approve these environments. They have no password: PyPI
     # trusts this workflow. Each package needs its own, because PyPI wants

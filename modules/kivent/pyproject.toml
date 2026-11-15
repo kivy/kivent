@@ -49,6 +49,7 @@ dependencies = [
     "kivent-particles",
     "kivent-projectiles",
     "kivent-skeleton",
+    "kivent-lighting",
 ]
 
 [project.urls]
@@ -73,3 +74,4 @@ kivent-maps = { path = "../maps" }
 kivent-particles = { path = "../particles" }
 kivent-projectiles = { path = "../projectiles" }
 kivent-skeleton = { path = "../skeleton" }
+kivent-lighting = { path = "../lighting" }

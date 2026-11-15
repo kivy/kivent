@@ -78,6 +78,7 @@ python -m pip install --no-build-isolation ./modules/maps
 python -m pip install --no-build-isolation ./modules/particles
 python -m pip install --no-build-isolation ./modules/projectiles
 python -m pip install --no-build-isolation ./modules/skeleton
+python -m pip install --no-build-isolation ./modules/lighting
 ```
 
 The [install page][install] shows how to get a compiler, how to choose between
@@ -116,6 +117,7 @@ KivEnt is split into modules, so a game only needs the ones it uses.
 | `kivent_particles` | Particle effects, such as fire and smoke | `kivent_core` |
 | `kivent_projectiles` | Weapons and bullets | `kivent_core`, `kivent_cymunk`, `kivent_particles` |
 | `kivent_skeleton` | Characters made of bones, with smooth moves | `kivent_core` |
+| `kivent_lighting` | Night, torches and other lights | `kivent_core` |
 
 ## Get help
 

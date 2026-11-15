@@ -167,6 +167,7 @@ renderers for shapes without a picture have `poly` in their name. They only want
 | `default_gameview` | [GameView](../reference/camera.md#GameView) | none: it is [the camera](camera.md) |
 | `default_map` | [GameMap](../reference/camera.md#GameMap) | none: it knows how big the world is |
 | `tile_map` | [MapSystem](../reference/maps.md#MapSystem) | `init_entities_from_map` writes it [for you](maps.md) |
+| `light` | [LightSystem](../reference/lighting.md#LightSystem) | `{'radius': 200}`: makes [night and lights](lighting.md) |
 
 These have `do_components: False` or fill themselves. Asking an entity for its camera is an
 error.

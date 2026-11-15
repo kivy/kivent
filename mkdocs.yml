@@ -119,6 +119,7 @@ nav:
       - Weapons and bullets: guides/projectiles.md
       - Characters made of bones: guides/skeleton.md
       - Characters from Rigby2D: guides/rigs.md
+      - Night and lights: guides/lighting.md
       - Memory and zones: guides/memory.md
       - Fast Python: guides/fast_python.md
   - Examples: examples.md
@@ -141,6 +142,7 @@ nav:
       - Maps (kivent_maps): reference/maps.md
       - Projectiles (kivent_projectiles): reference/projectiles.md
       - Skeletons (kivent_skeleton): reference/skeleton.md
+      - Lights (kivent_lighting): reference/lighting.md
       - Inside the drawing: reference/drawing.md
       - Inside the memory: reference/memory.md
   - Help: help.md

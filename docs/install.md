@@ -93,7 +93,7 @@ Kivy has to be there already.
 
 ??? info "Do you have a Mac?"
     The Mac packages of a new test build sometimes come later than the others. Then pip takes the newest build
-    that has them, so yours can be some days old. A new module can be missing in it, such as `kivent-skeleton`.
+    that has them, so yours can be some days old. A new module can be missing in it, such as `kivent-lighting`.
     This shows what you have:
 
     ```bash
@@ -105,7 +105,7 @@ Kivy has to be there already.
     `install`.
 
 ??? info "Do you only want some of the modules?"
-    `kivent` brings all six. You can also name the ones you need. `kivent-core` is
+    `kivent` brings all seven. You can also name the ones you need. `kivent-core` is
     the engine, and always comes along:
 
     ```bash
@@ -120,6 +120,7 @@ Kivy has to be there already.
     | `kivent-particles` | Fire, smoke and sparks |
     | `kivent-projectiles` | Weapons and bullets |
     | `kivent-skeleton` | Characters made of bones |
+    | `kivent-lighting` | Night, torches and other lights |
 
     With uv: `uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk`
 
@@ -299,6 +300,7 @@ cd kivent
     python -m pip install --no-build-isolation ./modules/particles
     python -m pip install --no-build-isolation ./modules/projectiles
     python -m pip install --no-build-isolation ./modules/skeleton
+    python -m pip install --no-build-isolation ./modules/lighting
     ```
 
 === "macOS"
@@ -351,6 +353,7 @@ Get a drink while it works. :coffee:
     uv pip install --no-build-isolation ./modules/particles
     uv pip install --no-build-isolation ./modules/projectiles
     uv pip install --no-build-isolation ./modules/skeleton
+    uv pip install --no-build-isolation ./modules/lighting
     ```
 
     On Windows, also run this after the second command:
@@ -416,6 +419,7 @@ Get a drink while it works. :coffee:
         kivent-particles = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         kivent-projectiles = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         kivent-skeleton = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
+        kivent-lighting = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         ```
 
     **Using pip?** `pip` can't install these modules straight from GitHub, because

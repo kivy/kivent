@@ -1,11 +1,11 @@
 ---
 title: Examples
-description: Twenty-one little games that come with KivEnt. Pick one, play it, and see how it works.
+description: Twenty-two little games that come with KivEnt. Pick one, play it, and see how it works.
 ---
 
 # Examples
 
-KivEnt comes with 21 little games. Pick one, and play!
+KivEnt comes with 22 little games. Pick one, and play!
 
 ![All the examples running](images/examples.gif){ .game }
 
@@ -35,3 +35,4 @@ python main.py
 | `18_haunted_forest` | A whole game with a sword and monsters | [The haunted forest](tutorial/forest/index.md) |
 | `19_gem_forest` | A whole game made of classes | [The gem forest](tutorial/objects/index.md) |
 | `20_robot` | A robot made of bones that walks, waves and jumps | [Lesson 18](tutorial/robot.md) |
+| `21_night` | A dark forest with a lantern, fireflies and ghosts | [Lesson 19](tutorial/night.md) |

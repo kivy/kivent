@@ -1,0 +1,146 @@
+# from math import cos, hypot, sin => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+from math import cos, hypot, sin => Three tools for places. `cos` and `sin` draw circles, and `hypot` says how far away something is.
+from os.path import abspath, dirname, join => Tools to find files on your computer.
+from random import Random => A box of luck. With the same number, you always get the same luck.
+import kivent_lighting => The helper for night and lights. Loading it is enough: now the kv file knows `LightSystem`.
+from kivy.animation import Animation => `Animation` changes something slowly, for example from night to day.
+from kivy.properties import ListProperty => A list that the kv file can watch.
+# EXAMPLES = dirname(dirname(abspath(__file__))) => Pictures and colors | Some things that we need again and again get a name.
+EXAMPLES = dirname(dirname(abspath(__file__))) => The folder `examples`: two steps up from this file.
+PICTURES = join(EXAMPLES, '19_gem_forest', 'assets', 'forest.atlas') => The trees, the girl and the ghosts are the ones from the gem forest.
+NIGHT = (.07, .08, .2) => The color of the night: red, green and blue, from 0 to 1. A bit of blue looks like moonlight.
+DAY = (1, 1, 1) => The color of the day. With 1 everywhere, the pictures look as they are.
+# LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3, => Three kinds of light | Each one is a small list of words.
+LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3, => The lantern shines 260 far. Its color is orange, here from 0 to 255. It's a bit stronger than normal, which is 1.
+'flicker': .12, 'glow': .1} => It flickers a little, like fire. And the air around it shines a tiny bit.
+GHOST_LIGHT = {'radius': 120, 'color': (150, 255, 190), 'strength': .8, => A ghost has a small, green light. It's weaker than normal.
+'flicker': .3, 'glow': .12} => It flickers more. Brrr!
+FIREFLY = {'radius': 26, 'color': (255, 240, 120), 'strength': 1.2, => A firefly is a tiny, yellow light.
+'flicker': .9, 'glow': 1} => It goes almost off and on again. The air shines as much as possible, so you see it where nothing else is.
+# class Walker(GameSystem): => The helper that moves
+class Walker(GameSystem): => Our own helper. KivEnt calls it again and again.
+[Walker] self.gameworld.parent.move(dt) => Ask the game to move everyone. `dt` is the time that went by.
+Factory.register('Walker', cls=Walker) => Tell the kv file about our helper.
+class Night(Widget): => This is our game.
+sky = ListProperty(NIGHT) => The color of the sky now. It starts with night. The light helper watches it.
+hero = None => The girl. She isn't there yet.
+['position', 'animation', 'walker', 'camera', 'ground', => ...these: who knows the places, who swaps the pictures, who walks, who looks, who draws the grass...
+'renderer', 'light'], callback=self.start) => ...who draws all the others, and who makes the lights. Then call `start`.
+self.load_pictures() => Get the pictures.
+systems_added=['ground', 'renderer', 'light']) => In this screen, you see the grass, the others and the light.
+self.make_forest() => Plant the trees, and let everyone in.
+# def load_pictures(self): => Get the pictures
+def load_pictures(self): => Our own piece of code, with a name.
+world = self.gameworld => A short name, so we have to type less.
+pictures = texture_manager.load_atlas(PICTURES, mag_filter='nearest') => Load all pictures. `nearest` keeps the pixels sharp.
+for name, key in pictures.items(): => Look at every picture, one after the other.
+width, height = texture_manager.get_size(key) => How big is it?
+world.model_manager.load_textured_rectangle( => Make a rectangle for it...
+'vertex_format_4f', width, height, name, name) => ...with the same size and the same name.
+for name, picture, count in ( => Now the animations. Each one has a name, the name of its pictures, and how many there are:
+('stand', 'down', 1), ('walk', 'down', 4), => she stands with one picture, and walks with four.
+('ghost', 'ghost', 4)): => A ghost has four, too.
+world.animation_manager.load_animation(name, count, [ => Make the animation:
+{'texture': f'{picture}{n}', 'model': f'{picture}{n}', => the picture `down1`, then `down2`, and so on.
+'duration': 120} for n in range(1, count + 1)]) => Show each one for 120 thousandths of a second.
+# def make(self, picture, x, y, animation=None, light=None): => Put something into the forest
+def make(self, picture, x, y, animation=None, light=None): => Tell it which picture you want and where. An animation and a light are extra.
+[make] box = {'position': (x, y), => Everything about the new thing goes into a box. First its place...
+'renderer': {'texture': picture, 'model_key': picture}} => ...then its picture.
+[make] if animation: => Does it move its legs?
+box['animation'] = {'name': animation, 'loop': True} => Then the animation goes into the box. `loop` means again and again.
+[make] if light: => Does it shine?
+box['light'] = light => **Then the light goes into the box. That's all!** Now it carries its light wherever it goes.
+entity_id = self.gameworld.init_entity(box, list(box)) => Make it. You get its number.
+return self.gameworld.entities[entity_id] => Give back the thing with this number.
+# def make_forest(self): => Plant the forest
+def make_forest(self): => Our own piece of code again.
+lucky = Random(5) => Luck that is the same every time. So the forest always looks the same.
+for x in range(240, 1920, 480): => Go to the right in big steps...
+for y in range(240, 1440, 480): => ...and up in big steps.
+self.gameworld.init_entity({ => In every place, make a piece of ground.
+'position': (x, y), => It's here...
+'ground': {'texture': 'grass', 'model_key': 'grass'}, => ...and it's grass.
+}, ['position', 'ground']) => First the place, then the picture.
+for x in range(100, 1900, 190): => Now the trees. Go to the right again...
+for y in range(100, 1400, 210): => ...and up.
+x2, y2 = x + lucky.randrange(90), y + lucky.randrange(90) => Move each one a bit, or they stand like soldiers.
+if hypot(x2 - 960, y2 - 700) > 170: => Is it far enough from the middle? The girl stands there.
+self.make(lucky.choice(( => Then plant one of these:
+'tree1', 'tree2', 'bush', 'stone')), x2, y2) => a tree, another tree, a bush or a stone. None of them has a light.
+# self.flying = [] => Let the lights in
+self.flying = [] => A list for everyone who flies.
+for _ in range(70): => Do this 70 times:
+x, y = lucky.randrange(100, 1800), lucky.randrange(100, 1350) => Pick a place.
+firefly = self.gameworld.init_entity( => Make a firefly.
+{'position': (x, y), 'light': FIREFLY}, ['position', 'light']) => It has only a place and a light. **A light doesn't need a picture.**
+[make_forest] self.flying.append( => Write it into the list:
+(self.gameworld.entities[firefly].position, x, y, .9, 45)) => its place, the middle of its circle, how fast it flies, and how far.
+for _ in range(7): => Do this 7 times:
+x, y = lucky.randrange(200, 1700), lucky.randrange(200, 1250) => Pick a place.
+ghost = self.make('ghost1', x, y, 'ghost', GHOST_LIGHT) => Make a ghost, with its light.
+self.flying.append((ghost.position, x, y, .5, 150)) => It flies slower than a firefly, and in a larger circle.
+self.hero = self.make('down1', 960, 700, 'stand', LANTERN) => Here she comes, with her lantern!
+self.goal = (960, 700) => The place where she wants to go. She is already there.
+self.time = 0 => A clock that starts at 0.
+self.ids.camera.entity_to_focus = self.hero.entity_id => The camera follows her.
+self.ids.camera.look_at((960, 700)) => And it starts there.
+# def move(self, dt): => Everybody moves
+def move(self, dt): => Our helper calls this again and again.
+[move] if self.hero is None: => Is she not here yet?
+[move] return => Then wait.
+self.time += dt => Our clock ticks.
+for number, (place, x, y, speed, far) in enumerate(self.flying): => Look at everyone who flies. `number` counts them: 0, 1, 2...
+turn = self.time * speed + number => Where on the circle is it now? The number makes everyone start somewhere else.
+place.pos = (x + far * cos(turn), y + far * .6 * sin(turn)) => Put it there. `.6` makes the circle flat. **The light comes along by itself.**
+place = self.hero.position => Now the girl.
+far_x, far_y = self.goal[0] - place.x, self.goal[1] - place.y => How far is it to the right, and how far up?
+far = hypot(far_x, far_y) => And how far straight?
+name = 'walk' if far > 5 else 'stand' => If it's more than 5, she walks. If not, she stands.
+if name != self.hero.animation.animation: => Is she doing something else now?
+self.hero.animation.animation = name => Then change it. Only then, or she would start again with every step.
+if far > 5: => Does she still have to walk?
+step = 220 * dt / far => She walks 220 in a second. How big is this step, compared to the whole way?
+place.pos = (place.x + far_x * step, place.y + far_y * step) => Do this step.
+# def on_touch_down(self, touch): => Walk to your finger
+def on_touch_down(self, touch): => Kivy calls this when you tap or click.
+if super().on_touch_down(touch): => Did you press a button?
+[on_touch_down] return True => The tap is done, and nobody else has to look at it.
+self.goal = self.ids.camera.convert_from_screen_to_world(touch.pos) => The camera has moved, so ask it: which place in the forest is under your finger?
+# def switch_lantern(self): => Lantern on, lantern off
+def switch_lantern(self): => The button **Lantern** calls this.
+self.hero.light.on = not self.hero.light.on => `not` turns it around: on becomes off, and off becomes on.
+# def change_time(self): => Night and day
+def change_time(self): => The button **Night or day** calls this.
+is_night = self.sky[0] < .5 => Is the sky dark now?
+Animation(sky=DAY if is_night else NIGHT, d=2).start(self) => Then change it to day, or else to night. It takes 2 seconds, like a small sunrise.
+Window.clearcolor = (.09, .31, .27, 1) => The color behind everything: dark green.
+return Night() => Make the game, and show it.
+LightSystem: => **The helper that makes night and lights.**
+[LightSystem] gameview: 'camera' => It looks through the camera, so the lights stay with their things.
+darkness: root.sky => The color of the night is `sky` from `main.py`. When `sky` changes, the night changes.
+render_system_order: ['light', 'renderer', 'ground'] => What is in front? The first one. The light has to be there, because it makes everything behind it dark.
+BoxLayout: => Puts the buttons next to each other.
+size: root.width, '60sp' => As wide as the window, and high enough for a finger.
+text: 'Lantern' => The word on the first button.
+on_press: root.switch_lantern() => When you press it, call `switch_lantern` in `main.py`.
+text: 'Night or day' => The word on the second button.
+on_press: root.change_time() => When you press it, call `change_time` in `main.py`.
+def on_kv_post(self, base_widget): => Kivy calls this when the kv file is read.
+self.gameworld = self.ids.gameworld => Get the game world from the kv file.
+def start(self): => When everything is ready, this happens.
+self.gameworld.add_state( => A **state** is like a screen of the game. Make one:
+state_name='main', screenmanager_screen='main', => its name is `main`, and it shows the screen `main`.
+# <Night>: => The game world
+<Night>: => The rule for our game: "every `Night` looks like this".
+gamescreenmanager: screens => The screens are below, under this name.
+Walker: => Our own helper from `main.py`.
+do_components: False => It has no part in the boxes of the things. It just asks the game to move them.
+id: camera => Python can find it with this name.
+camera_scale: 600 / max(1, root.height) => You always see 600 of the forest from bottom to top, in every window.
+camera_speed_multiplier: 5 => How fast the camera follows her.
+do_scroll: False => Your finger doesn't pull the camera. It tells her where to go.
+system_names: ['ground', 'position'] => It draws only things with a `ground`, and asks `position` where they are.
+gameview: 'camera' => It looks through the camera.
+y_sort: True => Who stands lower is in front. So she can walk behind a tree.
+id: screens => The game world finds the screens with this name.

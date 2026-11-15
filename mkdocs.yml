@@ -88,6 +88,7 @@ nav:
       - 16. Drawings that bump: tutorial/bumpy_drawings.md
       - "17. Hold on tight!": tutorial/holding.md
       - "18. Hello, robot!": tutorial/robot.md
+      - "19. Good night, forest!": tutorial/night.md
       - A faster helper: tutorial/cython.md
       - The haunted forest:
           - tutorial/forest/index.md

@@ -140,6 +140,7 @@ id: camera => Python can find it with this name.
 camera_scale: 600 / max(1, root.height) => You always see 600 of the forest from bottom to top, in every window.
 camera_speed_multiplier: 5 => How fast the camera follows her.
 do_scroll: False => Your finger doesn't pull the camera. It tells her where to go.
+touch_pass_through: True => The camera keeps no touch for itself. So `Night` hears where you tap.
 system_names: ['ground', 'position'] => It draws only things with a `ground`, and asks `position` where they are.
 gameview: 'camera' => It looks through the camera.
 y_sort: True => Who stands lower is in front. So she can walk behind a tree.

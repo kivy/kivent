@@ -498,6 +498,7 @@ The world is big, and the camera sees one part of it.
             camera_speed_multiplier: 5
             do_scroll_lock: False
             do_scroll: False
+            touch_pass_through: True
             render_system_order: ['light', 'renderer', 'ground']
 ```
 
@@ -513,13 +514,14 @@ The world is big, and the camera sees one part of it.
 | 25 | How fast the camera follows her. |
 | 26 | The camera may go anywhere. With `True`, it must stay inside the map. |
 | 27 | Your finger doesn't pull the camera. It tells her where to go. |
-| 28 | What is in front? The first one. The light has to be there, because it makes everything behind it dark. |
+| 28 | The camera keeps no touch for itself. So `Night` hears where you tap. |
+| 29 | What is in front? The first one. The light has to be there, because it makes everything behind it dark. |
 
 ### Helper: draw it!
 
 This one puts the pictures on the screen.
 
-```yaml title="yourappname.kv" linenums="29"
+```yaml title="yourappname.kv" linenums="30"
         Renderer:
             system_id: 'ground'
             system_names: ['ground', 'position']
@@ -542,30 +544,30 @@ This one puts the pictures on the screen.
 
 | Line | What it does |
 |---|---|
-| 29 | Make the helper that draws. |
-| 30 | Its name is `ground`. Python uses this name too. |
-| 31 | It draws only things with a `ground`, and asks `position` where they are. |
-| 32 | It works for our game world. |
-| 33 | It looks through the camera. |
-| 34 | It looks after the things in the room `general`. |
-| 35 | Use `positionshader.glsl`. That is a **shader**: a little program for the graphics card that puts the dots on the screen. You don't have to change it. |
-| 36 | Make the helper that draws. |
-| 37 | It works for our game world. |
-| 38 | It looks through the camera. |
-| 39 | It looks after the things in the room `general`. |
-| 40 | Who stands lower is in front. So she can walk behind a tree. |
-| 41 | Use `positionshader.glsl`. That is a **shader**: a little program for the graphics card that puts the dots on the screen. You don't have to change it. |
-| 42 | **The helper that makes night and lights.** |
-| 43 | A shortcut. Python can now say `self.gameworld`. |
-| 44 | It looks through the camera, so the lights stay with their things. |
-| 45 | It looks after the things in the room `general`. |
-| 46 | The color of the night is `sky` from `main.py`. When `sky` changes, the night changes. |
+| 30 | Make the helper that draws. |
+| 31 | Its name is `ground`. Python uses this name too. |
+| 32 | It draws only things with a `ground`, and asks `position` where they are. |
+| 33 | It works for our game world. |
+| 34 | It looks through the camera. |
+| 35 | It looks after the things in the room `general`. |
+| 36 | Use `positionshader.glsl`. That is a **shader**: a little program for the graphics card that puts the dots on the screen. You don't have to change it. |
+| 37 | Make the helper that draws. |
+| 38 | It works for our game world. |
+| 39 | It looks through the camera. |
+| 40 | It looks after the things in the room `general`. |
+| 41 | Who stands lower is in front. So she can walk behind a tree. |
+| 42 | Use `positionshader.glsl`. That is a **shader**: a little program for the graphics card that puts the dots on the screen. You don't have to change it. |
+| 43 | **The helper that makes night and lights.** |
+| 44 | A shortcut. Python can now say `self.gameworld`. |
+| 45 | It looks through the camera, so the lights stay with their things. |
+| 46 | It looks after the things in the room `general`. |
+| 47 | The color of the night is `sky` from `main.py`. When `sky` changes, the night changes. |
 
 ### The pages
 
 A game can have pages: a menu, the game, the end. This helper shows the right one.
 
-```yaml title="yourappname.kv" linenums="47"
+```yaml title="yourappname.kv" linenums="48"
     GameScreenManager:
         id: screens
         size: root.size
@@ -584,20 +586,20 @@ A game can have pages: a menu, the game, the end. This helper shows the right on
 
 | Line | What it does |
 |---|---|
-| 47 | Make the helper that shows the pages. |
-| 48 | The game world finds the screens with this name. |
-| 49 | As big as the thing it is in. |
-| 50 | A shortcut. Python can now say `self.gameworld`. |
-| 51 | One page. |
-| 52 | The name of the page. It's the same name as in `screenmanager_screen='main'`. |
-| 53 | Puts the buttons next to each other. |
-| 54 | As wide as the window, and high enough for a finger. |
-| 55 | A button that you can press. |
-| 56 | The word on the first button. |
-| 57 | When you press it, call `switch_lantern` in `main.py`. |
-| 58 | A button that you can press. |
-| 59 | The word on the second button. |
-| 60 | When you press it, call `change_time` in `main.py`. |
+| 48 | Make the helper that shows the pages. |
+| 49 | The game world finds the screens with this name. |
+| 50 | As big as the thing it is in. |
+| 51 | A shortcut. Python can now say `self.gameworld`. |
+| 52 | One page. |
+| 53 | The name of the page. It's the same name as in `screenmanager_screen='main'`. |
+| 54 | Puts the buttons next to each other. |
+| 55 | As wide as the window, and high enough for a finger. |
+| 56 | A button that you can press. |
+| 57 | The word on the first button. |
+| 58 | When you press it, call `switch_lantern` in `main.py`. |
+| 59 | A button that you can press. |
+| 60 | The word on the second button. |
+| 61 | When you press it, call `change_time` in `main.py`. |
 
 The guide [Night and lights](../guides/lighting.md) explains every word that a light knows.
 

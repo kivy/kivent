@@ -1,0 +1,148 @@
+from math import cos, hypot, sin
+from os.path import abspath, dirname, join
+from random import Random
+
+import kivent_core
+import kivent_lighting
+from kivent_core.managers.resource_managers import texture_manager
+from kivent_core.systems.gamesystem import GameSystem
+from kivy.animation import Animation
+from kivy.app import App
+from kivy.core.window import Window
+from kivy.factory import Factory
+from kivy.properties import ListProperty
+from kivy.uix.widget import Widget
+
+EXAMPLES = dirname(dirname(abspath(__file__)))
+PICTURES = join(EXAMPLES, '19_gem_forest', 'assets', 'forest.atlas')
+NIGHT = (.07, .08, .2)
+DAY = (1, 1, 1)
+
+LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3,
+           'flicker': .12, 'glow': .1}
+GHOST_LIGHT = {'radius': 120, 'color': (150, 255, 190), 'strength': .8,
+               'flicker': .3, 'glow': .12}
+FIREFLY = {'radius': 26, 'color': (255, 240, 120), 'strength': 1.2,
+           'flicker': .9, 'glow': 1}
+
+
+class Walker(GameSystem):
+    def update(self, dt):
+        self.gameworld.parent.move(dt)
+
+
+Factory.register('Walker', cls=Walker)
+
+
+class Night(Widget):
+    sky = ListProperty(NIGHT)
+    hero = None
+
+    def on_kv_post(self, base_widget):
+        self.gameworld = self.ids.gameworld
+        self.gameworld.init_gameworld(
+            ['position', 'animation', 'walker', 'camera', 'ground',
+             'renderer', 'light'], callback=self.start)
+
+    def start(self):
+        self.load_pictures()
+        self.gameworld.add_state(
+            state_name='main', screenmanager_screen='main',
+            systems_added=['ground', 'renderer', 'light'])
+        self.gameworld.state = 'main'
+        self.make_forest()
+
+    def load_pictures(self):
+        world = self.gameworld
+        pictures = texture_manager.load_atlas(PICTURES, mag_filter='nearest')
+        for name, key in pictures.items():
+            width, height = texture_manager.get_size(key)
+            world.model_manager.load_textured_rectangle(
+                'vertex_format_4f', width, height, name, name)
+        for name, picture, count in (
+                ('stand', 'down', 1), ('walk', 'down', 4),
+                ('ghost', 'ghost', 4)):
+            world.animation_manager.load_animation(name, count, [
+                {'texture': f'{picture}{n}', 'model': f'{picture}{n}',
+                 'duration': 120} for n in range(1, count + 1)])
+
+    def make(self, picture, x, y, animation=None, light=None):
+        box = {'position': (x, y),
+               'renderer': {'texture': picture, 'model_key': picture}}
+        if animation:
+            box['animation'] = {'name': animation, 'loop': True}
+        if light:
+            box['light'] = light
+        entity_id = self.gameworld.init_entity(box, list(box))
+        return self.gameworld.entities[entity_id]
+
+    def make_forest(self):
+        lucky = Random(5)
+        for x in range(240, 1920, 480):
+            for y in range(240, 1440, 480):
+                self.gameworld.init_entity({
+                    'position': (x, y),
+                    'ground': {'texture': 'grass', 'model_key': 'grass'},
+                }, ['position', 'ground'])
+        for x in range(100, 1900, 190):
+            for y in range(100, 1400, 210):
+                x2, y2 = x + lucky.randrange(90), y + lucky.randrange(90)
+                if hypot(x2 - 960, y2 - 700) > 170:
+                    self.make(lucky.choice((
+                        'tree1', 'tree2', 'bush', 'stone')), x2, y2)
+        self.flying = []
+        for _ in range(70):
+            x, y = lucky.randrange(100, 1800), lucky.randrange(100, 1350)
+            firefly = self.gameworld.init_entity(
+                {'position': (x, y), 'light': FIREFLY}, ['position', 'light'])
+            self.flying.append(
+                (self.gameworld.entities[firefly].position, x, y, .9, 45))
+        for _ in range(7):
+            x, y = lucky.randrange(200, 1700), lucky.randrange(200, 1250)
+            ghost = self.make('ghost1', x, y, 'ghost', GHOST_LIGHT)
+            self.flying.append((ghost.position, x, y, .5, 150))
+        self.hero = self.make('down1', 960, 700, 'stand', LANTERN)
+        self.goal = (960, 700)
+        self.time = 0
+        self.ids.camera.entity_to_focus = self.hero.entity_id
+        self.ids.camera.look_at((960, 700))
+
+    def move(self, dt):
+        if self.hero is None:
+            return
+        self.time += dt
+        for number, (place, x, y, speed, far) in enumerate(self.flying):
+            turn = self.time * speed + number
+            place.pos = (x + far * cos(turn), y + far * .6 * sin(turn))
+        place = self.hero.position
+        far_x, far_y = self.goal[0] - place.x, self.goal[1] - place.y
+        far = hypot(far_x, far_y)
+        name = 'walk' if far > 5 else 'stand'
+        if name != self.hero.animation.animation:
+            self.hero.animation.animation = name
+        if far > 5:
+            step = 220 * dt / far
+            place.pos = (place.x + far_x * step, place.y + far_y * step)
+
+    def on_touch_down(self, touch):
+        if super().on_touch_down(touch):
+            return True
+        self.goal = self.ids.camera.convert_from_screen_to_world(touch.pos)
+        return True
+
+    def switch_lantern(self):
+        self.hero.light.on = not self.hero.light.on
+
+    def change_time(self):
+        is_night = self.sky[0] < .5
+        Animation(sky=DAY if is_night else NIGHT, d=2).start(self)
+
+
+class YourAppNameApp(App):
+    def build(self):
+        Window.clearcolor = (.09, .31, .27, 1)
+        return Night()
+
+
+if __name__ == '__main__':
+    YourAppNameApp().run()

@@ -39,7 +39,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Topic :: Software Development :: User Interfaces",
 ]
-dependencies = ["kivent-core"]
+dependencies = ["kivent-core", "cymunk @ git+https://github.com/kivy/cymunk"]
 
 [build-system]
 requires = [

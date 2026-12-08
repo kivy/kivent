@@ -594,7 +594,7 @@ cdef class TextureManager(GameManager):
             self._sizes[key_count] = size
             self._key_index[key_count] = name
             self._texkey_index[key_count] = key_count
-            self._uvs[key_count] = [0., 0., 1., 1.]
+            self._uvs[key_count] = [0., 1., 1., 0.]
             self._groups[key_count] = [key_count]
             self._key_count += 1
         return key_count
@@ -611,7 +611,7 @@ cdef class TextureManager(GameManager):
             self._keys[name] = key_count
             self._key_index[key_count] = name
             self._texkey_index[key_count] = key_count
-            self._uvs[key_count] = [0., 0., 1., 1.]
+            self._uvs[key_count] = [0., 1., 1., 0.]
             self._groups[key_count] = [key_count]
             self._key_count += 1
         return key_count

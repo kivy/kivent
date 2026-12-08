@@ -417,7 +417,7 @@ cdef class VertexModel:
 
     def flip_textured_rectangle_vertically(self):
         '''
-        Flip the texture of the quad horizontally
+        Flip the texture of the quad vertically
         Will assume your using a textured quad model.
         Will assume your vertex format have a 'pos' and 'uvs' array of size 2.
 

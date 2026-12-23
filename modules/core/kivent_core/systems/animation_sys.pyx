@@ -184,6 +184,8 @@ cdef class AnimationSystem(StaticMemGameSystem):
                 continue
             if current_index == <unsigned int>-1 and anim_comp.loop:
                 current_index = 0
+                anim_comp.current_frame_index = current_index
+                anim_comp.current_duration = 0
             frame = frame_list[current_index]
             frame_data = <FrameStruct*>frame.frame_pointer
 

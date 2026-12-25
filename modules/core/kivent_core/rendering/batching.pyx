@@ -412,7 +412,7 @@ cdef class BatchManager:
         **warning: only 'triangles' is supported at the moment**
         '''
         self.mode_str = mode
-        if mode is 'triangles':
+        if mode == 'triangles':
             self.mode = GL_TRIANGLES
         elif mode == 'points':
             self.mode = GL_POINTS

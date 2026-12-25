@@ -1,0 +1,99 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    # Entries marked experimental are reported but don't fail the workflow.
+    continue-on-error: ${{ matrix.experimental || false }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.12', '3.13', '3.14']
+        include:
+          # macOS runners are scarce, so only the newest Python is built there.
+          - os: macos-latest
+            python: '3.14'
+          # Kivy 2.x has no Python 3.15 wheel, so pip builds it from source.
+          - os: ubuntu-latest
+            python: '3.15'
+            experimental: true
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libgles2-mesa-dev \
+            libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
+
+      - name: Install Windows libraries
+        if: runner.os == 'Windows'
+        run: python -m pip install kivy_deps.glew_dev kivy_deps.sdl2_dev
+
+      # The modules aren't on PyPI and build against each other, so they are
+      # built in order in one environment instead of in isolation.
+      - name: Install build requirements
+        run: |
+          python -m pip install --upgrade pip
+          python - <<'EOF' > build-requirements.txt
+          import tomllib
+          with open('modules/core/pyproject.toml', 'rb') as f:
+              print('\n'.join(tomllib.load(f)['build-system']['requires']))
+          EOF
+          cat build-requirements.txt
+          python -m pip install -r build-requirements.txt
+          python -m pip install --no-build-isolation \
+            "cymunk @ git+https://github.com/kivy/cymunk"
+          python -m pip install tmx six
+
+      - name: Build and install modules
+        run: |
+          for module in core cymunk maps particles projectiles; do
+            echo "::group::$module"
+            python -m pip wheel --no-build-isolation --no-deps \
+              -w "dist/$module" "./modules/$module"
+            python -m pip install --no-deps "dist/$module"/*.whl
+            echo "::endgroup::"
+          done
+
+      # Runners have no display or GPU, so this only checks that every
+      # compiled extension loads.
+      - name: Import every extension
+        env:
+          KIVY_NO_ARGS: '1'
+          KIVY_GL_BACKEND: mock
+          # Kivy's X11 fallback exits the process when there is no display.
+          KIVY_WINDOW: sdl2
+          SDL_VIDEODRIVER: dummy
+        run: python .github/scripts/import_extensions.py
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.os }}-py${{ matrix.python }}
+          path: dist/*/*.whl
+          retention-days: 7

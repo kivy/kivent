@@ -42,7 +42,7 @@ def main():
                 print(f'FAILED {name}', file=sys.stderr)
                 traceback.print_exc()
         print(f'{package}: {loaded}/{len(names)} extensions loaded')
-    return 1 if failed else 0
+    return int(bool(failed))
 
 
 if __name__ == '__main__':

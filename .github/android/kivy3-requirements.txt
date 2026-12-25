@@ -1,0 +1,6 @@
+# A development version of Kivy 3, for the Kivy 3 test app. The index gets a
+# new one now and then, and may drop old ones.
+--extra-index-url https://elliotgarbus.github.io/kivy-mobile-wheels/simple/
+kivy==3.0.0.dev202611071844 \
+    --hash=sha256:46d0a16d58ce748c2bb85f3de99b7218506d7db58631a13a51feec03a2514e6f \
+    --hash=sha256:2b83d34f502a21ab18cbeee9acb451b2d9cb92f37c614d5170b8363a4103f100

@@ -58,6 +58,8 @@ KV = '''
 
 
 def run():
+    import kivy
+    report(f'running on Kivy {kivy.__version__}')
     load_extensions()
 
     from kivy.app import App
@@ -123,7 +125,7 @@ def run():
             # Nothing but the objects is drawn, on a black background.
             Window.clear()
             Window.render_context.draw()
-            width, height = Window.system_size
+            width, height = Window.size
             data = glReadPixels(
                 0, 0, int(width), int(height), GL_RGBA, GL_UNSIGNED_BYTE)
             return sum(

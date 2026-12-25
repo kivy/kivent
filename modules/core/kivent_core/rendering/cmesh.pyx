@@ -13,9 +13,6 @@ cdef class CMesh(VertexInstruction):
         self._batch = batch
 
 
-    def __dealloc__(self):
-        self._batch.clear_frames()
-
     cdef int apply(self) except -1:
         if self.flags & GI_NEEDS_UPDATE:
             self._batch.current_frame += 1

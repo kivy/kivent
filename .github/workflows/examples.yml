@@ -1,0 +1,74 @@
+name: Examples
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  examples:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest and newest versions that Kivy 2.x has wheels for.
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      # Xvfb is a virtual screen, and Mesa draws OpenGL without a GPU.
+      - name: Install Linux libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libgl1-mesa-dri \
+            libmtdev1 xvfb
+
+      # The modules aren't on PyPI and build against each other, so they are
+      # built in order in one environment instead of in isolation.
+      - name: Build and install modules
+        run: |
+          python -m pip install --upgrade pip
+          python - <<'EOF' > build-requirements.txt
+          import tomllib
+          with open('modules/core/pyproject.toml', 'rb') as f:
+              print('\n'.join(tomllib.load(f)['build-system']['requires']))
+          EOF
+          python -m pip install -r build-requirements.txt tmx six
+          python -m pip install --no-build-isolation \
+            "cymunk @ git+https://github.com/kivy/cymunk"
+          for module in core cymunk maps particles projectiles; do
+            echo "::group::$module"
+            python -m pip install --no-build-isolation --no-deps \
+              "./modules/$module"
+            echo "::endgroup::"
+          done
+
+      - name: Run the examples
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_AUDIODRIVER: dummy
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1024x24' \
+            python .github/scripts/run_examples.py example-results
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: example-results-py${{ matrix.python }}
+          path: example-results
+          retention-days: 7
+          if-no-files-found: ignore

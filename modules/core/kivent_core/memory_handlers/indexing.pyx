@@ -119,9 +119,9 @@ cdef class BlockIndex:
                 memory_block, i, offset)
             block_a(new_component)
 
-    property blocks:
-        def __get__(self):
-            return self.block_objects
+    @property
+    def blocks(self):
+        return self.block_objects
 
 
 cdef class PoolIndex:
@@ -165,9 +165,9 @@ cdef class PoolIndex:
             block_ind_a(BlockIndex(block, offset, ComponentToCreate))
             offset += block.size
 
-    property block_indices:
-        def __get__(self):
-            return self._block_indices
+    @property
+    def block_indices(self):
+        return self._block_indices
 
 
 cdef class ZoneIndex:
@@ -208,9 +208,9 @@ cdef class ZoneIndex:
             offset += pool_count
         self._pool_indices = pool_indices
 
-    property pool_indices:
-        def __get__(self):
-            return self._pool_indices
+    @property
+    def pool_indices(self):
+        return self._pool_indices
 
     def get_component_from_index(self, unsigned int index):
         '''Will retrieve a single object of the type ComponentToCreate the
@@ -340,7 +340,7 @@ cdef class IndexedMemoryZone:
         '''
         return self.memory_zone.get_pointer(index)
 
-    cdef unsigned int get_size(self):
+    cdef unsigned int get_size(self) except? -1:
         '''Returns the total size in bytes of the **memory_zone**.
         Return:
             unsigned int: size in bytes

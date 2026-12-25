@@ -58,7 +58,7 @@ cdef class EntityManager(GameManager):
         return self.get_size()
 
 
-    cdef void clear_entity(self, unsigned int entity_id):
+    cdef void clear_entity(self, unsigned int entity_id) except *:
         '''
         Clears an entity, setting all slots to <unsigned int>-1.
 
@@ -73,14 +73,14 @@ cdef class EntityManager(GameManager):
         for i in range(system_count):
             pointer[i] = -1
 
-    cdef unsigned int get_size(self):
+    cdef unsigned int get_size(self) except? -1:
         '''
         Returns the size of the IndexedMemoryZone in bytes.
         '''
         return self.memory_index.get_size()
 
     cdef void set_component(self, unsigned int entity_id,
-        unsigned int component_id, unsigned int system_id):
+        unsigned int component_id, unsigned int system_id) except *:
         '''
         Sets the component_id for the system at system_id in the
         entity data for Entity entity_id. Typically called by the GameSystem
@@ -104,7 +104,7 @@ cdef class EntityManager(GameManager):
             memory_zone.get_pointer(entity_id))
         pointer[system_id+1] = component_id
 
-    cdef void set_entity_active(self, unsigned int entity_id):
+    cdef void set_entity_active(self, unsigned int entity_id) except *:
         '''
         Marks the Entity at entity_id as active. This means that
         the first entry for that entity has been set to the entity_id
@@ -157,7 +157,7 @@ cdef class EntityManager(GameManager):
             self.memory_index.memory_zone.get_pointer(entity_id))
         return [pointer[x] for x in range(self.system_count)]
 
-    cdef void remove_entity(self, unsigned int entity_id):
+    cdef void remove_entity(self, unsigned int entity_id) except *:
         '''Removes an entity from the **memory_index**, will mark as inactive
         and free the associated memory for reuse. Will clear the entity before
         freeing.
@@ -169,7 +169,7 @@ cdef class EntityManager(GameManager):
         cdef MemoryZone memory_zone = self.memory_index.memory_zone
         memory_zone.free_slot(entity_id)
 
-    cpdef unsigned int get_active_entity_count(self):
+    cpdef unsigned int get_active_entity_count(self) except? -1:
         ''' Returns the number of all currently active entities.
 
         **Return**:

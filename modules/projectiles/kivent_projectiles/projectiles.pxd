@@ -42,5 +42,5 @@ cdef class ProjectileSystem(StaticMemGameSystem):
     cdef dict collision_type_index
     cdef int projectile_count
     cdef unsigned int create_projectile(self, int ammo_type, tuple position,
-        float rotation, unsigned int firing_entity)
+        float rotation, unsigned int firing_entity) except? -1
 

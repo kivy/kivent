@@ -4,5 +4,5 @@ cdef class FixedFrameData:
     cdef FixedVBO index_vbo
     cdef FixedVBO vertex_vbo
 
-    cdef void return_memory(self)
-    cdef void clear(self)
+    cdef void return_memory(self) except *
+    cdef void clear(self) except *

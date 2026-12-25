@@ -1,7 +1,6 @@
 from os import environ, remove
 from os.path import dirname, join, isfile
-from distutils.core import setup
-from distutils.extension import Extension
+from setuptools import Extension, setup
 try:
     from Cython.Build import cythonize
     from Cython.Distutils import build_ext
@@ -45,7 +44,7 @@ def build_extensions_for_modules_cython(ext_list, modules):
         if environ.get('READTHEDOCS', None) == 'True':
             ext.pyrex_directives = {'embedsignature': True}
         ext_a(ext)
-    return cythonize(ext_list)
+    return cythonize(ext_list, compiler_directives={'language_level': '3'})
 
 def build_extensions_for_modules(ext_list, modules):
     ext_a = ext_list.append

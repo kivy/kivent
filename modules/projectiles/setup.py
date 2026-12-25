@@ -114,6 +114,7 @@ setup(
     package_data={
         'kivent_projectiles': [
             '*.pxd',
+            '*.pxi',
         ]
     },
 )

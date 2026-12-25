@@ -17,18 +17,20 @@ cdef class RotateComponent2D(MemComponent):
         **r** (float): The rotation around center of the entity.
     '''
 
-    property entity_id:
-        def __get__(self):
-            cdef RotateStruct2D* data = <RotateStruct2D*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef RotateStruct2D* data = <RotateStruct2D*>self.pointer
+        return data.entity_id
 
-    property r:
-        def __get__(self):
-            cdef RotateStruct2D* data = <RotateStruct2D*>self.pointer
-            return data.r
-        def __set__(self, float value):
-            cdef RotateStruct2D* data = <RotateStruct2D*>self.pointer
-            data.r = value
+    @property
+    def r(self):
+        cdef RotateStruct2D* data = <RotateStruct2D*>self.pointer
+        return data.r
+
+    @r.setter
+    def r(self, float value):
+        cdef RotateStruct2D* data = <RotateStruct2D*>self.pointer
+        data.r = value
 
 
 cdef class RotateSystem2D(StaticMemGameSystem):

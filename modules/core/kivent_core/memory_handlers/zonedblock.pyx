@@ -71,7 +71,7 @@ cdef class BlockZone:
         return index + self.start
 
     cdef void remove_data(self, unsigned int block_index,
-        unsigned int block_count):
+        unsigned int block_count) except *:
         '''Frees data previously allocated, marking it for reuse by adding it
         to **free_blocks**.
         Args:
@@ -85,7 +85,7 @@ cdef class BlockZone:
         if self.data_in_free >= self.used_count:
             self.clear()
 
-    cdef unsigned int get_largest_free_block(self):
+    cdef unsigned int get_largest_free_block(self) except? -1:
         '''Returns the largest block in **free_blocks**.
         Return:
             unsigned int: Number of blocks in the largest free block.
@@ -104,7 +104,7 @@ cdef class BlockZone:
         return largest_block_count
 
     cdef unsigned int get_first_free_block_that_fits(self,
-        unsigned int block_count):
+        unsigned int block_count) except? -1:
         '''Get the first free block that will have the appropriate space
         to fit the number of blocks required. If the free block is larger than
         required it will be split up and the remainder will be readded to the
@@ -134,7 +134,7 @@ cdef class BlockZone:
                 return index
         return <unsigned int>-1
 
-    cdef unsigned int get_blocks_on_tail(self):
+    cdef unsigned int get_blocks_on_tail(self) noexcept:
         '''Gets the number of unused blocks on the tail.
         Return:
             unsigned int: Number of blocks.
@@ -152,7 +152,7 @@ cdef class BlockZone:
             block_count <= self.get_largest_free_block()))
 
 
-    cdef void clear(self):
+    cdef void clear(self) except *:
         '''Clear the whole BlockZone and mark all blocks as available.
         '''
         self.used_count = 0
@@ -246,7 +246,7 @@ cdef class ZonedBlock:
         self.data = master_buffer.get_pointer(index)
         return self.data
 
-    cdef void remove_from_buffer(self):
+    cdef void remove_from_buffer(self) except *:
         '''Free the memory allocated by this ZonedBlock, returning it for
         reuse to the **master_buffer**'''
         self.master_buffer.remove_data(self.master_index, self.size)
@@ -270,7 +270,7 @@ cdef class ZonedBlock:
         return zone.add_data(block_count)
 
     cdef void remove_data(self, unsigned int block_index,
-        unsigned int block_count):
+        unsigned int block_count) except *:
         '''Frees data previously allocated, adding it back to the BlockZone
         free list.
         Args:
@@ -310,7 +310,7 @@ cdef class ZonedBlock:
         cdef char* data = <char*>self.data
         return &data[block_index*self.type_size]
 
-    cdef void clear(self):
+    cdef void clear(self) except *:
         '''Clear the whole buffer and mark all blocks as available.
         '''
         cdef dict zones = self.zones

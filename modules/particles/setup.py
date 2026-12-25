@@ -117,5 +117,5 @@ setup(
         'kivent_particles',
     ],
     package_dir={'kivent_particles': 'kivent_particles'},
-    package_data={'kivent_particles': ['*.pxd']},
+    package_data={'kivent_particles': ['*.pxd', '*.pxi']},
 )

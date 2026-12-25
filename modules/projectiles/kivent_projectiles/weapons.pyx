@@ -21,7 +21,6 @@ from cymunk.cymunk cimport (
 from kivent_projectiles.projectiles cimport ProjectileSystem
 from libc.math cimport cos, sin
 from kivent_core.managers.sound_manager cimport SoundManager
-include "projectile_config.pxi"
 
 
 cdef class WeaponTemplate:
@@ -58,9 +57,9 @@ cdef class WeaponTemplate:
         self.weapon_data.reload_begin_sound = reload_begin_sound
         self.weapon_data.reload_end_sound = reload_end_sound
 
-    property weapon:
-        def __get__(self):
-            return self.weapon
+    @property
+    def weapon(self):
+        return self.weapon
 
 
 cdef class Weapon:
@@ -68,181 +67,213 @@ cdef class Weapon:
     def __cinit__(self):
         self.weapon_pointer = NULL
 
-    property display_name_id:
-        def __get__(self):
-            return self.weapon_pointer.display_name_id
+    @property
+    def display_name_id(self):
+        return self.weapon_pointer.display_name_id
 
-    property reload_time:
-        def __get__(self):
-            return self.weapon_pointer.reload_time
-        def __set__(self, float value):
-            self.weapon_pointer.reload_time = value
+    @property
+    def reload_time(self):
+        return self.weapon_pointer.reload_time
 
-    property projectile_width:
-        def __get__(self):
-            return self.weapon_pointer.projectile_width
-        def __set__(self, float value):
-            self.weapon_pointer.projectile_width = value
+    @reload_time.setter
+    def reload_time(self, float value):
+        self.weapon_pointer.reload_time = value
 
-    property projectile_height:
-        def __get__(self):
-            return self.weapon_pointer.projectile_height
-        def __set__(self, float value):
-            self.weapon_pointer.projectile_height = value
+    @property
+    def projectile_width(self):
+        return self.weapon_pointer.projectile_width
 
-    property accel:
-        def __get__(self):
-            return self.weapon_pointer.accel
-        def __set__(self, float value):
-            self.weapon_pointer.accel = value
+    @projectile_width.setter
+    def projectile_width(self, float value):
+        self.weapon_pointer.projectile_width = value
 
-    property projectile_type:
-        def __get__(self):
-            return self.weapon_pointer.projectile_type
-        def __set__(self, int value):
-            self.weapon_pointer.projectile_type = value
+    @property
+    def projectile_height(self):
+        return self.weapon_pointer.projectile_height
 
-    property in_clip:
-        def __get__(self):
-            return self.weapon_pointer.in_clip
-        def __set__(self, int value):
-            self.weapon_pointer.in_clip = value
+    @projectile_height.setter
+    def projectile_height(self, float value):
+        self.weapon_pointer.projectile_height = value
 
-    property ammo_count:
-        def __get__(self):
-            return self.weapon_pointer.ammo_count
-        def __set__(self, int value):
-            self.weapon_pointer.ammo_count = value
+    @property
+    def accel(self):
+        return self.weapon_pointer.accel
 
-    property clip_size:
-        def __get__(self):
-            return self.weapon_pointer.clip_size
-        def __set__(self, int value):
-            self.weapon_pointer.clip_size = value
+    @accel.setter
+    def accel(self, float value):
+        self.weapon_pointer.accel = value
 
-    property rate_of_fire:
-        def __get__(self):
-            return self.weapon_pointer.rate_of_fire
-        def __set__(self, float value):
-            self.weapon_pointer.rate_of_fire = value
+    @property
+    def projectile_type(self):
+        return self.weapon_pointer.projectile_type
 
-    property ammo_type:
-        def __get__(self):
-            return self.weapon_pointer.ammo_type
-        def __set__(self, int value):
-            self.weapon_pointer.ammo_type = value
+    @projectile_type.setter
+    def projectile_type(self, int value):
+        self.weapon_pointer.projectile_type = value
 
-    property barrel_count:
-        def __get__(self):
-            return self.weapon_pointer.barrel_count
-        def __set__(self, int value):
-            self.weapon_pointer.barrel_count = value
+    @property
+    def in_clip(self):
+        return self.weapon_pointer.in_clip
 
-    property barrel_offsets:
-        def __get__(self):
-            cdef float* barrel_offsets = self.weapon_pointer.barrel_offsets
-            return [
-                (barrel_offsets[2*x], barrel_offsets[2*x+1]) for x in range(
-                    self.weapon_pointer.barrel_count)
-                ]
-        def __set__(self, list new_offsets):
-            cdef tuple offsets
-            cdef float* barrel_offsets = self.weapon_pointer.barrel_offsets
-            for x in range(self.weapon_pointer.barrel_count):
-                offsets = new_offsets[x]
-                barrel_offsets[2*x] = offsets[0]
-                barrel_offsets[2*x+1] = offsets[1]
+    @in_clip.setter
+    def in_clip(self, int value):
+        self.weapon_pointer.in_clip = value
+
+    @property
+    def ammo_count(self):
+        return self.weapon_pointer.ammo_count
+
+    @ammo_count.setter
+    def ammo_count(self, int value):
+        self.weapon_pointer.ammo_count = value
+
+    @property
+    def clip_size(self):
+        return self.weapon_pointer.clip_size
+
+    @clip_size.setter
+    def clip_size(self, int value):
+        self.weapon_pointer.clip_size = value
+
+    @property
+    def rate_of_fire(self):
+        return self.weapon_pointer.rate_of_fire
+
+    @rate_of_fire.setter
+    def rate_of_fire(self, float value):
+        self.weapon_pointer.rate_of_fire = value
+
+    @property
+    def ammo_type(self):
+        return self.weapon_pointer.ammo_type
+
+    @ammo_type.setter
+    def ammo_type(self, int value):
+        self.weapon_pointer.ammo_type = value
+
+    @property
+    def barrel_count(self):
+        return self.weapon_pointer.barrel_count
+
+    @barrel_count.setter
+    def barrel_count(self, int value):
+        self.weapon_pointer.barrel_count = value
+
+    @property
+    def barrel_offsets(self):
+        cdef float* barrel_offsets = self.weapon_pointer.barrel_offsets
+        return [
+            (barrel_offsets[2*x], barrel_offsets[2*x+1]) for x in range(
+                self.weapon_pointer.barrel_count)
+            ]
+
+    @barrel_offsets.setter
+    def barrel_offsets(self, list new_offsets):
+        cdef tuple offsets
+        cdef float* barrel_offsets = self.weapon_pointer.barrel_offsets
+        for x in range(self.weapon_pointer.barrel_count):
+            offsets = new_offsets[x]
+            barrel_offsets[2*x] = offsets[0]
+            barrel_offsets[2*x+1] = offsets[1]
 
 
 cdef class ProjectileWeaponComponent(MemComponent):
 
-    property entity_id:
-        def __get__(self):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        return data.entity_id
 
-    property current_weapon:
-        def __get__(self):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            return data.current_weapon
-        def __set__(self, int value):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            data.current_weapon = value
+    @property
+    def current_weapon(self):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        return data.current_weapon
 
-    property equipped_weapon:
-        def __get__(self):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            cdef ProjectileWeapon* weapon_pointer = &data.weapons[
-                data.current_weapon]
-            cdef Weapon weapon = Weapon()
+    @current_weapon.setter
+    def current_weapon(self, int value):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        data.current_weapon = value
+
+    @property
+    def equipped_weapon(self):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        cdef ProjectileWeapon* weapon_pointer = &data.weapons[
+            data.current_weapon]
+        cdef Weapon weapon = Weapon()
+        weapon.weapon_pointer = weapon_pointer
+        return weapon
+
+    @property
+    def weapons(self):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        cdef list return_list = []
+        cdef ProjectileWeapon* weapon_pointer
+        cdef Weapon weapon
+        for x in range(MAX_WEAPONS):
+            weapon_pointer = &data.weapons[x]
+            weapon = Weapon()
             weapon.weapon_pointer = weapon_pointer
-            return weapon
+            return_list.append(weapon)
+        return return_list
 
-    property weapons:
-        def __get__(self):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            cdef list return_list = []
-            cdef ProjectileWeapon* weapon_pointer
-            cdef Weapon weapon
-            for x in range(MAX_WEAPONS):
-                weapon_pointer = &data.weapons[x]
-                weapon = Weapon()
-                weapon.weapon_pointer = weapon_pointer
-                return_list.append(weapon)
-            return return_list
+    @property
+    def firing(self):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        return data.firing
 
-    property firing:
-        def __get__(self):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            return data.firing
-        def __set__(self, bint value):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            data.firing = value
+    @firing.setter
+    def firing(self, bint value):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        data.firing = value
 
-    property reloading:
-        def __get__(self):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            return data.reloading
-        def __set__(self, bint value):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            data.reloading = value
+    @property
+    def reloading(self):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        return data.reloading
 
-    property cooldown:
-        def __get__(self):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            return data.cooldown
-        def __set__(self, float value):
-            cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
-                self.pointer
-                )
-            data.cooldown = value
+    @reloading.setter
+    def reloading(self, bint value):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        data.reloading = value
+
+    @property
+    def cooldown(self):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        return data.cooldown
+
+    @cooldown.setter
+    def cooldown(self, float value):
+        cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
+            self.pointer
+            )
+        data.cooldown = value
 
 
 class TooManyWeapons(Exception):
     pass
 
 
-cdef cpVect get_rotated_vector(float angle, float x, float y):
+cdef cpVect get_rotated_vector(float angle, float x, float y) noexcept:
         return cpv((y * cos(angle)) - (x * sin(angle)), 
             (x * cos(angle)) + (y * sin(angle)))
 
@@ -260,14 +291,14 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
     sound_distance = NumericProperty(1250.)
 
     def __init__(self, **kwargs):
-        super(ProjectileWeaponSystem, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.weapon_templates = {}
         self.weapon_count = 0
         self.weapon_display_names = []
 
 
     cdef void copy_template_to_weapon(self, str template_name, 
-        ProjectileWeapon *weapon):
+        ProjectileWeapon *weapon) except *:
         cdef WeaponTemplate template = self.weapon_templates[template_name]
         memcpy(<char *>weapon, &template.weapon_data, sizeof(ProjectileWeapon))
 
@@ -367,9 +398,9 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
         cdef ProjectileWeaponComponent component = (
             self.components[component_index])
         self.entity_components.remove_entity(component.entity_id)
-        super(ProjectileWeaponSystem, self).remove_component(component_index)
+        super().remove_component(component_index)
 
-    cdef void fire_projectile(self, unsigned int entity_id, float accel):
+    cdef void fire_projectile(self, unsigned int entity_id, float accel) except *:
         entities = self.gameworld.entities
         bullet = entities[entity_id]
         physics_data = bullet.cymunk_physics
@@ -379,7 +410,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
         bullet_body = physics_data.body
         bullet_body.apply_impulse(force, force_offset)
 
-    cdef void fire_missle(self, unsigned int entity_id, float accel):
+    cdef void fire_missle(self, unsigned int entity_id, float accel) except *:
         entities = self.gameworld.entities
         bullet = entities[entity_id]
         physics_data = bullet.cymunk_physics
@@ -392,7 +423,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
     cdef void handle_missle(self, ProjectileWeaponStruct* system_comp,
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
-        float dt):
+        float dt) except *:
 
         cdef cpBody* body
         cdef float x_offset, y_offset
@@ -430,7 +461,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
     cdef void handle_single_shot(self, ProjectileWeaponStruct* system_comp,
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
-        float dt):
+        float dt) except *:
 
         cdef cpBody* body
         cdef float x_offset, y_offset
@@ -469,7 +500,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
     cdef void handle_multi_shot(self, ProjectileWeaponStruct* system_comp,
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
-        float dt):
+        float dt) except *:
 
         cdef cpBody* body
         cdef float x_offset, y_offset
@@ -574,8 +605,8 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
 
 
 
-    property weapon_templates:
-        def __get__(self):
-            return self.weapon_templates
+    @property
+    def weapon_templates(self):
+        return self.weapon_templates
         
 Factory.register('ProjectileWeaponSystem', cls=ProjectileWeaponSystem)

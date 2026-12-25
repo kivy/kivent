@@ -25,4 +25,4 @@ cdef class SystemManager(GameManager):
     cdef unsigned int current_count
     cdef SystemConfig system_config
 
-    cdef unsigned int get_system_index(self, str system_name)
+    cdef unsigned int get_system_index(self, str system_name) except? -1

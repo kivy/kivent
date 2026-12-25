@@ -21,27 +21,30 @@ cdef class Frame:
     def __cinit__(self, ModelManager model_manager):
         self.model_manager = model_manager
 
-    property model:
-        def __get__(self):
-            cdef VertexModel model = <VertexModel>self.frame_pointer.model
-            return model.name
+    @property
+    def model(self):
+        cdef VertexModel model = <VertexModel>self.frame_pointer.model
+        return model.name
 
-        def __set__(self, value):
-            self.frame_pointer.model = <void*>self.model_manager.models[value]
+    @model.setter
+    def model(self, value):
+        self.frame_pointer.model = <void*>self.model_manager.models[value]
 
-    property texture:
-        def __get__(self):
-            return texture_manager.get_texname_from_texkey(self.frame_pointer.texkey)
+    @property
+    def texture(self):
+        return texture_manager.get_texname_from_texkey(self.frame_pointer.texkey)
 
-        def __set__(self, value):
-            self.frame_pointer.texkey = texture_manager.get_texkey_from_name(value)
+    @texture.setter
+    def texture(self, value):
+        self.frame_pointer.texkey = texture_manager.get_texkey_from_name(value)
 
-    property duration:
-        def __get__(self):
-            return self.frame_pointer.duration
+    @property
+    def duration(self):
+        return self.frame_pointer.duration
 
-        def __set__(self, float value):
-            self.frame_pointer.duration = value
+    @duration.setter
+    def duration(self, float value):
+        self.frame_pointer.duration = value
 
 
 cdef class FrameList:
@@ -84,22 +87,23 @@ cdef class FrameList:
             self.frames_block.remove_from_buffer()
             self.frames_block = None
 
-    property frames:
-        def __get__(self):
-            frame_list = []
-            for i in range(self.frame_count):
-                frame_list.append(self[i])
-            return frame_list
+    @property
+    def frames(self):
+        frame_list = []
+        for i in range(self.frame_count):
+            frame_list.append(self[i])
+        return frame_list
 
-        def __set__(self, list frames):
-            cdef unsigned int frame_count = len(frames)
-            cdef int i
-            cdef dict data
-            if frame_count != self.frame_count:
-                raise Exception("Provided frames list doesn't match internal size")
-            for i in range(frame_count):
-                data = frames[i]
-                frame = self[i]
-                frame.model = data['model']
-                frame.texture = data['texture']
-                frame.duration = data['duration']
+    @frames.setter
+    def frames(self, list frames):
+        cdef unsigned int frame_count = len(frames)
+        cdef int i
+        cdef dict data
+        if frame_count != self.frame_count:
+            raise Exception("Provided frames list doesn't match internal size")
+        for i in range(frame_count):
+            data = frames[i]
+            frame = self[i]
+            frame.model = data['model']
+            frame.texture = data['texture']
+            frame.duration = data['duration']

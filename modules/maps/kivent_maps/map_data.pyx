@@ -41,39 +41,42 @@ cdef class LayerTile:
         self.animation_manager = animation_manager
         self.layer = layer
 
-    property model:
-        def __get__(self):
-            cdef VertexModel model = <VertexModel> self.tile_pointer.model
-            return model.name
+    @property
+    def model(self):
+        cdef VertexModel model = <VertexModel> self.tile_pointer.model
+        return model.name
 
-        def __set__(self, value):
-            self.tile_pointer.model = <void *> self.model_manager.models[value]
+    @model.setter
+    def model(self, value):
+        self.tile_pointer.model = <void *> self.model_manager.models[value]
 
-    property texture:
-        def __get__(self):
-            return texture_manager.get_texname_from_texkey(self.tile_pointer.texkey)
+    @property
+    def texture(self):
+        return texture_manager.get_texname_from_texkey(self.tile_pointer.texkey)
 
-        def __set__(self, value):
-            self.tile_pointer.texkey = texture_manager.get_texkey_from_name(value)
+    @texture.setter
+    def texture(self, value):
+        self.tile_pointer.texkey = texture_manager.get_texkey_from_name(value)
 
-    property animation:
-        def __get__(self):
-            cdef FrameList animation
-            if self.tile_pointer.animation != NULL:
-                animation = <FrameList> self.tile_pointer.animation
-                return animation.name
-            else:
-                return False
+    @property
+    def animation(self):
+        cdef FrameList animation
+        if self.tile_pointer.animation != NULL:
+            animation = <FrameList> self.tile_pointer.animation
+            return animation.name
+        else:
+            return False
 
-        def __set__(self, str value):
-            if value is not None:
-                self.tile_pointer.animation = <void *> self.animation_manager.animations[value]
-            else:
-                self.tile_pointer.animation = NULL
+    @animation.setter
+    def animation(self, str value):
+        if value is not None:
+            self.tile_pointer.animation = <void *> self.animation_manager.animations[value]
+        else:
+            self.tile_pointer.animation = NULL
 
-    property layer:
-        def __get__(self):
-            return self.layer
+    @property
+    def layer(self):
+        return self.layer
 
 cdef class Tile:
     '''
@@ -122,20 +125,20 @@ cdef class Tile:
 
         return tile
 
-    property layers:
-        def __get__(self):
-            l = []
-            cdef LayerTile tile
+    @property
+    def layers(self):
+        l = []
+        cdef LayerTile tile
 
-            for i in range(self.layer_count):
-                tile = LayerTile(self.model_manager, self.animation_manager, i)
-                tile.tile_pointer = &(self._layers[i])
+        for i in range(self.layer_count):
+            tile = LayerTile(self.model_manager, self.animation_manager, i)
+            tile.tile_pointer = &(self._layers[i])
 
-                # Check if the struct has data or is empty
-                if (tile.tile_pointer.model != NULL
-                        or tile.tile_pointer.animation != NULL):
-                    l.append(tile)
-            return l
+            # Check if the struct has data or is empty
+            if (tile.tile_pointer.model != NULL
+                    or tile.tile_pointer.animation != NULL):
+                l.append(tile)
+        return l
 
 cdef class LayerObject:
     '''
@@ -166,57 +169,62 @@ cdef class LayerObject:
         self.model_manager = model_manager
         self.animation_manager = animation_manager
 
-    property model:
-        def __get__(self):
-            cdef VertexModel model = <VertexModel> self.obj_pointer.model
-            return model.name
+    @property
+    def model(self):
+        cdef VertexModel model = <VertexModel> self.obj_pointer.model
+        return model.name
 
-        def __set__(self, value):
-            self.obj_pointer.model = <void *> self.model_manager.models[value]
+    @model.setter
+    def model(self, value):
+        self.obj_pointer.model = <void *> self.model_manager.models[value]
 
-    property texture:
-        def __get__(self):
-            if self.obj_pointer.texkey > 0:
-                return texture_manager.get_texname_from_texkey(self.obj_pointer.texkey)
-            else:
-                return None
+    @property
+    def texture(self):
+        if self.obj_pointer.texkey > 0:
+            return texture_manager.get_texname_from_texkey(self.obj_pointer.texkey)
+        else:
+            return None
 
-        def __set__(self, value):
-            self.obj_pointer.texkey = texture_manager.get_texkey_from_name(value)
+    @texture.setter
+    def texture(self, value):
+        self.obj_pointer.texkey = texture_manager.get_texkey_from_name(value)
 
-    property animation:
-        def __get__(self):
-            cdef FrameList animation
-            if self.obj_pointer.animation != NULL:
-                animation = <FrameList> self.obj_pointer.animation
-                return animation.name
-            else:
-                return False
+    @property
+    def animation(self):
+        cdef FrameList animation
+        if self.obj_pointer.animation != NULL:
+            animation = <FrameList> self.obj_pointer.animation
+            return animation.name
+        else:
+            return False
 
-        def __set__(self, str value):
-            if value is not None:
-                self.obj_pointer.animation = <void *> self.animation_manager.animations[value]
-            else:
-                self.obj_pointer.animation = NULL
+    @animation.setter
+    def animation(self, str value):
+        if value is not None:
+            self.obj_pointer.animation = <void *> self.animation_manager.animations[value]
+        else:
+            self.obj_pointer.animation = NULL
 
-    property position:
-        def __get__(self):
-            return (self.obj_pointer.x, self.obj_pointer.y)
-        def __set__(self, value):
-            self.obj_pointer.x = value[0]
-            self.obj_pointer.y = value[1]
+    @property
+    def position(self):
+        return (self.obj_pointer.x, self.obj_pointer.y)
 
-    property layer:
-        def __get__(self):
-            return self.layer
+    @position.setter
+    def position(self, value):
+        self.obj_pointer.x = value[0]
+        self.obj_pointer.y = value[1]
 
-    property color:
-        def __get__(self):
-            cdef VertexModel model = <VertexModel> self.obj_pointer.model
-            cdef VertexFormat2F4UB * vertex = \
-                <VertexFormat2F4UB *> model.vertices_block.data
-            return (vertex.v_color[0], vertex.v_color[1],
-                    vertex.v_color[2], vertex.v_color[3])
+    @property
+    def layer(self):
+        return self.layer
+
+    @property
+    def color(self):
+        cdef VertexModel model = <VertexModel> self.obj_pointer.model
+        cdef VertexFormat2F4UB * vertex = \
+            <VertexFormat2F4UB *> model.vertices_block.data
+        return (vertex.v_color[0], vertex.v_color[1],
+                vertex.v_color[2], vertex.v_color[3])
 
 cdef class TileMap:
     '''
@@ -428,123 +436,130 @@ cdef class TileMap:
 
         return int(pixel_x / tw), int((h - pixel_y) / th)
 
-    property tiles:
-        def __get__(self):
-            tile_list = []
-            for i in range(self.size_x):
-                tile_col = []
-                for j in range(self.size_y):
-                    tile_col.append(self.get_tile(i, j))
-                tile_list.append(tile_col)
-            return tile_list
+    @property
+    def tiles(self):
+        tile_list = []
+        for i in range(self.size_x):
+            tile_col = []
+            for j in range(self.size_y):
+                tile_col.append(self.get_tile(i, j))
+            tile_list.append(tile_col)
+        return tile_list
 
-        def __set__(self, list tiles):
-            cdef unsigned int size_x = len(tiles)
-            cdef unsigned int size_y = len(tiles[0])
-            cdef FrameList frames
+    @tiles.setter
+    def tiles(self, list tiles):
+        cdef unsigned int size_x = len(tiles)
+        cdef unsigned int size_y = len(tiles[0])
+        cdef FrameList frames
 
-            if size_x != self.size_x or size_y != self.size_y:
-                raise Exception(
-                    "Provided tiles list does not match internal size." +
-                    "Expected %dx%d, got %dx%d" % \
-                    (self.size_x, self.size_y, size_x, size_y))
-            for i in range(size_x):
-                for j in range(size_y):
-                    tile_layers = self.get_tile(i, j, True)
-                    layer_data = tiles[i][j]
+        if size_x != self.size_x or size_y != self.size_y:
+            raise Exception(
+                "Provided tiles list does not match internal size." +
+                "Expected %dx%d, got %dx%d" % \
+                (self.size_x, self.size_y, size_x, size_y))
+        for i in range(size_x):
+            for j in range(size_y):
+                tile_layers = self.get_tile(i, j, True)
+                layer_data = tiles[i][j]
 
-                    for data in layer_data:
-                        tile = tile_layers.get_layer_tile(data['layer'])
-                        if 'animation' in data:
-                            frames = self.animation_manager \
-                                .animations[data['animation']]
-                            tile.animation = data['animation']
-
-                            # Take initial data from first frame
-                            tile.texture = frames[0].texture
-                            tile.model = frames[0].model
-                        else:
-                            tile.texture = data['texture']
-                            tile.model = data['model']
-
-    property objects:
-        def __set__(self, list objs):
-            cdef unsigned int layers = len(objs)
-            cdef unsigned int obj_count = 0
-            cdef LayerObject obj
-
-            self._obj_layers_index = []
-
-            for i in range(layers):
-                self._obj_layers_index.append(obj_count)
-
-                for obj_data in objs[i]:
-                    obj = self.get_object(obj_count, True)
-                    if 'animation' in obj_data:
+                for data in layer_data:
+                    tile = tile_layers.get_layer_tile(data['layer'])
+                    if 'animation' in data:
                         frames = self.animation_manager \
-                            .animations[obj_data['animation']]
-                        obj.animation = obj_data['animation']
+                            .animations[data['animation']]
+                        tile.animation = data['animation']
 
                         # Take initial data from first frame
-                        obj.texture = frames[0].texture
-                        obj.model = frames[0].model
+                        tile.texture = frames[0].texture
+                        tile.model = frames[0].model
                     else:
-                        if 'texture' in obj_data:
-                            obj.texture = obj_data['texture']
-                        obj.model = obj_data['model']
-                    obj.position = obj_data['position']
-                    obj.layer = i + self.tile_layer_count
+                        tile.texture = data['texture']
+                        tile.model = data['model']
 
-                    obj_count += 1
-            self.obj_layer_count = layers
+    @property
+    def objects(self):
+        cdef unsigned int layer_size
+        cdef unsigned int pos
+        cdef LayerObject obj
+
+        objs = []
+        for i in range(self.obj_layer_count):
+            obj_layer = []
+            layer_size = (self._obj_layers_index[i + 1] -
+                          self._obj_layers_index[i])
+
+            for j in range(layer_size):
+                pos = self._obj_layers_index[i] + j
+                obj = self.get_object(pos)
+                obj.layer = i + self.tile_layer_count
+                obj_layer.append(obj)
+
+            objs.append(obj_layer)
+        return objs
+
+    @objects.setter
+    def objects(self, list objs):
+        cdef unsigned int layers = len(objs)
+        cdef unsigned int obj_count = 0
+        cdef LayerObject obj
+
+        self._obj_layers_index = []
+
+        for i in range(layers):
             self._obj_layers_index.append(obj_count)
-        def __get__(self):
-            cdef unsigned int layer_size
-            cdef unsigned int pos
-            cdef LayerObject obj
 
-            objs = []
-            for i in range(self.obj_layer_count):
-                obj_layer = []
-                layer_size = (self._obj_layers_index[i + 1] -
-                              self._obj_layers_index[i])
+            for obj_data in objs[i]:
+                obj = self.get_object(obj_count, True)
+                if 'animation' in obj_data:
+                    frames = self.animation_manager \
+                        .animations[obj_data['animation']]
+                    obj.animation = obj_data['animation']
 
-                for j in range(layer_size):
-                    pos = self._obj_layers_index[i] + j
-                    obj = self.get_object(pos)
-                    obj.layer = i + self.tile_layer_count
-                    obj_layer.append(obj)
+                    # Take initial data from first frame
+                    obj.texture = frames[0].texture
+                    obj.model = frames[0].model
+                else:
+                    if 'texture' in obj_data:
+                        obj.texture = obj_data['texture']
+                    obj.model = obj_data['model']
+                obj.position = obj_data['position']
+                obj.layer = i + self.tile_layer_count
 
-                objs.append(obj_layer)
-            return objs
+                obj_count += 1
+        self.obj_layer_count = layers
+        self._obj_layers_index.append(obj_count)
 
-    property z_index_map:
-        def __get__(self):
-            return self._z_index_map
-        def __set__(self, list value):
-            self._z_index_map = value
+    @property
+    def z_index_map(self):
+        return self._z_index_map
 
-    property size:
-        def __get__(self):
-            return (self.size_x, self.size_y)
+    @z_index_map.setter
+    def z_index_map(self, list value):
+        self._z_index_map = value
 
-    property size_on_screen:
-        def __get__(self):
-            sx, sy = self.size_x, self.size_y
-            tw, th = self.tile_size_x, self.tile_size_y
+    @property
+    def size(self):
+        return (self.size_x, self.size_y)
 
-            return (sx * tw, sy * th)
+    @property
+    def size_on_screen(self):
+        sx, sy = self.size_x, self.size_y
+        tw, th = self.tile_size_x, self.tile_size_y
 
-    property tile_size:
-        def __get__(self):
-            return (self.tile_size_x, self.tile_size_y)
-        def __set__(self, tuple value):
-            self.tile_size_x = value[0]
-            self.tile_size_y = value[1]
+        return (sx * tw, sy * th)
 
-    property name:
-        def __get__(self):
-            return self.name
+    @property
+    def tile_size(self):
+        return (self.tile_size_x, self.tile_size_y)
+
+    @tile_size.setter
+    def tile_size(self, tuple value):
+        self.tile_size_x = value[0]
+        self.tile_size_y = value[1]
+
+    @property
+    def name(self):
+        return self.name
 
 cdef class StaggeredTileMap(TileMap):
     '''
@@ -658,30 +673,34 @@ cdef class StaggeredTileMap(TileMap):
 
         return col, row
 
-    property size_on_screen:
-        def __get__(self):
-            sx, sy = self.size_x, self.size_y
-            tw, th = self.tile_size_x, self.tile_size_y
-            sa = self._stagger_axis
+    @property
+    def size_on_screen(self):
+        sx, sy = self.size_x, self.size_y
+        tw, th = self.tile_size_x, self.tile_size_y
+        sa = self._stagger_axis
 
-            if sa:  # x axis
-                return ((sx - 1) * tw / 2 + tw,
-                        sy * th + th / 2)
-            else:  # y axis
-                return (sx * tw + tw / 2,
-                        (sy - 1) * th / 2 + th)
+        if sa:  # x axis
+            return ((sx - 1) * tw / 2 + tw,
+                    sy * th + th / 2)
+        else:  # y axis
+            return (sx * tw + tw / 2,
+                    (sy - 1) * th / 2 + th)
 
-    property stagger_index:
-        def __get__(self):
-            return 'even' if self._stagger_index else 'odd'
-        def __set__(self, str value):
-            self._stagger_index = value == 'even'
+    @property
+    def stagger_index(self):
+        return 'even' if self._stagger_index else 'odd'
 
-    property stagger_axis:
-        def __get__(self):
-            return 'x' if self._stagger_axis else 'y'
-        def __set__(self, str value):
-            self._stagger_axis = value == 'x'
+    @stagger_index.setter
+    def stagger_index(self, str value):
+        self._stagger_index = value == 'even'
+
+    @property
+    def stagger_axis(self):
+        return 'x' if self._stagger_axis else 'y'
+
+    @stagger_axis.setter
+    def stagger_axis(self, str value):
+        self._stagger_axis = value == 'x'
 
 cdef class HexagonalTileMap(StaggeredTileMap):
     '''
@@ -789,25 +808,27 @@ cdef class HexagonalTileMap(StaggeredTileMap):
 
         return col, row
 
-    property size_on_screen:
-        def __get__(self):
-            sx, sy = self.size_x, self.size_y
-            tw, th = self.tile_size_x, self.tile_size_y
-            sa = self._stagger_axis
-            ts = self.hex_side_length
+    @property
+    def size_on_screen(self):
+        sx, sy = self.size_x, self.size_y
+        tw, th = self.tile_size_x, self.tile_size_y
+        sa = self._stagger_axis
+        ts = self.hex_side_length
 
-            if sa:
-                return ((sx - 1) * (tw + ts) / 2 + tw,
-                        sy * th + th / 2)
-            else:
-                return (sx * tw + tw / 2,
-                        (sy - 1) * (th + ts) / 2 + th)
+        if sa:
+            return ((sx - 1) * (tw + ts) / 2 + tw,
+                    sy * th + th / 2)
+        else:
+            return (sx * tw + tw / 2,
+                    (sy - 1) * (th + ts) / 2 + th)
 
-    property hex_side_length:
-        def __get__(self):
-            return self.hex_side_length
-        def __set__(self, unsigned int value):
-            self.hex_side_length = value
+    @property
+    def hex_side_length(self):
+        return self.hex_side_length
+
+    @hex_side_length.setter
+    def hex_side_length(self, unsigned int value):
+        self.hex_side_length = value
 
 cdef class IsometricTileMap(TileMap):
     '''
@@ -849,9 +870,9 @@ cdef class IsometricTileMap(TileMap):
 
         return col, row
 
-    property size_on_screen:
-        def __get__(self):
-            s = max(self.size_x, self.size_y)
-            tw, th = self.tile_size_x, self.tile_size_y
+    @property
+    def size_on_screen(self):
+        s = max(self.size_x, self.size_y)
+        tw, th = self.tile_size_x, self.tile_size_y
 
-            return s * tw, s * th
+        return s * tw, s * th

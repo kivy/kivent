@@ -21,37 +21,40 @@ from math import radians
 
 cdef class WeaponAIComponent: 
 
-    property entity_id:
-        def __get__(self):
-            cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
+        return data.entity_id
 
-    property target_id:
-        def __get__(self):
-            cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-            return data.target_id
+    @property
+    def target_id(self):
+        cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
+        return data.target_id
 
-        def __set__(self, unsigned int value):
-            cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-            data.target_id = value
+    @target_id.setter
+    def target_id(self, unsigned int value):
+        cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
+        data.target_id = value
 
-    property line_of_sight:
-        def __get__(self):
-            cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-            return data.line_of_sight
+    @property
+    def line_of_sight(self):
+        cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
+        return data.line_of_sight
 
-        def __set__(self, float value):
-            cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-            data.line_of_sight = value
+    @line_of_sight.setter
+    def line_of_sight(self, float value):
+        cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
+        data.line_of_sight = value
 
-    property cone_size:
-        def __get__(self):
-            cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-            return data.cone_size
+    @property
+    def cone_size(self):
+        cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
+        return data.cone_size
 
-        def __set__(self, float value):
-            cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-            data.cone_size = value
+    @cone_size.setter
+    def cone_size(self, float value):
+        cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
+        data.cone_size = value
 
 
 cdef class WeaponAISystem(StaticMemGameSystem):
@@ -155,6 +158,6 @@ cdef class WeaponAISystem(StaticMemGameSystem):
         cdef WeaponAIComponent py_component = self.components[
             component_index]
         self.entity_components.remove_entity(py_component.entity_id)
-        super(WeaponAISystem, self).remove_component(component_index)
+        super().remove_component(component_index)
         
 Factory.register('WeaponAISystem', cls=WeaponAISystem)

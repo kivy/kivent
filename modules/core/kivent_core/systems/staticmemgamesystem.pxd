@@ -24,9 +24,9 @@ cdef class ZonedAggregator:
     cdef list system_names
 
     cdef bool check_empty(self)
-    cdef void free(self)
-    cdef unsigned int get_size(self)
-    cdef void clear(self)
+    cdef void free(self) except *
+    cdef unsigned int get_size(self) noexcept
+    cdef void clear(self) except *
     cdef int remove_entity(self, unsigned int entity_id) except 0
     cdef unsigned int add_entity(self, unsigned int entity_id,
         str zone_name) except -1
@@ -41,8 +41,8 @@ cdef class ComponentPointerAggregator:
     cdef dict entity_block_index
 
     cdef bool check_empty(self)
-    cdef unsigned int get_size(self)
-    cdef void free(self)
-    cdef void clear(self)
+    cdef unsigned int get_size(self) noexcept
+    cdef void free(self) except *
+    cdef void clear(self) except *
     cdef int remove_entity(self, unsigned int entity_id) except 0
     cdef unsigned int add_entity(self, unsigned int entity_id) except -1

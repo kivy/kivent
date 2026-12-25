@@ -1,4 +1,3 @@
-# cython: profile=True
 # cython: embedsignature=True
 from kivent_core.memory_handlers.membuffer cimport Buffer
 
@@ -55,13 +54,13 @@ cdef class MemoryBlock(Buffer):
         self.data = master_buffer.get_pointer(index)
         return self.data
 
-    cdef void remove_from_buffer(self):
+    cdef void remove_from_buffer(self) except *:
         '''Replaces **deallocate_memory** used to free the memory previously
         acquired from **master_buffer**.'''
         self.master_buffer.remove_data(self.master_index, self.size_in_blocks)
         self.master_index = 0
         self.master_buffer = None
 
-    cdef void deallocate_memory(self):
+    cdef void deallocate_memory(self) noexcept:
         '''Overridden to do nothing as we no longer need to free'''
         pass

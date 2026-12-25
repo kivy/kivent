@@ -20,7 +20,6 @@ except:
     import pickle
 from os import path
 
-include "particle_config.pxi"
 include "particle_math.pxi"
 
 cdef class ParticleEmitter:
@@ -223,345 +222,346 @@ cdef class ParticleEmitter:
             self._emission_rate = float(
                 self._number_of_particles) / self._life_span
 
-    property pos:
-        def __get__(self):
-            return (self._pos[0], self._pos[1])
-
-    property texture:
-
-        def __get__(self):
-            return self._texture
-
-        def __set__(self, str name):
-            self._texture = name
-
-    property effect_name:
-
-        def __get__(self):
-            return self._effect_name
-
-        def __set__(self, str name):
-            self._effect_name = name
-
-    property x_offset:
-
-        def __get__(self):
-            return self._pos_offset[0]
-
-        def __set__(self, float value):
-            self._pos_offset[0] = value
-
-    property y_offset:
-        def __get__(self):
-            return self._pos_offset[1]
-
-        def __set__(self, float value):
-            self._pos_offset[1] = value
-
-    property pos_offset:
-
-        def __get__(self):
-            return [self._pos_offset[i] for i in range(2)]
-
-        def __set__(self, value):
-            for i in range(2):
-                self._pos_offset[i] = value[i]
-
-    property emit_angle_offset:
-
-        def __get__(self):
-            return cy_degrees(self._emit_angle_offset)
-
-        def __set__(self, float value):
-            self._emit_angle_offset = cy_radians(value)
-
-    property life_span:
-
-        def __get__(self):
-            return self._life_span
-
-        def __set__(self, float value):
-            self._life_span = value
-            self.calculate_emission_rate()
-
-    property paused:
-
-        def __get__(self):
-            return self._paused
-
-        def __set__(self, value):
-            self._paused = value
-
-    property emitter_type:
-
-        def __get__(self):
-            return self._emitter_type
-
-        def __set__(self, value):
-            self._emitter_type = value
-
-    property number_of_particles:
-
-        def __get__(self):
-            return self._number_of_particles
-
-        def __set__(self, value):
-            self._number_of_particles = value
-            self.calculate_emission_rate()
-
-    property life_span_variance:
-
-        def __get__(self):
-            return self._life_span_variance
-
-        def __set__(self, value):
-            self._life_span_variance = value
-
-    property gravity_x:
-
-        def __get__(self):
-            return self._gravity[0]
-
-        def __set__(self, value):
-            self._gravity[0] = value
-
-    property gravity_y:
-
-        def __get__(self):
-            return self._gravity[1]
-
-        def __set__(self, value):
-            self._gravity[1] = value
-
-    property gravity:
-
-        def __get__(self):
-            return [self._gravity[i] for i in range(2)]
-
-        def __set__(self, value):
-            for i in range(2):
-                self._gravity[i] = value[i]
-
-    property start_scale:
-
-        def __get__(self):
-            return self._start_scale
-
-        def __set__(self, value):
-            self._start_scale = value
-
-    property start_scale_variance:
-
-        def __get__(self):
-            return self._start_scale_variance
-
-        def __set__(self, value):
-            self._start_scale_variance = value
-
-    property end_scale:
-
-        def __get__(self):
-            return self._end_scale
-
-        def __set__(self, value):
-            self._end_scale = value
-
-    property end_scale_variance:
-
-        def __get__(self):
-            return self._end_scale_variance
-
-        def __set__(self, value):
-            self._end_scale_variance = value
-
-    property emit_angle_variance:
-
-        def __get__(self):
-            return cy_degrees(self._emit_angle_variance)
-
-        def __set__(self, value):
-            self._emit_angle_variance = cy_radians(value)
-
-    property start_rotation:
-
-        def __get__(self):
-            return cy_degrees(self._start_rotation)
-
-        def __set__(self, value):
-            self._start_rotation = cy_radians(value)
-
-    property start_rotation_variance:
-
-        def __get__(self):
-            return cy_degrees(self._start_rotation_variance)
-
-        def __set__(self, value):
-            self._start_rotation_variance = cy_radians(value)
-
-    property end_rotation:
-
-        def __get__(self):
-            return cy_degrees(self._end_rotation)
-
-        def __set__(self, value):
-            self._end_rotation = cy_radians(value)
-
-    property end_rotation_variance:
-
-        def __get__(self):
-            return cy_degrees(self._end_rotation_variance)
-
-        def __set__(self, value):
-            self._end_rotation_variance = cy_radians(value)
-
-    property x_variance:
-
-        def __get__(self):
-            return self._pos_variance[0]
-
-        def __set__(self, value):
-            self._pos_variance[0] = value
-
-    property y_variance:
-
-        def __get__(self):
-            return self._pos_variance[1]
-
-        def __set__(self, value):
-            self._pos_variance[1] = value
-
-    property pos_variance:
-
-        def __get__(self):
-            return [self._pos_variance[i] for i in range(2)]
-
-        def __set__(self, value):
-            for i in range(2):
-                self._pos_variance[i] = value[i]
-
-    property speed:
-
-        def __get__(self):
-            return self._speed
-
-        def __set__(self, value):
-            self._speed = value
-
-    property speed_variance:
-
-        def __get__(self):
-            return self._speed_variance
-
-        def __set__(self, value):
-            self._speed_variance = value
-
-    property radial_acceleration:
-
-        def __get__(self):
-            return self._radial_acceleration
-
-        def __set__(self, value):
-            self._radial_acceleration = value
-
-    property radial_acceleration_variance:
-
-        def __get__(self):
-            return self._radial_acceleration_variance
-
-        def __set__(self, value):
-            self._radial_acceleration_variance = value
-
-    property tangential_acceleration:
-
-        def __get__(self):
-            return self._tangential_acceleration
-
-        def __set__(self, value):
-            self._tangential_acceleration = value
-
-    property tangential_acceleration_variance:
-
-        def __get__(self):
-            return self._tangential_acceleration_variance
-
-        def __set__(self, value):
-            self._tangential_acceleration_variance = value
-
-    property max_radius:
-
-        def __get__(self):
-            return self._max_radius
-
-        def __set__(self, value):
-            self._max_radius = value
-
-    property max_radius_variance:
-
-        def __get__(self):
-            return self._max_radius_variance
-
-        def __set__(self, value):
-            self._max_radius_variance = value
-
-    property min_radius:
-
-        def __get__(self):
-            return self._min_radius
-
-        def __set__(self, value):
-            self._min_radius = value
-
-    property rotate_per_second:
-
-        def __get__(self):
-            return cy_degrees(self._rotate_per_second)
-
-        def __set__(self, value):
-            self._rotate_per_second = cy_radians(value)
-
-    property rotate_per_second_variance:
-
-        def __get__(self):
-            return cy_degrees(self._rotate_per_second_variance)
-
-        def __set__(self, value):
-            self._rotate_per_second_variance = cy_radians(value)
-
-    property start_color:
-
-        def __get__(self):
-            return [self._start_color[x] for x in range(4)]
-
-        def __set__(self, value):
-            for i in range(4):
-                self._start_color[i] = value[i]
-
-    property start_color_variance:
-
-        def __get__(self):
-            return [self._start_color_variance[x] for x in range(4)]
-
-        def __set__(self, value):
-            for i in range(4):
-                self._start_color_variance[i] = value[i]
-
-    property end_color:
-
-        def __get__(self):
-            return [self._end_color[x] for x in range(4)]
-
-        def __set__(self, value):
-            for i in range(4):
-                self._end_color[i] = value[i]
-
-    property end_color_variance:
-
-        def __get__(self):
-            return [self._end_color_variance[x] for x in range(4)]
-
-        def __set__(self, value):
-            for i in range(4):
-                self._end_color_variance[i] = value[i]
+    @property
+    def pos(self):
+        return (self._pos[0], self._pos[1])
+
+    @property
+    def texture(self):
+        return self._texture
+
+    @texture.setter
+    def texture(self, str name):
+        self._texture = name
+
+    @property
+    def effect_name(self):
+        return self._effect_name
+
+    @effect_name.setter
+    def effect_name(self, str name):
+        self._effect_name = name
+
+    @property
+    def x_offset(self):
+        return self._pos_offset[0]
+
+    @x_offset.setter
+    def x_offset(self, float value):
+        self._pos_offset[0] = value
+
+    @property
+    def y_offset(self):
+        return self._pos_offset[1]
+
+    @y_offset.setter
+    def y_offset(self, float value):
+        self._pos_offset[1] = value
+
+    @property
+    def pos_offset(self):
+        return [self._pos_offset[i] for i in range(2)]
+
+    @pos_offset.setter
+    def pos_offset(self, value):
+        for i in range(2):
+            self._pos_offset[i] = value[i]
+
+    @property
+    def emit_angle_offset(self):
+        return cy_degrees(self._emit_angle_offset)
+
+    @emit_angle_offset.setter
+    def emit_angle_offset(self, float value):
+        self._emit_angle_offset = cy_radians(value)
+
+    @property
+    def life_span(self):
+        return self._life_span
+
+    @life_span.setter
+    def life_span(self, float value):
+        self._life_span = value
+        self.calculate_emission_rate()
+
+    @property
+    def paused(self):
+        return self._paused
+
+    @paused.setter
+    def paused(self, value):
+        self._paused = value
+
+    @property
+    def emitter_type(self):
+        return self._emitter_type
+
+    @emitter_type.setter
+    def emitter_type(self, value):
+        self._emitter_type = value
+
+    @property
+    def number_of_particles(self):
+        return self._number_of_particles
+
+    @number_of_particles.setter
+    def number_of_particles(self, value):
+        self._number_of_particles = value
+        self.calculate_emission_rate()
+
+    @property
+    def life_span_variance(self):
+        return self._life_span_variance
+
+    @life_span_variance.setter
+    def life_span_variance(self, value):
+        self._life_span_variance = value
+
+    @property
+    def gravity_x(self):
+        return self._gravity[0]
+
+    @gravity_x.setter
+    def gravity_x(self, value):
+        self._gravity[0] = value
+
+    @property
+    def gravity_y(self):
+        return self._gravity[1]
+
+    @gravity_y.setter
+    def gravity_y(self, value):
+        self._gravity[1] = value
+
+    @property
+    def gravity(self):
+        return [self._gravity[i] for i in range(2)]
+
+    @gravity.setter
+    def gravity(self, value):
+        for i in range(2):
+            self._gravity[i] = value[i]
+
+    @property
+    def start_scale(self):
+        return self._start_scale
+
+    @start_scale.setter
+    def start_scale(self, value):
+        self._start_scale = value
+
+    @property
+    def start_scale_variance(self):
+        return self._start_scale_variance
+
+    @start_scale_variance.setter
+    def start_scale_variance(self, value):
+        self._start_scale_variance = value
+
+    @property
+    def end_scale(self):
+        return self._end_scale
+
+    @end_scale.setter
+    def end_scale(self, value):
+        self._end_scale = value
+
+    @property
+    def end_scale_variance(self):
+        return self._end_scale_variance
+
+    @end_scale_variance.setter
+    def end_scale_variance(self, value):
+        self._end_scale_variance = value
+
+    @property
+    def emit_angle_variance(self):
+        return cy_degrees(self._emit_angle_variance)
+
+    @emit_angle_variance.setter
+    def emit_angle_variance(self, value):
+        self._emit_angle_variance = cy_radians(value)
+
+    @property
+    def start_rotation(self):
+        return cy_degrees(self._start_rotation)
+
+    @start_rotation.setter
+    def start_rotation(self, value):
+        self._start_rotation = cy_radians(value)
+
+    @property
+    def start_rotation_variance(self):
+        return cy_degrees(self._start_rotation_variance)
+
+    @start_rotation_variance.setter
+    def start_rotation_variance(self, value):
+        self._start_rotation_variance = cy_radians(value)
+
+    @property
+    def end_rotation(self):
+        return cy_degrees(self._end_rotation)
+
+    @end_rotation.setter
+    def end_rotation(self, value):
+        self._end_rotation = cy_radians(value)
+
+    @property
+    def end_rotation_variance(self):
+        return cy_degrees(self._end_rotation_variance)
+
+    @end_rotation_variance.setter
+    def end_rotation_variance(self, value):
+        self._end_rotation_variance = cy_radians(value)
+
+    @property
+    def x_variance(self):
+        return self._pos_variance[0]
+
+    @x_variance.setter
+    def x_variance(self, value):
+        self._pos_variance[0] = value
+
+    @property
+    def y_variance(self):
+        return self._pos_variance[1]
+
+    @y_variance.setter
+    def y_variance(self, value):
+        self._pos_variance[1] = value
+
+    @property
+    def pos_variance(self):
+        return [self._pos_variance[i] for i in range(2)]
+
+    @pos_variance.setter
+    def pos_variance(self, value):
+        for i in range(2):
+            self._pos_variance[i] = value[i]
+
+    @property
+    def speed(self):
+        return self._speed
+
+    @speed.setter
+    def speed(self, value):
+        self._speed = value
+
+    @property
+    def speed_variance(self):
+        return self._speed_variance
+
+    @speed_variance.setter
+    def speed_variance(self, value):
+        self._speed_variance = value
+
+    @property
+    def radial_acceleration(self):
+        return self._radial_acceleration
+
+    @radial_acceleration.setter
+    def radial_acceleration(self, value):
+        self._radial_acceleration = value
+
+    @property
+    def radial_acceleration_variance(self):
+        return self._radial_acceleration_variance
+
+    @radial_acceleration_variance.setter
+    def radial_acceleration_variance(self, value):
+        self._radial_acceleration_variance = value
+
+    @property
+    def tangential_acceleration(self):
+        return self._tangential_acceleration
+
+    @tangential_acceleration.setter
+    def tangential_acceleration(self, value):
+        self._tangential_acceleration = value
+
+    @property
+    def tangential_acceleration_variance(self):
+        return self._tangential_acceleration_variance
+
+    @tangential_acceleration_variance.setter
+    def tangential_acceleration_variance(self, value):
+        self._tangential_acceleration_variance = value
+
+    @property
+    def max_radius(self):
+        return self._max_radius
+
+    @max_radius.setter
+    def max_radius(self, value):
+        self._max_radius = value
+
+    @property
+    def max_radius_variance(self):
+        return self._max_radius_variance
+
+    @max_radius_variance.setter
+    def max_radius_variance(self, value):
+        self._max_radius_variance = value
+
+    @property
+    def min_radius(self):
+        return self._min_radius
+
+    @min_radius.setter
+    def min_radius(self, value):
+        self._min_radius = value
+
+    @property
+    def rotate_per_second(self):
+        return cy_degrees(self._rotate_per_second)
+
+    @rotate_per_second.setter
+    def rotate_per_second(self, value):
+        self._rotate_per_second = cy_radians(value)
+
+    @property
+    def rotate_per_second_variance(self):
+        return cy_degrees(self._rotate_per_second_variance)
+
+    @rotate_per_second_variance.setter
+    def rotate_per_second_variance(self, value):
+        self._rotate_per_second_variance = cy_radians(value)
+
+    @property
+    def start_color(self):
+        return [self._start_color[x] for x in range(4)]
+
+    @start_color.setter
+    def start_color(self, value):
+        for i in range(4):
+            self._start_color[i] = value[i]
+
+    @property
+    def start_color_variance(self):
+        return [self._start_color_variance[x] for x in range(4)]
+
+    @start_color_variance.setter
+    def start_color_variance(self, value):
+        for i in range(4):
+            self._start_color_variance[i] = value[i]
+
+    @property
+    def end_color(self):
+        return [self._end_color[x] for x in range(4)]
+
+    @end_color.setter
+    def end_color(self, value):
+        for i in range(4):
+            self._end_color[i] = value[i]
+
+    @property
+    def end_color_variance(self):
+        return [self._end_color_variance[x] for x in range(4)]
+
+    @end_color_variance.setter
+    def end_color_variance(self, value):
+        for i in range(4):
+            self._end_color_variance[i] = value[i]
 
 
 cdef class EmitterComponent(MemComponent):
@@ -583,16 +583,14 @@ cdef class EmitterComponent(MemComponent):
         self._emitters = [None for x in range(MAX_EMITTERS)]
 
     
-    property entity_id:
+    @property
+    def entity_id(self):
+        cdef EmitterStruct* data = <EmitterStruct*>self.pointer
+        return data.entity_id
 
-        def __get__(self):
-            cdef EmitterStruct* data = <EmitterStruct*>self.pointer
-            return data.entity_id
-
-    property emitters:
-
-        def __get__(self):
-            return self._emitters
+    @property
+    def emitters(self):
+        return self._emitters
 
 
 class TooManyEmitters(Exception):
@@ -634,7 +632,7 @@ cdef class EmitterSystem(StaticMemGameSystem):
     particle_system = ObjectProperty(None)    
 
     def __init__(self, **kwargs):
-        super(EmitterSystem, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self._emitter_prototypes = {}
         self.attributes_to_save = ['effect_name', 'pos_offset',
             'emit_angle_offset', 'gravity', 'pos_variance', 'life_span', 
@@ -796,35 +794,29 @@ cdef class EmitterSystem(StaticMemGameSystem):
                 },
             }
 
-    property editor_fields:
+    @property
+    def editor_fields(self):
+        return self.editor_fields
 
-        def __get__(self):
-            return self.editor_fields
+    @property
+    def panels(self):
+        return self.panels
 
-    property panels:
+    @property
+    def editor_type(self):
+        return self.editor_type
 
-        def __get__(self):
-            return self.panels
+    @property
+    def subobject_field(self):
+        return self.subobject_field
 
-    property editor_type:
+    @property
+    def subobject_name_field(self):
+        return self.subobject_name_field
 
-        def __get__(self):
-            return self.editor_type
-
-    property subobject_field:
-
-        def __get__(self):
-            return self.subobject_field
-
-    property subobject_name_field:
-
-        def __get__(self):
-            return self.subobject_name_field
-
-    property loaded_effects:
-
-        def __get__(self):
-            return [x for x in self._emitter_prototypes]
+    @property
+    def loaded_effects(self):
+        return [x for x in self._emitter_prototypes]
         
     def init_component(self, unsigned int component_index, 
         unsigned int entity_id, str zone, args):
@@ -1022,7 +1014,7 @@ cdef class EmitterSystem(StaticMemGameSystem):
         self.copy_effect(from_emitter, to_emitter)
 
     cdef void copy_effect(self, ParticleEmitter from_emitter, 
-        ParticleEmitter to_emitter):
+        ParticleEmitter to_emitter) except *:
         cdef int i 
         to_emitter._emit_angle_offset = from_emitter._emit_angle_offset
         to_emitter._texture = from_emitter._texture
@@ -1166,7 +1158,7 @@ cdef class EmitterSystem(StaticMemGameSystem):
         cdef EmitterStruct* pointer = <EmitterStruct*>(
             memory_zone.get_pointer(component_index))
         self.entity_components.remove_entity(pointer.entity_id)
-        super(EmitterSystem, self).remove_component(component_index)
+        super().remove_component(component_index)
 
 
 Factory.register('EmitterSystem', cls=EmitterSystem)

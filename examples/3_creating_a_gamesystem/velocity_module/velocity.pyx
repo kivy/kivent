@@ -9,35 +9,41 @@ from kivent_core.systems.position_systems cimport PositionStruct2D
 
 cdef class VelocityComponent2D(MemComponent):
 
-    property entity_id:
-        def __get__(self):
-            cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
+        return data.entity_id
 
-    property vx:
-        def __get__(self):
-            cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
-            return data.vx
-        def __set__(self, float value):
-            cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
-            data.vx = value
+    @property
+    def vx(self):
+        cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
+        return data.vx
 
-    property vy:
-        def __get__(self):
-            cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
-            return data.vy
-        def __set__(self, float value):
-            cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
-            data.vy = value
+    @vx.setter
+    def vx(self, float value):
+        cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
+        data.vx = value
 
-    property vel:
-        def __get__(self):
-            cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
-            return (data.vx, data.vy)
-        def __set__(self, tuple new_vel):
-            cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
-            data.vx = new_vel[0]
-            data.vy = new_vel[1]
+    @property
+    def vy(self):
+        cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
+        return data.vy
+
+    @vy.setter
+    def vy(self, float value):
+        cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
+        data.vy = value
+
+    @property
+    def vel(self):
+        cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
+        return (data.vx, data.vy)
+
+    @vel.setter
+    def vel(self, tuple new_vel):
+        cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer
+        data.vx = new_vel[0]
+        data.vy = new_vel[1]
 
 
 cdef class VelocitySystem2D(StaticMemGameSystem):
@@ -70,7 +76,7 @@ cdef class VelocitySystem2D(StaticMemGameSystem):
     def remove_component(self, unsigned int component_index):
         cdef VelocityComponent2D component = self.components[component_index]
         self.entity_components.remove_entity(component.entity_id)
-        super(VelocitySystem2D, self).remove_component(component_index)
+        super().remove_component(component_index)
 
     def update(self, dt):
         gameworld = self.gameworld

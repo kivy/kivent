@@ -1,4 +1,3 @@
-# cython: profile=True
 # cython: embedsignature=True
 from cpython cimport bool
 from kivy.properties import (
@@ -46,7 +45,7 @@ from kivent_core.rendering.gl_debug cimport gl_log_debug_message
 from functools import partial
 
 
-cdef float lerp(float v0, float v1, float t):
+cdef float lerp(float v0, float v1, float t) noexcept:
     return (1.-t)*v0 + t * v1
 
 cdef class RenderComponent(MemComponent):
@@ -90,151 +89,158 @@ cdef class RenderComponent(MemComponent):
         model information for this component.
     '''
 
-    property entity_id:
-        def __get__(self):
-            cdef RenderStruct* data = <RenderStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef RenderStruct* data = <RenderStruct*>self.pointer
+        return data.entity_id
 
-    property width:
-        def __get__(self):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            return fabs(model[0].pos[0]*2.)
+    @property
+    def width(self):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        return fabs(model[0].pos[0]*2.)
 
-        def __set__(self, float value):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            cdef float w
-            if value != 0:
-                w = .5*value
-                model[0].pos = [-w, model[0].pos[1]]
-                model[1].pos = [-w, model[1].pos[1]]
-                model[2].pos = [w, model[2].pos[1]]
-                model[3].pos = [w, model[3].pos[1]]
-
-
-    property height:
-        def __get__(self):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            return fabs(model[0].pos[1]*2.)
-
-        def __set__(self, float value):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            cdef float h
-            if value != 0:
-                h = .5*value
-                model[0].pos = [model[0].pos[0], -h]
-                model[1].pos = [model[1].pos[0], h]
-                model[2].pos = [model[2].pos[0], h]
-                model[3].pos = [model[3].pos[0], -h]
+    @width.setter
+    def width(self, float value):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        cdef float w
+        if value != 0:
+            w = .5*value
+            model[0].pos = [-w, model[0].pos[1]]
+            model[1].pos = [-w, model[1].pos[1]]
+            model[2].pos = [w, model[2].pos[1]]
+            model[3].pos = [w, model[3].pos[1]]
 
 
-    property batch_id:
-        def __get__(self):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            return component_data.batch_id
+    @property
+    def height(self):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        return fabs(model[0].pos[1]*2.)
+
+    @height.setter
+    def height(self, float value):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        cdef float h
+        if value != 0:
+            h = .5*value
+            model[0].pos = [model[0].pos[0], -h]
+            model[1].pos = [model[1].pos[0], h]
+            model[2].pos = [model[2].pos[0], h]
+            model[3].pos = [model[3].pos[0], -h]
 
 
-    property texture_key:
-        def __get__(self):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            if component_data.texkey == <unsigned int>-1:
-                return None
-            else:
-                return texture_manager.get_texname_from_texkey(
-                    component_data.texkey)
-
-        def __set__(self, str value):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef unsigned int groupkey = (
-                texture_manager.get_groupkey_from_texkey(component_data.texkey))
-            cdef unsigned int texkey = texture_manager.get_texkey_from_name(
-                value)
-            cdef float u0, v0, u1, v1
-            cdef list uv_list = texture_manager.get_uvs(texkey)
-            u0 = uv_list[0]
-            v0 = uv_list[1]
-            u1 = uv_list[2]
-            v1 = uv_list[3]
-            same_batch = texture_manager.get_texkey_in_group(texkey, groupkey)
-            cdef VertexModel model = <VertexModel>component_data.model
-            cdef Renderer renderer = <Renderer>component_data.renderer
-            if not same_batch:
-                renderer._unbatch_entity(component_data.entity_id,
-                    component_data)
-            component_data.texkey = texkey
-            model[0].uvs = [u0, v0]
-            model[1].uvs = [u0, v1]
-            model[2].uvs = [u1, v1]
-            model[3].uvs = [u1, v0]
-            if not same_batch:
-                renderer._batch_entity(component_data.entity_id,
-                    component_data)
+    @property
+    def batch_id(self):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        return component_data.batch_id
 
 
-    property render:
-        def __get__(self):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            return component_data.render
+    @property
+    def texture_key(self):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        if component_data.texkey == <unsigned int>-1:
+            return None
+        else:
+            return texture_manager.get_texname_from_texkey(
+                component_data.texkey)
 
-        def __set__(self, bool value):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            if value:
-                component_data.render = 1
-            else:
-                component_data.render = 0
-
-
-    property vertex_count:
-        def __get__(self):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            return model._vertex_count
-
-        def __set__(self, int value):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            cdef Renderer renderer = <Renderer>component_data.renderer
-            renderer._unbatch_entity(component_data.entity_id, component_data)
-            model.vertex_count = value
-            renderer._batch_entity(component_data.entity_id, component_data)
-
-
-    property index_count:
-        def __get__(self):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            return model._index_count
-
-        def __set__(self, int value):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            cdef Renderer renderer = <Renderer>component_data.renderer
-            renderer._unbatch_entity(component_data.entity_id, component_data)
-            model.index_count = value
-            renderer._batch_entity(component_data.entity_id, component_data)
+    @texture_key.setter
+    def texture_key(self, str value):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef unsigned int groupkey = (
+            texture_manager.get_groupkey_from_texkey(component_data.texkey))
+        cdef unsigned int texkey = texture_manager.get_texkey_from_name(
+            value)
+        cdef float u0, v0, u1, v1
+        cdef list uv_list = texture_manager.get_uvs(texkey)
+        u0 = uv_list[0]
+        v0 = uv_list[1]
+        u1 = uv_list[2]
+        v1 = uv_list[3]
+        same_batch = texture_manager.get_texkey_in_group(texkey, groupkey)
+        cdef VertexModel model = <VertexModel>component_data.model
+        cdef Renderer renderer = <Renderer>component_data.renderer
+        if not same_batch:
+            renderer._unbatch_entity(component_data.entity_id,
+                component_data)
+        component_data.texkey = texkey
+        model[0].uvs = [u0, v0]
+        model[1].uvs = [u0, v1]
+        model[2].uvs = [u1, v1]
+        model[3].uvs = [u1, v0]
+        if not same_batch:
+            renderer._batch_entity(component_data.entity_id,
+                component_data)
 
 
-    property model:
-        def __get__(self):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef VertexModel model = <VertexModel>component_data.model
-            return model
+    @property
+    def render(self):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        return component_data.render
 
-        def __set__(self, str model_name):
-            cdef RenderStruct* component_data = <RenderStruct*>self.pointer
-            cdef Renderer renderer = <Renderer>component_data.renderer
-            renderer._unbatch_entity(component_data.entity_id, component_data)
-            cdef ModelManager manager = renderer.gameworld.model_manager
-            manager.unregister_entity_with_model(component_data.entity_id,
-                (<VertexModel>component_data.model)._name)
-            cdef VertexModel model = manager._models[model_name]
-            component_data.model = <void*>model
-            manager.register_entity_with_model(component_data.entity_id,
-                renderer.system_id, model._name)
-            renderer._batch_entity(component_data.entity_id, component_data)
+    @render.setter
+    def render(self, bool value):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        if value:
+            component_data.render = 1
+        else:
+            component_data.render = 0
+
+
+    @property
+    def vertex_count(self):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        return model._vertex_count
+
+    @vertex_count.setter
+    def vertex_count(self, int value):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        cdef Renderer renderer = <Renderer>component_data.renderer
+        renderer._unbatch_entity(component_data.entity_id, component_data)
+        model.vertex_count = value
+        renderer._batch_entity(component_data.entity_id, component_data)
+
+
+    @property
+    def index_count(self):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        return model._index_count
+
+    @index_count.setter
+    def index_count(self, int value):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        cdef Renderer renderer = <Renderer>component_data.renderer
+        renderer._unbatch_entity(component_data.entity_id, component_data)
+        model.index_count = value
+        renderer._batch_entity(component_data.entity_id, component_data)
+
+
+    @property
+    def model(self):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef VertexModel model = <VertexModel>component_data.model
+        return model
+
+    @model.setter
+    def model(self, str model_name):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        cdef Renderer renderer = <Renderer>component_data.renderer
+        renderer._unbatch_entity(component_data.entity_id, component_data)
+        cdef ModelManager manager = renderer.gameworld.model_manager
+        manager.unregister_entity_with_model(component_data.entity_id,
+            (<VertexModel>component_data.model)._name)
+        cdef VertexModel model = manager._models[model_name]
+        component_data.model = <void*>model
+        manager.register_entity_with_model(component_data.entity_id,
+            renderer.system_id, model._name)
+        renderer._batch_entity(component_data.entity_id, component_data)
 
 
 cdef class Renderer(StaticMemGameSystem):
@@ -354,7 +360,7 @@ cdef class Renderer(StaticMemGameSystem):
                                     nocompiler=True)
         if 'shader_source' in kwargs:
             self.canvas.shader.source = kwargs.get('shader_source')
-        super(Renderer, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         with self.canvas.before:
             Callback(self._set_blend_func)
         with self.canvas.after:
@@ -362,10 +368,9 @@ cdef class Renderer(StaticMemGameSystem):
         self.update_trigger = Clock.create_trigger(partial(self.update, True))
 
 
-    property update_trigger:
-
-        def __get__(self):
-            return self.update_trigger
+    @property
+    def update_trigger(self):
+        return self.update_trigger
 
     def _set_blend_func(self, instruction):
         '''
@@ -431,15 +436,14 @@ cdef class Renderer(StaticMemGameSystem):
         return <void*>self.batch_manager
 
     def allocate(self, Buffer master_buffer, dict reserve_spec):
-        super(Renderer, self).allocate(master_buffer, reserve_spec)
+        super().allocate(master_buffer, reserve_spec)
         self.setup_batch_manager(master_buffer)
 
     def get_system_size(self):
-        return super(
-            Renderer, self).get_system_size() + self.batch_manager.get_size()
+        return super().get_system_size() + self.batch_manager.get_size()
 
     def get_size_estimate(self, dict reserve_spec):
-        cdef unsigned int total = super(Renderer, self).get_size_estimate(
+        cdef unsigned int total = super().get_size_estimate(
             reserve_spec)
         cdef unsigned int count = len(self.system_names)
         cdef unsigned int vsize_in_bytes = self.size_of_batches * 1024
@@ -613,7 +617,7 @@ cdef class Renderer(StaticMemGameSystem):
         self._unbatch_entity(pointer.entity_id, pointer)
         self.gameworld.model_manager.unregister_entity_with_model(
             pointer.entity_id, (<VertexModel>pointer.model)._name)
-        super(Renderer, self).remove_component(component_index)
+        super().remove_component(component_index)
 
     def unbatch_entity(self, unsigned int entity_id):
         '''
@@ -1221,7 +1225,7 @@ cdef class ColorRenderer(Renderer):
                 mesh_instruction.flag_update()
 
 cdef unsigned char blend_integer_colors(unsigned char color1,
-                                        unsigned char color2):
+                                        unsigned char color2) noexcept:
     return <unsigned char>((<float>color1 / 255.) * (
                            <float>color2 / 255.) * 255)
 

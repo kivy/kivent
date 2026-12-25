@@ -48,55 +48,65 @@ cdef class ProjectileComponent(MemComponent):
        pierce.
 
        **projectile_type** (int): The type of the projectile. 
-       See projectile_types.pxi.
+       See projectile_config.pxi.
 
        **origin_entity** (unsigned int): The entity that fired this projectile.
     '''
 
-    property entity_id:
-        def __get__(self):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        return data.entity_id
 
-    property damage:
-        def __get__(self):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            return data.damage
-        def __set__(self, float value):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            data.damage = value
+    @property
+    def damage(self):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        return data.damage
 
-    property armor_pierce:
-        def __get__(self):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            return data.armor_pierce
-        def __set__(self, float value):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            data.armor_pierce = value
+    @damage.setter
+    def damage(self, float value):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        data.damage = value
 
-    property projectile_type:
-        def __get__(self):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            return data.projectile_type
-        def __set__(self, int value):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            data.projectile_type = value
+    @property
+    def armor_pierce(self):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        return data.armor_pierce
 
-    property origin_entity:
-        def __get__(self):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            return data.origin_entity
-        def __set__(self, unsigned int value):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            data.origin_entity = value
+    @armor_pierce.setter
+    def armor_pierce(self, float value):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        data.armor_pierce = value
 
-    property hit_sound:
-        def __get__(self):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            return data.hit_sound
-        def __set__(self, int value):
-            cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-            data.hit_sound = value
+    @property
+    def projectile_type(self):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        return data.projectile_type
+
+    @projectile_type.setter
+    def projectile_type(self, int value):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        data.projectile_type = value
+
+    @property
+    def origin_entity(self):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        return data.origin_entity
+
+    @origin_entity.setter
+    def origin_entity(self, unsigned int value):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        data.origin_entity = value
+
+    @property
+    def hit_sound(self):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        return data.hit_sound
+
+    @hit_sound.setter
+    def hit_sound(self, int value):
+        cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
+        data.hit_sound = value
 
 
 cdef class ProjectileSystem(StaticMemGameSystem):
@@ -112,14 +122,14 @@ cdef class ProjectileSystem(StaticMemGameSystem):
     player_system = ObjectProperty(None)
 
     def __init__(self, **kwargs):
-        super(ProjectileSystem, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.projectile_templates = {}
         self.projectile_keys = {}
         self.projectile_count = 0
         self.collision_type_index = {}
 
     def allocate(self, Buffer master_buffer, dict reserve_spec):
-        super(ProjectileSystem, self).allocate(master_buffer, reserve_spec)
+        super().allocate(master_buffer, reserve_spec)
         self.register_collision_types()
         self.setup_interprojectile_collisions()
 
@@ -134,17 +144,17 @@ cdef class ProjectileSystem(StaticMemGameSystem):
             collision_type_index[type_int] = register_collision_type(type_key)
 
 
-    property projectile_templates:
-        def __get__(self):
-            return self.projectile_templates
+    @property
+    def projectile_templates(self):
+        return self.projectile_templates
 
-    property projectile_keys:
-        def __get__(self):
-            return self.projectile_keys
+    @property
+    def projectile_keys(self):
+        return self.projectile_keys
 
-    property collision_type_index:
-        def __get__(self):
-            return self.collision_type_index
+    @property
+    def collision_type_index(self):
+        return self.collision_type_index
 
     def register_projectile_template(self, str name, float damage,
         float armor_pierce, int projectile_type, str texture_key,
@@ -244,7 +254,7 @@ cdef class ProjectileSystem(StaticMemGameSystem):
         return True
 
     cdef unsigned int create_projectile(self, int ammo_type, tuple position,
-        float rotation, unsigned int firing_entity):
+        float rotation, unsigned int firing_entity) except? -1:
         cdef ProjectileTemplate template = self.projectile_templates[ammo_type]
         gameworld = self.gameworld
         box_dict = {

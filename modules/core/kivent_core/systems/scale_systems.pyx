@@ -24,35 +24,41 @@ cdef class ScaleComponent2D(MemComponent):
         **sy** (float): The y axis scaling of the entity.
     '''
 
-    property entity_id:
-        def __get__(self):
-            cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
+        return data.entity_id
 
-    property s:
-        def __get__(self):
-            cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
-            return (data.sx + data.sy)/2.
-        def __set__(self, float value):
-            cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
-            data.sx = value
-            data.sy = value
+    @property
+    def s(self):
+        cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
+        return (data.sx + data.sy)/2.
 
-    property sx:
-        def __get__(self):
-            cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
-            return data.sx
-        def __set__(self, float value):
-            cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
-            data.sx = value
+    @s.setter
+    def s(self, float value):
+        cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
+        data.sx = value
+        data.sy = value
 
-    property sy:
-        def __get__(self):
-            cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
-            return data.sy
-        def __set__(self, float value):
-            cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
-            data.sy = value
+    @property
+    def sx(self):
+        cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
+        return data.sx
+
+    @sx.setter
+    def sx(self, float value):
+        cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
+        data.sx = value
+
+    @property
+    def sy(self):
+        cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
+        return data.sy
+
+    @sy.setter
+    def sy(self, float value):
+        cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
+        data.sy = value
 
 
 cdef class ScaleSystem2D(StaticMemGameSystem):

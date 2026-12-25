@@ -20,20 +20,21 @@ cdef class MapComponent(MemComponent):
         **pos** (tuple): The coordinate position for this tile on the map.
 
     '''
-    property entity_id:
-        def __get__(self):
-            cdef MapStruct* data = <MapStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef MapStruct* data = <MapStruct*>self.pointer
+        return data.entity_id
 
-    property pos:
-        def __get__(self):
-            cdef MapStruct* data = <MapStruct*>self.pointer
-            return (data.pos_x, data.pos_y)
+    @property
+    def pos(self):
+        cdef MapStruct* data = <MapStruct*>self.pointer
+        return (data.pos_x, data.pos_y)
 
-        def __set__(self, value):
-            cdef MapStruct* data = <MapStruct*>self.pointer
-            data.pos_x = value[0]
-            data.pos_y = value[1]
+    @pos.setter
+    def pos(self, value):
+        cdef MapStruct* data = <MapStruct*>self.pointer
+        data.pos_x = value[0]
+        data.pos_y = value[1]
 
 cdef class MapSystem(StaticMemGameSystem):
     '''

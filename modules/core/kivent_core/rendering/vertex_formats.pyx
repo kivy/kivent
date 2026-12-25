@@ -34,21 +34,21 @@ cdef class FormatConfig:
             format_dict[each[0]] = each[1:]
         self._format_dict = format_dict
 
-    property format_dict:
-        def __get__(self):
-            return self._format_dict
+    @property
+    def format_dict(self):
+        return self._format_dict
 
-    property size:
-        def __get__(self):
-            return self._size
+    @property
+    def size(self):
+        return self._size
 
-    property format:
-        def __get__(self):
-            return self._format
+    @property
+    def format(self):
+        return self._format
 
-    property name:
-        def __get__(self):
-            return self._name
+    @property
+    def name(self):
+        return self._name
 
 
 cdef class VertexFormatRegister:
@@ -135,10 +135,9 @@ cdef class VertexFormatRegister:
         self._vertex_formats[format_name] = FormatConfig(format_name, format,
             size)
 
-    property vertex_formats:
-
-        def __get__(self):
-            return self._vertex_formats
+    @property
+    def vertex_formats(self):
+        return self._vertex_formats
 
 format_registrar = VertexFormatRegister()
 

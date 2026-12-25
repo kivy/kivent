@@ -19,7 +19,7 @@ from kivy.eventmanager import (
 from kivy.weakproxy import WeakProxy
 from itertools import islice
 from kivy.uix.widget import (_widget_destructors, WidgetException,
-                             _widget_destructor, Widget, WidgetMetaclass)
+                             _widget_destructor, Widget)
 
 cdef class CWidget(EventDispatcher):
     '''Widget class. See module documentation for more information.
@@ -40,13 +40,6 @@ cdef class CWidget(EventDispatcher):
             instantiated from Python, e.g. ``MyWidget()``).
 
             .. versionchanged:: 3.0
-
-    .. warning::
-        Adding a `__del__` method to a class derived from Widget with Python
-        prior to 3.4 will disable automatic garbage collection for instances
-        of that class. This is because the Widget class creates reference
-        cycles, thereby `preventing garbage collection
-        <https://docs.python.org/2/library/gc.html#gc.garbage>`_.
 
     .. versionchanged:: 1.0.9
         Everything related to event properties has been moved to the
@@ -73,38 +66,47 @@ cdef class CWidget(EventDispatcher):
     See :class:`~kivy.graphics.Canvas` for more information about the usage.
     '''
 
-    __metaclass__ = WidgetMetaclass
     __events__ = ('on_touch_down', 'on_touch_move', 'on_touch_up', 'on_kv_post')
 
-    property canvas:
-        def __get__(self):
-            return self.canvas
-        def __set__(self, new_canvas):
-            self.canvas = new_canvas
+    @property
+    def canvas(self):
+        return self.canvas
 
-    property _proxy_ref:
-        def __get__(self):
-            return self._proxy_ref
-        def __set__(self, value):
-            self._proxy_ref = value
+    @canvas.setter
+    def canvas(self, new_canvas):
+        self.canvas = new_canvas
 
-    property _context:
-        def __get__(self):
-            return self._context
-        def __set__(self, value):
-            self._context = value
+    @property
+    def _proxy_ref(self):
+        return self._proxy_ref
 
-    property _disabled_value:
-        def __get__(self):
-            return self._disabled_value
-        def __set__(self, value):
-            self._disabled_value = value
+    @_proxy_ref.setter
+    def _proxy_ref(self, value):
+        self._proxy_ref = value
 
-    property _disabled_count:
-        def __get__(self):
-            return self._disabled_count
-        def __set__(self, value):
-            self._disabled_count = value
+    @property
+    def _context(self):
+        return self._context
+
+    @_context.setter
+    def _context(self, value):
+        self._context = value
+
+    @property
+    def _disabled_value(self):
+        return self._disabled_value
+
+    @_disabled_value.setter
+    def _disabled_value(self, value):
+        self._disabled_value = value
+
+    @property
+    def _disabled_count(self):
+        return self._disabled_count
+
+    @_disabled_count.setter
+    def _disabled_count(self, value):
+        self._disabled_count = value
 
     def __init__(self, **kwargs):
         # Before doing anything, ensure the windows exist.
@@ -124,7 +126,7 @@ cdef class CWidget(EventDispatcher):
 
         self._disabled_count = 0
 
-        super(CWidget, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         # Create the default canvas if it does not exist.
         if self.canvas is None:
@@ -149,7 +151,7 @@ cdef class CWidget(EventDispatcher):
     def proxy_ref(self):
         '''Return a proxy reference to the widget, i.e. without creating a
         reference to the widget. See `weakref.proxy
-        <http://docs.python.org/2/library/weakref.html?highlight\
+        <https://docs.python.org/3/library/weakref.html?highlight\
         =proxy#weakref.proxy>`_ for more information.
 
         .. versionadded:: 1.7.2

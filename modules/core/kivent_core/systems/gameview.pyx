@@ -96,7 +96,7 @@ cdef class GameView(GameSystem):
 
 
     def __init__(self, **kwargs):
-        super(GameView, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.matrix = Matrix()
         self._touch_count = 0
         self._touches = []
@@ -183,18 +183,18 @@ cdef class GameView(GameSystem):
                 index=render_system_order.index(system_id)
             else:
                 index=0
-            super(GameView, self).add_widget(widget, index=index)
+            super().add_widget(widget, index=index)
             system_index = system_manager.system_index
             if widget.system_id not in system_index:
                 Clock.schedule_once(lambda dt: gameworld.add_system(widget))
         else:
-            super(GameView, self).add_widget(widget)
+            super().add_widget(widget)
 
 
     def remove_widget(self, widget):
         if isinstance(widget, GameSystem):
             widget.on_remove_system()
-        super(GameView, self).remove_widget(widget)
+        super().remove_widget(widget)
 
 
     def on_entity_to_focus(self, instance, value):
@@ -253,7 +253,7 @@ cdef class GameView(GameSystem):
         touch.x = cx
         touch.y = cy
         touch.pos = (cx, cy)
-        super_result = super(GameView, self).on_touch_down(touch)
+        super_result = super().on_touch_down(touch)
         touch.x = old_x 
         touch.y = old_y
         touch.pos = (old_x, old_y)
@@ -275,7 +275,7 @@ cdef class GameView(GameSystem):
         old_x, old_y = touch.x, touch.y
         touch.x = converted_pos[0]
         touch.y = converted_pos[1]
-        super_result = super(GameView, self).on_touch_up(touch)
+        super_result = super().on_touch_up(touch)
         touch.x = old_x
         touch.y = old_y
         if touch.grab_current is self:
@@ -322,7 +322,7 @@ cdef class GameView(GameSystem):
         old_x, old_y = touch.x, touch.y
         touch.x = converted_pos[0]
         touch.y = converted_pos[1]
-        super_result = super(GameView, self).on_touch_move(touch)
+        super_result = super().on_touch_move(touch)
         touch.x = old_x
         touch.y = old_y
         if touch.grab_current is self:

@@ -71,21 +71,21 @@ cdef class ModelManager(GameManager):
         self._svg_index = {}
         self._models_by_format = {}
 
-    property svg_index:
-        def __get__(self):
-            return self._svg_index
+    @property
+    def svg_index(self):
+        return self._svg_index
 
-    property models:
-        def __get__(self):
-            return self._models
+    @property
+    def models(self):
+        return self._models
 
-    property key_counts:
-        def __get__(self):
-            return self._key_counts
+    @property
+    def key_counts(self):
+        return self._key_counts
 
-    property model_register:
-        def __get__(self):
-            return self._model_register
+    @property
+    def model_register(self):
+        return self._model_register
 
     def register_entity_with_model(self, unsigned int entity_id, str system_id,
                                    str model_name):
@@ -575,9 +575,9 @@ cdef class TextureManager(GameManager):
         #maps actual texture key to all subtexture texkey (for atlas)
         self._groups = {}
 
-    property loaded_textures:
-        def __get__(self):
-            return [key for key in self._keys]
+    @property
+    def loaded_textures(self):
+        return [key for key in self._keys]
 
     def load_image(self, source, mag_filter='linear'):
         texture = CoreImage(source, nocache=True).texture

@@ -54,4 +54,4 @@ cdef class SteeringAIComponent(MemComponent):
 
 cdef class SteeringAISystem(StaticMemGameSystem):
     cdef cpVect calculate_avoid_vector(self, list obstacles,
-        PhysicsStruct* entity_physics, SteeringAIStruct* entity_ai)
+        PhysicsStruct* entity_physics, SteeringAIStruct* entity_ai) except *

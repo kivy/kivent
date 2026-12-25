@@ -1,4 +1,3 @@
-# cython: profile=True
 # cython: embedsignature=True
 from kivy.uix.widget import Widget, WidgetException
 from kivy.properties import (StringProperty, ListProperty, NumericProperty,
@@ -125,7 +124,7 @@ class GameWorld(Widget):
         self.canvas = RenderContext(use_parent_projection=True,
             use_parent_modelview=True)
         self.systems_to_add = []
-        super(GameWorld, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.states = {}
         self.state_callbacks = {}
         self.managers = {}
@@ -649,4 +648,4 @@ class GameWorld(Widget):
         '''
         if isinstance(widget, GameSystem):
             widget.on_remove_system()
-        super(GameWorld, self).remove_widget(widget)
+        super().remove_widget(widget)

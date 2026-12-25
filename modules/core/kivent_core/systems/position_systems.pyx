@@ -22,35 +22,41 @@ cdef class PositionComponent2D(MemComponent):
         **pos** (tuple): A tuple of the (x, y) position.
     '''
 
-    property entity_id:
-        def __get__(self):
-            cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
+        return data.entity_id
 
-    property x:
-        def __get__(self):
-            cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
-            return data.x
-        def __set__(self, float value):
-            cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
-            data.x = value
+    @property
+    def x(self):
+        cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
+        return data.x
 
-    property y:
-        def __get__(self):
-            cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
-            return data.y
-        def __set__(self, float value):
-            cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
-            data.y = value
+    @x.setter
+    def x(self, float value):
+        cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
+        data.x = value
 
-    property pos:
-        def __get__(self):
-            cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
-            return (data.x, data.y)
-        def __set__(self, tuple new_pos):
-            cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
-            data.x = new_pos[0]
-            data.y = new_pos[1]
+    @property
+    def y(self):
+        cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
+        return data.y
+
+    @y.setter
+    def y(self, float value):
+        cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
+        data.y = value
+
+    @property
+    def pos(self):
+        cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
+        return (data.x, data.y)
+
+    @pos.setter
+    def pos(self, tuple new_pos):
+        cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
+        data.x = new_pos[0]
+        data.y = new_pos[1]
 
 
 cdef class PositionSystem2D(StaticMemGameSystem):

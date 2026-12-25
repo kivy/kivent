@@ -6,7 +6,7 @@ class GameScreenManager(ScreenManager):
     state = StringProperty('initial')
 
     def __init__(self, **kwargs):
-        super(GameScreenManager, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.states = {}
 
     def on_state(self, instance, value):

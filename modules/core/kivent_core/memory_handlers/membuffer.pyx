@@ -103,7 +103,7 @@ cdef class Buffer:
             raise MemoryError()
         return self.data
 
-    cdef void deallocate_memory(self):
+    cdef void deallocate_memory(self) noexcept:
         '''Frees the existing memory located at **data**, typically called
         in the __dealloc__ method.'''
         if self.data != NULL:
@@ -149,7 +149,7 @@ cdef class Buffer:
         return index
 
     cdef void remove_data(self, unsigned int block_index,
-        unsigned int block_count):
+        unsigned int block_count) except *:
         '''Marks data as free, adding it the **free_blocks**
         (block_index, block_count) will be added to the free list. If
         **data_in_free** become >=  **used_count** (meaning all used blocks are
@@ -182,10 +182,10 @@ cdef class Buffer:
         cdef char* data = <char*>self.data
         return &data[block_index*self.type_size]
 
-    cdef unsigned int get_offset(self, unsigned int block_index):
+    cdef unsigned int get_offset(self, unsigned int block_index) noexcept:
         return block_index*self.type_size
 
-    cdef unsigned int get_largest_free_block(self):
+    cdef unsigned int get_largest_free_block(self) except? -1:
         '''Used internally as part of **add_data** to find the largest available
         block of data
         Return:
@@ -205,7 +205,7 @@ cdef class Buffer:
         return largest_block_count
 
     cdef unsigned int get_first_free_block_that_fits(self,
-        unsigned int block_count):
+        unsigned int block_count) except? -1:
         '''Used internally as part of **add_data**, returns the first entry in
         the free list that is either the size of or larger than block_count.
 
@@ -233,7 +233,7 @@ cdef class Buffer:
                 return index
         return <unsigned int>-1
 
-    cdef unsigned int get_blocks_on_tail(self):
+    cdef unsigned int get_blocks_on_tail(self) noexcept:
         '''Return:
             unsigned int: the number of unused blocks'''
         return self.size - self.used_count
@@ -258,7 +258,7 @@ cdef class Buffer:
                 return True
         return False
 
-    cdef void clear(self):
+    cdef void clear(self) except *:
         '''Clear the whole buffer and mark all blocks as available.
         '''
         self.used_count = 0

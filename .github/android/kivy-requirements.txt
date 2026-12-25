@@ -1,0 +1,6 @@
+# Kivy has no Android wheels on PyPI, so they come from KivyForge's index.
+# One checksum for each of arm64_v8a and x86_64.
+--extra-index-url https://elliotgarbus.github.io/kivy-mobile-wheels/simple/
+kivy==2.3.2 \
+    --hash=sha256:cf1648c23f3749579e166caade71ac4f258670b57fd371a9c043b77bc1ea2b26 \
+    --hash=sha256:5ffd8855526f33042ffe9a00fcb9842661beb5ea9d5c2c3eb532a282551632b9

@@ -1,0 +1,34 @@
+[project]
+name = "kivent-test"
+version = "1.0.0"
+description = "Checks that KivEnt loads and runs on Android"
+requires-python = ">=3.14"
+dependencies = [
+    "kivy==2.3.2",
+    "pyjnius",
+    "cymunk==0.0.0.dev0",
+    "kivent-core",
+    "kivent-cymunk",
+    "kivent-maps",
+    "kivent-particles",
+    "kivent-projectiles",
+]
+
+[tool.kivy]
+display_name = "KivEnt Test"
+app_dir = "src"
+entry_point = "main"
+orientation = ["portrait"]
+
+[tool.kivy.android]
+schema_version = 1
+package = "org.kivent.test"
+min_sdk = 24
+target_sdk = 35
+kivy_generation = 2
+abis = ["arm64_v8a", "x86_64"]
+find_links = ["wheels"]
+exclude = ["kivy-garden", "docutils", "pygments"]
+
+[tool.kivy.android.python]
+version = "3.14.6"

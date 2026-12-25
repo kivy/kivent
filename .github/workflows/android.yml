@@ -13,9 +13,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CYMUNK_REF: d337767537dacdc7218d2251f1958281fa30fdd1
-
 jobs:
   wheels:
     name: Wheels (${{ matrix.arch }})
@@ -31,7 +28,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: kivy/cymunk
-          ref: ${{ env.CYMUNK_REF }}
           path: cymunk-src
 
       - uses: actions/setup-python@v7
@@ -47,13 +43,6 @@ jobs:
       # the Cymunk wheels built here instead.
       - name: Use the local Cymunk
         run: sed -i 's/"cymunk @ git+[^"]*"/"cymunk"/' modules/*/pyproject.toml
-
-      # Cymunk's setup.py relaxes two Clang errors on macOS but not on Android,
-      # which uses Clang too.
-      - name: Let Cymunk build with Android's compiler
-        run: |
-          sed -i "s/^if platform == 'darwin':/if platform in ('darwin', 'android'):/" cymunk-src/setup.py
-          grep -q "'android'" cymunk-src/setup.py
 
       # The modules build against each other and aren't on PyPI. The build
       # tools run on Linux, so they need Linux wheels of those modules.

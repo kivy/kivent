@@ -47,7 +47,7 @@ requires = [
     "setuptools>=84.0.0",
     "wheel~=0.47.0",
     "Cython>=3.1.0,<3.4",
-    "kivy>=2.3.1,<3.0.0",
+    "kivy>=2.3.1,<4",
     "kivent-core"
 ]
 build-backend = "setuptools.build_meta"

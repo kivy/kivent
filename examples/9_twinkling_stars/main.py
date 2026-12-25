@@ -103,7 +103,8 @@ class TestGame(Widget):
     def draw_some_stuff(self):
         init_entity = self.gameworld.init_entity
         for x in range(3000):
-            pos = randint(0,Window.width), randint(0, Window.height)
+            pos = (randint(0, int(Window.width)),
+                   randint(0, int(Window.height)))
             animation = randint(0,51)
             create_dict = {
                 'position': pos,

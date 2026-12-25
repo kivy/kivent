@@ -40,14 +40,19 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Topic :: Software Development :: User Interfaces",
 ]
-dependencies = ["kivy>=2.3.1,<3.0.0"]
+dependencies = ["kivy>=2.3.1,<4"]
+
+# To stay on one version of Kivy, such as kivent-core[kivy2]
+[project.optional-dependencies]
+kivy2 = ["kivy>=2.3.1,<3"]
+kivy3 = ["kivy>=3.0.0.dev0,<4"]
 
 [build-system]
 requires = [
     "setuptools>=84.0.0",
     "wheel~=0.47.0",
     "Cython>=3.1.0,<3.4",
-    "kivy>=2.3.1,<3.0.0"
+    "kivy>=2.3.1,<4"
 ]
 build-backend = "setuptools.build_meta"
 

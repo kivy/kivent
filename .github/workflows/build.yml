@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}${{ matrix.kivy == '3' && ' / Kivy 3' || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     # Entries marked experimental are reported but don't fail the workflow.
@@ -25,6 +25,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         python: ['3.11', '3.12', '3.13', '3.14']
+        kivy: ['2']
         include:
           # macOS runners are scarce, so only the newest Python is built there.
           - os: macos-latest
@@ -32,6 +33,15 @@ jobs:
           # Kivy 2.x has no Python 3.15 wheel, so pip builds it from source.
           - os: ubuntu-latest
             python: '3.15'
+            experimental: true
+          # Kivy 3 isn't released yet and can change at any time.
+          - os: ubuntu-latest
+            python: '3.14'
+            kivy: '3'
+            experimental: true
+          - os: windows-latest
+            python: '3.14'
+            kivy: '3'
             experimental: true
     defaults:
       run:
@@ -54,6 +64,13 @@ jobs:
       - name: Install Windows libraries
         if: runner.os == 'Windows'
         run: python -m pip install kivy_deps.glew_dev kivy_deps.sdl2_dev
+
+      - name: Install the development version of Kivy 3
+        if: matrix.kivy == '3'
+        run: |
+          python -m pip install --pre --only-binary kivy \
+            --extra-index-url https://kivy.org/downloads/simple/ \
+            "kivy>=3.0.0.dev0,<4"
 
       # The modules aren't on PyPI and build against each other, so they are
       # built in order in one environment instead of in isolation.
@@ -88,12 +105,12 @@ jobs:
           KIVY_NO_ARGS: '1'
           KIVY_GL_BACKEND: mock
           # Kivy's X11 fallback exits the process when there is no display.
-          KIVY_WINDOW: sdl2
+          KIVY_WINDOW: ${{ matrix.kivy == '3' && 'sdl3' || 'sdl2' }}
           SDL_VIDEODRIVER: dummy
         run: python .github/scripts/import_extensions.py
 
       - uses: actions/upload-artifact@v7
         with:
-          name: wheels-${{ matrix.os }}-py${{ matrix.python }}
+          name: wheels-${{ matrix.os }}-py${{ matrix.python }}${{ matrix.kivy == '3' && '-kivy3' || '' }}
           path: dist/*/*.whl
           retention-days: 7

@@ -74,7 +74,7 @@ class TestGame(Widget):
 
     def draw_some_stuff(self):
         size = Window.size
-        w, h = size[0], size[1]
+        w, h = int(size[0]), int(size[1])
         pos = (randint(0, w), randint(0, h))
 
         fn = next(self.createbody)

@@ -1,4 +1,7 @@
-from kivy.core.audio import SoundLoader
+try:
+    from kivy.core.audio_output import SoundLoader
+except ImportError:     # Kivy 2
+    from kivy.core.audio import SoundLoader
 from kivy._event cimport EventDispatcher
 from kivy.clock import Clock
 from kivy.properties import NumericProperty, StringProperty, BooleanProperty

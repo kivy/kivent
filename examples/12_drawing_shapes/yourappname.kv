@@ -46,19 +46,19 @@ TestGame:
                 pos_hint: {'y': .1}
                 ToggleButton:
                     text: 'Layered Circle'
-                    on_state: root.draw_shape_callback('layered_circle_model') if self.state == 'down' else root.stop_drawing()
+                    shape: 'layered_circle_model'
                     group: 'shape_buttons'
                 ToggleButton:
                     text: 'Rectangle'
-                    on_state: root.draw_shape_callback('rectangle_model') if self.state == 'down' else root.stop_drawing()
+                    shape: 'rectangle_model'
                     group: 'shape_buttons'
                 ToggleButton:
                     text: 'Triangle'
-                    on_state: root.draw_shape_callback('triangle_model') if self.state == 'down' else root.stop_drawing()
+                    shape: 'triangle_model'
                     group: 'shape_buttons'
                 ToggleButton:
                     text: 'Circle'
-                    on_state: root.draw_shape_callback('circle_model') if self.state == 'down' else root.stop_drawing()
+                    shape: 'circle_model'
                     group: 'shape_buttons'
                 Button:
                     text: 'Clear'

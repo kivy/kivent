@@ -35,7 +35,7 @@ class TestGame(Widget):
 
     def draw_some_stuff(self):
         size = Window.size
-        w, h = size[0], size[1]
+        w, h = int(size[0]), int(size[1])
         delete_time = 2.5
         create_asteroid = self.create_asteroid
         destroy_ent = self.destroy_created_entity

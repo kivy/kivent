@@ -15,14 +15,28 @@ concurrency:
 
 jobs:
   examples:
-    name: Python ${{ matrix.python }}
+    name: Python ${{ matrix.python }}${{ matrix.kivy == '3' && ' / Kivy 3' || '' }}${{ matrix.built-with && ' (built with Kivy 2)' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Entries marked experimental are reported but don't fail the workflow.
+    continue-on-error: ${{ matrix.experimental || false }}
     strategy:
       fail-fast: false
       matrix:
         # The oldest and newest versions that Kivy 2.x has wheels for.
         python: ['3.11', '3.14']
+        kivy: ['2']
+        include:
+          # Kivy 3 isn't released yet and can change at any time.
+          - python: '3.14'
+            kivy: '3'
+            experimental: true
+          # One build has to work with both, so that a single package on PyPI
+          # can support them.
+          - python: '3.14'
+            kivy: '3'
+            built-with: '2'
+            experimental: true
     steps:
       - uses: actions/checkout@v7
 
@@ -36,6 +50,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgl1-mesa-dev libgl1-mesa-dri \
             libmtdev1 xvfb
+
+      - name: Install the development version of Kivy 3
+        if: matrix.kivy == '3' && !matrix.built-with
+        run: |
+          python -m pip install --pre --only-binary kivy \
+            --extra-index-url https://kivy.org/downloads/simple/ \
+            "kivy>=3.0.0.dev0,<4"
 
       # The modules aren't on PyPI and build against each other, so they are
       # built in order in one environment instead of in isolation.
@@ -57,6 +78,13 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Switch to the development version of Kivy 3
+        if: matrix.built-with
+        run: |
+          python -m pip install --pre --only-binary kivy \
+            --extra-index-url https://kivy.org/downloads/simple/ \
+            "kivy>=3.0.0.dev0,<4"
+
       - name: Run the examples
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -68,7 +96,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: example-results-py${{ matrix.python }}
+          name: example-results-py${{ matrix.python }}${{ matrix.kivy == '3' && '-kivy3' || '' }}${{ matrix.built-with && '-built-with-kivy2' || '' }}
           path: example-results
           retention-days: 7
           if-no-files-found: ignore

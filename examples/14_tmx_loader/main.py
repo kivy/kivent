@@ -10,7 +10,7 @@ from kivent_maps import map_utils
 from kivent_maps.map_system import MapSystem
 from kivy.logger import Logger
 
-Window.size = (640, 640)
+Window.system_size = (640, 640)
 
 def get_asset_path(asset, asset_loc):
     return join(dirname(dirname(abspath(__file__))), asset_loc, asset)

@@ -98,14 +98,14 @@ cdef class FixedVBO:
             arr.append(self.id)
             (<object> context).trigger_gl_dealloc()
 
-    cdef int have_id(self):
+    cdef int have_id(self) noexcept:
         '''Used during deallocation to determine whether or not this
         VBO need to have gl deallocation run on it.
         Return:
             int: 1 if the buffer have been assigned an id from GL else 0.'''
         return self.flags & V_HAVEID
 
-    cdef void generate_buffer(self):
+    cdef void generate_buffer(self) except *:
         '''Generates the glBuffer by calling glGenBuffers and glBindBuffer
         the buffer will initially be made the entire size of **memory_block**
         and pointed at a NULL data.'''
@@ -118,7 +118,7 @@ cdef class FixedVBO:
             NULL, self.usage)
         gl_log_debug_message('FixedVBO.generate_buffer-glBufferData')
 
-    cdef void update_buffer(self):
+    cdef void update_buffer(self) except *:
         '''Updates the buffer, uploading the latest data from **memory_block**
         If the data is the same size as the last call of **update_buffer**
         glBufferSubData will be used, if it is different glBufferData will be
@@ -142,7 +142,7 @@ cdef class FixedVBO:
             gl_log_debug_message('FixedVBO.update_buffer-glBufferSubData')
         self.size_last_frame = data_size
 
-    cdef void bind(self):
+    cdef void bind(self) except *:
         '''Binds this buffer for rendering, calling **update_buffer** in the
         process. Will call the bind function of **vertex_format** if
         target is GL_ARRAY_BUFFER.'''
@@ -150,17 +150,17 @@ cdef class FixedVBO:
         if self.target == GL_ARRAY_BUFFER:
             self.vertex_format.bind()
 
-    cdef void unbind(self):
+    cdef void unbind(self) except *:
         '''Unbinds the buffer after rendering'''
         #commentout for sphinx
         cgl.glBindBuffer(self.target, 0)
         gl_log_debug_message('FixedVBO.unbind-glBindBuffer')
 
-    cdef void return_memory(self):
+    cdef void return_memory(self) except *:
         '''Will return the memory claimed by this VBO's **memory_block**.'''
         self.memory_block.remove_from_buffer()
 
-    cdef void reload(self):
+    cdef void reload(self) except *:
         '''Will flag this VBO as V_NEEDGEN, set the **size_last_frame** to 0,
         and clear the **memory_block**.'''
         self.size_last_frame = 0

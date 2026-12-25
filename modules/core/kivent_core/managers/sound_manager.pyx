@@ -46,15 +46,15 @@ cdef class SoundManager(GameManager):
     loop_music = BooleanProperty(False)
 
     def __init__(self, **kwargs):
-        super(SoundManager, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.sound_dict = {}
         self.music_dict = {}
         self.sound_keys = {}
         self.sound_count = 0
 
-    property music_dict:
-        def __get__(self):
-            return self.music_dict
+    @property
+    def music_dict(self):
+        return self.music_dict
 
     def load_music(self, track_name, file_address):
         '''

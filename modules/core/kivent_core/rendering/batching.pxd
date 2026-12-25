@@ -23,18 +23,18 @@ cdef class IndexedBatch:
         unsigned int num_indices)
     cdef void remove_entity(self, unsigned int entity_id,
         unsigned int num_verts, unsigned int vert_index,
-        unsigned int num_indices, unsigned int ind_index)
+        unsigned int num_indices, unsigned int ind_index) except *
     cdef bool check_empty(self)
     cdef bool can_fit_data(self, unsigned int num_verts,
         unsigned int num_indices)
-    cdef void* get_vbo_frame_to_draw(self)
+    cdef void* get_vbo_frame_to_draw(self) except? NULL
     cdef FixedFrameData get_current_vbo(self)
     cdef FixedFrameData get_next_vbo(self)
-    cdef void* get_indices_frame_to_draw(self)
+    cdef void* get_indices_frame_to_draw(self) except? NULL
     cdef void set_index_count_for_frame(self,
-        unsigned int index_count)
-    cdef void draw_frame(self)
-    cdef void clear_frames(self)
+        unsigned int index_count) except *
+    cdef void draw_frame(self) except *
+    cdef void clear_frames(self) except *
 
 cdef class BatchManager:
     cdef MemoryBlock batch_block
@@ -57,10 +57,10 @@ cdef class BatchManager:
     cdef Buffer master_buffer
     cdef unsigned int ent_per_batch
 
-    cdef void set_mode(self, str mode)
+    cdef void set_mode(self, str mode) except *
     cdef str get_mode(self)
-    cdef unsigned int get_size(self)
-    cdef unsigned int get_size_of_component_pointers(self)
+    cdef unsigned int get_size(self) except? -1
+    cdef unsigned int get_size_of_component_pointers(self) except? -1
     cdef unsigned int create_batch(self, unsigned int tex_key) except -1
     cdef int remove_batch(self, unsigned int batch_id) except 0
     cdef IndexedBatch get_batch_with_space(self, unsigned int tex_key,

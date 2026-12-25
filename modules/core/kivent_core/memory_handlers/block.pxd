@@ -6,5 +6,5 @@ cdef class MemoryBlock(Buffer):
 
     cdef void* allocate_memory_with_buffer(self,
     	Buffer master_buffer) except NULL
-    cdef void remove_from_buffer(self)
-    cdef void deallocate_memory(self)
+    cdef void remove_from_buffer(self) except *
+    cdef void deallocate_memory(self) noexcept

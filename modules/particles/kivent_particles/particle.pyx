@@ -73,170 +73,168 @@ cdef class ParticleComponent(MemComponent):
         again.
 
     '''
-    property entity_id:
+    @property
+    def entity_id(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.entity_id
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.entity_id
+    @property
+    def current_time(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.current_time
 
-    property current_time:
+    @current_time.setter
+    def current_time(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.current_time = value
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.current_time
+    @property
+    def total_time(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.total_time
 
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.current_time = value
+    @total_time.setter
+    def total_time(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.total_time = value
 
-    property total_time:
+    @property
+    def start_x(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.start_pos[0]
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.total_time
+    @start_x.setter
+    def start_x(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.start_pos[0] = value
 
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.total_time = value
+    @property
+    def start_y(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.start_pos[1]
 
-    property start_x:
+    @start_y.setter
+    def start_y(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.start_pos[1] = value
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.start_pos[0]
+    @property
+    def start_pos(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return [data.start_pos[i] for i in range(2)]
 
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.start_pos[0] = value
+    @start_pos.setter
+    def start_pos(self, value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointers
+        for i in range(2):
+            data.start_pos[i] = value[i]
 
-    property start_y:
+    @property
+    def velocity_x(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.velocity[0]
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.start_pos[1]
+    @velocity_x.setter
+    def velocity_x(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.velocity[0] = value
 
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.start_pos[1] = value
+    @property
+    def velocity_y(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.velocity[1]
 
-    property start_pos:
+    @velocity_y.setter
+    def velocity_y(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.velocity[1] = value
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return [data.start_pos[i] for i in range(2)]
+    @property
+    def velocity(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return [data.velocity[i] for i in range(2)]
 
-        def __set__(self, value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointers
-            for i in range(2):
-                data.start_pos[i] = value[i]
+    @velocity.setter
+    def velocity(self, value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        for i in range(2):
+            data.velocity[i] = value[i]
 
-    property velocity_x:
+    @property
+    def radial_acceleration(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.radial_acceleration
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.velocity[0]
+    @radial_acceleration.setter
+    def radial_acceleration(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.radial_acceleration = value
 
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.velocity[0] = value
+    @property
+    def tangential_acceleration(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.tangential_acceleration
 
-    property velocity_y:
+    @tangential_acceleration.setter
+    def tangential_acceleration(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.tangential_acceleration = value
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.velocity[1]
+    @property
+    def emit_radius(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.emit_radius
 
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.velocity[1] = value
+    @emit_radius.setter
+    def emit_radius(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.emit_radius = value
 
-    property velocity:
+    @property
+    def emit_radius_delta(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.emit_radius_delta
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return [data.velocity[i] for i in range(2)]
+    @emit_radius_delta.setter
+    def emit_radius_delta(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.emit_radius_delta = value
 
-        def __set__(self, value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            for i in range(2):
-                data.velocity[i] = value[i]
+    @property
+    def rotation_delta(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.rotation_delta
 
-    property radial_acceleration:
+    @rotation_delta.setter
+    def rotation_delta(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.rotation_delta = value
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.radial_acceleration
+    @property
+    def scale_delta(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return data.scale_delta
 
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.radial_acceleration = value
+    @scale_delta.setter
+    def scale_delta(self, float value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        data.scale_delta = value
 
-    property tangential_acceleration:
+    @property
+    def emitter(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return <ParticleEmitter>data.emitter
 
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.tangential_acceleration
+    @property
+    def color_delta(self):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        return [data.color_delta[i] for i in range(4)]
 
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.tangential_acceleration = value
-
-    property emit_radius:
-
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.emit_radius
-
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.emit_radius = value
-
-    property emit_radius_delta:
-
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.emit_radius_delta
-
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.emit_radius_delta = value
-
-    property rotation_delta:
-
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.rotation_delta
-
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.rotation_delta = value
-
-    property scale_delta:
-
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return data.scale_delta
-
-        def __set__(self, float value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            data.scale_delta = value
-
-    property emitter:
-
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return <ParticleEmitter>data.emitter
-
-    property color_delta:
-
-        def __get__(self):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            return [data.color_delta[i] for i in range(4)]
-
-        def __set__(self, value):
-            cdef ParticleStruct* data = <ParticleStruct*>self.pointer
-            for i in range(4):
-                data.color_delta[i] = value[i]
+    @color_delta.setter
+    def color_delta(self, value):
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
+        for i in range(4):
+            data.color_delta[i] = value[i]
 
 
 cdef class ParticleSystem(StaticMemGameSystem):
@@ -273,7 +271,7 @@ cdef class ParticleSystem(StaticMemGameSystem):
     particle_zone = StringProperty('particles')
 
     def __init__(self, **kwargs):
-        super(ParticleSystem, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self._system_names = [x for x in self.system_names]
 
     cdef unsigned int create_particle(self, ParticleEmitter emitter) except -1:
@@ -395,7 +393,7 @@ cdef class ParticleSystem(StaticMemGameSystem):
         cdef ParticleStruct* pointer = <ParticleStruct*>memory_zone.get_pointer(
             component_index)
         self.entity_components.remove_entity(pointer.entity_id)
-        super(ParticleSystem, self).remove_component(component_index)
+        super().remove_component(component_index)
 
     def clear_component(self, unsigned int component_index):
         cdef MemoryZone memory_zone = self.imz_components.memory_zone

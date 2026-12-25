@@ -4,7 +4,6 @@ from kivent_core.managers.game_manager cimport GameManager
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_maps.map_data cimport TileMap, StaggeredTileMap, \
         HexagonalTileMap, IsometricTileMap
-from kivy.compat import PY2
 
 
 cdef class MapManager(GameManager):
@@ -93,6 +92,6 @@ cdef class MapManager(GameManager):
             tile_map.objects = objects
         self._maps[name] = tile_map
 
-    property maps:
-        def __get__(self):
-            return self._maps
+    @property
+    def maps(self):
+        return self._maps

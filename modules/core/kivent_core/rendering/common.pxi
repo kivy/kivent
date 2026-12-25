@@ -2,8 +2,13 @@
 # Common definition
 #
 
-DEF PI2 = 1.5707963267948966
-DEF PI = 3.1415926535897931
+cdef extern from *:
+    """
+    #define KIVENT_PI2 1.5707963267948966
+    #define KIVENT_PI 3.1415926535897931
+    """
+    const double PI2 "KIVENT_PI2"
+    const double PI "KIVENT_PI"
 
 cdef extern from *:
     ctypedef char* const_char_ptr "const char*"

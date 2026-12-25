@@ -191,6 +191,7 @@ setup(
             '*.pxd',
             'memory_handlers/*.pxd',
             'rendering/*.pxd',
+            'rendering/*.pxi',
             'managers/*.pxd',
             'systems/*.pxd',
             'uix/*.pxd',

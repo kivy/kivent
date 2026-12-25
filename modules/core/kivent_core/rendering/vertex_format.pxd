@@ -6,4 +6,4 @@ cdef class KEVertexFormat(VertexFormat):
     cdef int* attr_normalize
     cdef object fmt
 
-    cdef void bind(self)
+    cdef void bind(self) except *

@@ -28,62 +28,74 @@ cdef class ColorComponent(MemComponent):
         **rgb** (tuple): 3-tuple of unsigned ints (r,g,b)
     '''
 
-    property entity_id:
-        def __get__(self):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        return data.entity_id
 
-    property r:
-        def __get__(self):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            return data.color[0]
-        def __set__(self, unsigned char value):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            data.color[0] = value
+    @property
+    def r(self):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        return data.color[0]
 
-    property g:
-        def __get__(self):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            return data.color[1]
-        def __set__(self, unsigned char value):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            data.color[1] = value
+    @r.setter
+    def r(self, unsigned char value):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        data.color[0] = value
 
-    property b:
-        def __get__(self):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            return data.color[2]
-        def __set__(self, unsigned char value):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            data.color[2] = value
+    @property
+    def g(self):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        return data.color[1]
 
-    property a:
-        def __get__(self):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            return data.color[3]
-        def __set__(self, unsigned char value):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            data.color[3] = value
+    @g.setter
+    def g(self, unsigned char value):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        data.color[1] = value
 
-    property rgba:
-        def __get__(self):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            return (data.color[0], data.color[1], data.color[2], data.color[3])
-        def __set__(self, tuple value):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            cdef int i
-            for i in range(4):
-                data.color[i] = value[i]
+    @property
+    def b(self):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        return data.color[2]
 
-    property rgb:
-        def __get__(self):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            return (data.color[0], data.color[1], data.color[2])
-        def __set__(self, tuple value):
-            cdef ColorStruct* data = <ColorStruct*>self.pointer
-            cdef int i
-            for i in range(3):
-                data.color[i] = value[i]
+    @b.setter
+    def b(self, unsigned char value):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        data.color[2] = value
+
+    @property
+    def a(self):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        return data.color[3]
+
+    @a.setter
+    def a(self, unsigned char value):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        data.color[3] = value
+
+    @property
+    def rgba(self):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        return (data.color[0], data.color[1], data.color[2], data.color[3])
+
+    @rgba.setter
+    def rgba(self, tuple value):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        cdef int i
+        for i in range(4):
+            data.color[i] = value[i]
+
+    @property
+    def rgb(self):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        return (data.color[0], data.color[1], data.color[2])
+
+    @rgb.setter
+    def rgb(self, tuple value):
+        cdef ColorStruct* data = <ColorStruct*>self.pointer
+        cdef int i
+        for i in range(3):
+            data.color[i] = value[i]
 
 
 cdef class ColorSystem(StaticMemGameSystem):

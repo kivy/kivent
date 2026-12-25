@@ -101,7 +101,7 @@ cdef class MemoryPool:
             mem_block.allocate_memory_with_buffer(master_block)
             mem_blocks_a(mem_block)
 
-    cdef unsigned int get_block_from_index(self, unsigned int index):
+    cdef unsigned int get_block_from_index(self, unsigned int index) except? -1:
         '''Takes the slot index received from **get_free_slot** and retrieves
         the index of the block that contains that slot.
         Args:
@@ -111,7 +111,7 @@ cdef class MemoryPool:
         '''
         return index // self.slots_per_block
 
-    cdef unsigned int get_slot_index_from_index(self, unsigned int index):
+    cdef unsigned int get_slot_index_from_index(self, unsigned int index) except? -1:
         '''Returns the index in the MemoryBlock of the slot index received
         from **get_free_slot**.
         Args:
@@ -131,7 +131,7 @@ cdef class MemoryPool:
         return self.memory_blocks[self.get_block_from_index(index)]
 
     cdef unsigned int get_index_from_slot_index_and_block(self,
-        unsigned int slot_index, unsigned int block_index):
+        unsigned int slot_index, unsigned int block_index) noexcept:
         '''Returns the slot index if you have instead the index of the block
         and the index of the slot in the block
         Args:
@@ -190,7 +190,7 @@ cdef class MemoryPool:
                 free_blocks.remove(block_index)
         return self.get_index_from_slot_index_and_block(index, block_index)
 
-    cdef void free_slot(self, unsigned int index):
+    cdef void free_slot(self, unsigned int index) except *:
         '''Frees a previously acquired slot for reuse. Does not handle
         clearing data. If all used slots have been freed we will clear the whole
         pool.
@@ -211,14 +211,14 @@ cdef class MemoryPool:
             self.clear()
 
 
-    cdef unsigned int get_size(self):
+    cdef unsigned int get_size(self) noexcept:
         '''Returns the size in bytes of the entire MemoryPool.
         Return:
             unsigned int: Size in bytes of the pool.
         '''
         return self.master_block.real_size
 
-    cdef void clear(self):
+    cdef void clear(self) except *:
         '''Marks all slots as free, effectively 'clearing' the entire pool.
         Resets to the initialized state of the MemoryPool.'''
         self.blocks_with_free_space = []

@@ -10,34 +10,40 @@ from kivy.factory import Factory
 
 cdef class LifespanComponent(MemComponent):
 
-    property entity_id:
-        def __get__(self):
-            cdef LifespanStruct* data = <LifespanStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef LifespanStruct* data = <LifespanStruct*>self.pointer
+        return data.entity_id
 
-    property current_time:
-        def __get__(self):
-            cdef LifespanStruct* data = <LifespanStruct*>self.pointer
-            return data.current_time
-        def __set__(self, float value):
-            cdef LifespanStruct* data = <LifespanStruct*>self.pointer
-            data.current_time = value
+    @property
+    def current_time(self):
+        cdef LifespanStruct* data = <LifespanStruct*>self.pointer
+        return data.current_time
 
-    property lifespan:
-        def __get__(self):
-            cdef LifespanStruct* data = <LifespanStruct*>self.pointer
-            return data.lifespan
-        def __set__(self, float value):
-            cdef LifespanStruct* data = <LifespanStruct*>self.pointer
-            data.lifespan = value
+    @current_time.setter
+    def current_time(self, float value):
+        cdef LifespanStruct* data = <LifespanStruct*>self.pointer
+        data.current_time = value
 
-    property paused:
-        def __get__(self):
-            cdef LifespanStruct* data = <LifespanStruct*>self.pointer
-            return data.paused
-        def __set__(self, bint value):
-            cdef LifespanStruct* data = <LifespanStruct*>self.pointer
-            data.paused = value
+    @property
+    def lifespan(self):
+        cdef LifespanStruct* data = <LifespanStruct*>self.pointer
+        return data.lifespan
+
+    @lifespan.setter
+    def lifespan(self, float value):
+        cdef LifespanStruct* data = <LifespanStruct*>self.pointer
+        data.lifespan = value
+
+    @property
+    def paused(self):
+        cdef LifespanStruct* data = <LifespanStruct*>self.pointer
+        return data.paused
+
+    @paused.setter
+    def paused(self, bint value):
+        cdef LifespanStruct* data = <LifespanStruct*>self.pointer
+        data.paused = value
 
 
 cdef class LifespanSystem(StaticMemGameSystem):
@@ -76,7 +82,7 @@ cdef class LifespanSystem(StaticMemGameSystem):
     def remove_component(self, unsigned int component_index):
         cdef LifespanComponent component = self.components[component_index]
         self.entity_components.remove_entity(component.entity_id)
-        super(LifespanSystem, self).remove_component(component_index)
+        super().remove_component(component_index)
 
     def update(self, dt):
         cdef LifespanStruct* system_comp

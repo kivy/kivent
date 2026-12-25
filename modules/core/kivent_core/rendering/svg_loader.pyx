@@ -4,7 +4,7 @@ include "common.pxi"
 
 import re
 cimport cython
-from xml.etree.cElementTree import parse
+from xml.etree.ElementTree import parse
 from kivy.graphics.instructions cimport RenderContext
 from kivy.graphics.vertex_instructions cimport Mesh, StripMesh
 from kivy.graphics.tesselator cimport Tesselator
@@ -19,10 +19,16 @@ from kivy.utils import hex_colormap
 
 cdef dict colormap = hex_colormap
 
-DEF BEZIER_POINTS = 10 # 10
-DEF CIRCLE_POINTS = 24 # 24
-DEF TOLERANCE = .0001
-DEF MAX_VERTEX_COUNT = 65535 #GL ES 2 limit, size of ushort
+cdef enum:
+    BEZIER_POINTS = 10
+    CIRCLE_POINTS = 24
+    MAX_VERTEX_COUNT = 65535 #GL ES 2 limit, size of ushort
+
+cdef extern from *:
+    """
+    #define KIVENT_SVG_TOLERANCE .0001
+    """
+    const double TOLERANCE "KIVENT_SVG_TOLERANCE"
 
 cdef str SVG_FS = '''
 #ifdef GL_ES
@@ -83,12 +89,12 @@ def _tokenize_path(pathdef):
         for token in RE_FLOAT.findall(x):
             yield token
 
-cdef inline float angle(float ux, float uy, float vx, float vy):
+cdef inline float angle(float ux, float uy, float vx, float vy) except? -1:
     a = acos((ux * vx + uy * vy) / sqrt((ux ** 2 + uy ** 2) * (vx ** 2 + vy ** 2)))
     sgn = 1 if ux * vy > uy * vx else -1
     return sgn * a
 
-cdef float parse_float(txt):
+cdef float parse_float(txt) except? -1:
     if not txt:
         return 0.
     if txt[-2:] == 'px':
@@ -184,7 +190,7 @@ cdef class Matrix(object):
                 self.mat[i] = f
                 i += 1
 
-    cdef void transform(self, float ox, float oy, float *x, float *y):
+    cdef void transform(self, float ox, float oy, float *x, float *y) noexcept:
         cdef float rx = self.mat[0] * ox + self.mat[2] * oy + self.mat[4]
         cdef float ry = self.mat[1] * ox + self.mat[3] * oy + self.mat[5]
         x[0] = rx
@@ -238,7 +244,7 @@ class Gradient(object):
     def __init__(self, element, svg):
         self.element = element
         self.stops = {}
-        for e in element.getiterator():
+        for e in element.iter():
             if e.tag.endswith('stop'):
                 style = parse_style(e.get('style', ''))
                 color = parse_color(e.get('stop-color'), svg.current_color)
@@ -374,37 +380,37 @@ cdef class SVGModelInfo:
                                 )
 
 
-    property title:
-        def __get__(self):
-            return self.title
+    @property
+    def title(self):
+        return self.title
 
-    property element_id:
-        def __get__(self):
-            return self.element_id
+    @property
+    def element_id(self):
+        return self.element_id
 
-    property description:
-        def __get__(self):
-            return self.description
+    @property
+    def description(self):
+        return self.description
 
-    property indices:
-        def __get__(self):
-            return self.indices
+    @property
+    def indices(self):
+        return self.indices
 
-    property vertices:
-        def __get__(self):
-            return self.vertices
+    @property
+    def vertices(self):
+        return self.vertices
 
-    property index_count:
-        def __get__(self):
-            return self.index_count
+    @property
+    def index_count(self):
+        return self.index_count
 
-    property vertex_count:
-        def __get__(self):
-            return self.vertex_count
+    @property
+    def vertex_count(self):
+        return self.vertex_count
 
-    property custom_data:
-        def __get__(self):
-            return self.custom_data
+    @property
+    def custom_data(self):
+        return self.custom_data
 
 
 
@@ -432,7 +438,7 @@ cdef class SVG:
         :param color the default color to use for Svg elements that specify "currentColor"
         '''
 
-        super(SVG, self).__init__()
+        super().__init__()
 
         self.last_mesh = None
         self.paths = []
@@ -463,46 +469,46 @@ cdef class SVG:
                 b"\xff\xff\xff\xff\xff\xff\xff\x00", colorfmt="rgba")
         self.filename = filename
 
-    property anchor_x:
+    @property
+    def anchor_x(self):
         '''
         Horizontal anchor position for scaling and rotations. Defaults to 0. The
         symbolic values 'left', 'center' and 'right' are also accepted.
         '''
+        return self._anchor_x
 
-        def __set__(self, anchor_x):
-            self._anchor_x = anchor_x
-            if self._anchor_x == 'left':
-                self._a_x = 0
-            elif self._anchor_x == 'center':
-                self._a_x = self.width * .5
-            elif self._anchor_x == 'right':
-                self._a_x = self.width
-            else:
-                self._a_x = self._anchor_x
-
-        def __get__(self):
-            return self._anchor_x
+    @anchor_x.setter
+    def anchor_x(self, anchor_x):
+        self._anchor_x = anchor_x
+        if self._anchor_x == 'left':
+            self._a_x = 0
+        elif self._anchor_x == 'center':
+            self._a_x = self.width * .5
+        elif self._anchor_x == 'right':
+            self._a_x = self.width
+        else:
+            self._a_x = self._anchor_x
 
 
-    property anchor_y:
+    @property
+    def anchor_y(self):
         '''
         Vertical anchor position for scaling and rotations. Defaults to 0. The
         symbolic values 'bottom', 'center' and 'top' are also accepted.
         '''
+        return self._anchor_y
 
-        def __set__(self, anchor_y):
-            self._anchor_y = anchor_y
-            if self._anchor_y == 'bottom':
-                self._a_y = 0
-            elif self._anchor_y == 'center':
-                self._a_y = self.height * .5
-            elif self._anchor_y == 'top':
-                self._a_y = self.height
-            else:
-                self._a_y = self.anchor_y
-
-        def __get__(self):
-            return self._anchor_y
+    @anchor_y.setter
+    def anchor_y(self, anchor_y):
+        self._anchor_y = anchor_y
+        if self._anchor_y == 'bottom':
+            self._a_y = 0
+        elif self._anchor_y == 'center':
+            self._a_y = self.height * .5
+        elif self._anchor_y == 'top':
+            self._a_y = self.height
+        else:
+            self._a_y = self.anchor_y
 
 
     '''Set the default color.
@@ -555,7 +561,7 @@ cdef class SVG:
             self.width = w
 
         self.opacity = 1.0
-        for e in root.getchildren():
+        for e in root:
             self.parse_element(e)
 
     def is_none_or_undef(self, color_object):
@@ -679,7 +685,7 @@ cdef class SVG:
             r = float(e.get('r'))
             self.new_path()
             self.set_line_width(stroke_width)
-            for i in xrange(self.circle_points):
+            for i in range(self.circle_points):
                 theta = 2 * i * pi / self.circle_points
                 self.set_position(cx + r * cos(theta), cy + r * sin(theta))
             self.close_path()
@@ -692,7 +698,7 @@ cdef class SVG:
             ry = float(e.get('ry'))
             self.new_path()
             self.set_line_width(stroke_width)
-            for i in xrange(self.circle_points):
+            for i in range(self.circle_points):
                 theta = 2 * i * pi / self.circle_points
                 self.set_position(cx + rx * cos(theta), cy + ry * sin(theta))
             self.close_path()
@@ -713,7 +719,7 @@ cdef class SVG:
             if x is not None:
                 self.metadata_description = x.text 
 
-        for c in e.getchildren():
+        for c in e:
             self.parse_element(c)
 
         self.transform = oldtransform
@@ -895,7 +901,7 @@ cdef class SVG:
             '''
         self.end_path()
 
-    cdef void new_path(self):
+    cdef void new_path(self) except *:
         self.x = 0
         self.y = 0
         self.line_width = 1.0
@@ -903,14 +909,14 @@ cdef class SVG:
         self.path = []
         self.loop = array('f', [])
 
-    cdef void close_path(self):
+    cdef void close_path(self) except *:
         self.path.append(self.loop)
         self.loop = array('f', [])
 
-    cdef void set_line_width(self, float width):
+    cdef void set_line_width(self, float width) noexcept:
         self.line_width = width
 
-    cdef void set_position(self, float x, float y, int absolute=1):
+    cdef void set_position(self, float x, float y, int absolute=1) except *:
         if absolute:
             self.x = x
             self.y = y
@@ -957,7 +963,7 @@ cdef class SVG:
         if n_points < 1:
             n_points = 1
 
-        for i in xrange(n_points + 1):
+        for i in range(n_points + 1):
             theta = psi + i * delta / n_points
             ct = cos(theta)
             st = sin(theta)
@@ -967,7 +973,7 @@ cdef class SVG:
 
     @cython.boundscheck(False)
     cdef void curve_to(self, float x1, float y1, float x2, float y2,
-            float x, float y):
+            float x, float y) except *:
         cdef int bp_count = self.bezier_points + 1
         cdef int i, count, ilast
         cdef float t, t0, t1, t2, t3, px = 0, py = 0
@@ -1014,7 +1020,7 @@ cdef class SVG:
                 )
         self.x, self.y = px, py
 
-    cdef void end_path(self):
+    cdef void end_path(self) except *:
         if len(self.loop):
             self.path.append(self.loop)
         tris = None

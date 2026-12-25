@@ -70,4 +70,4 @@ cdef class EmitterSystem(StaticMemGameSystem):
     cdef int insert_effect_into_component(self, ParticleEmitter effect, 
         EmitterComponent py_component) except -1
     cdef void copy_effect(self, ParticleEmitter from_emitter, 
-        ParticleEmitter to_emitter)
+        ParticleEmitter to_emitter) except *

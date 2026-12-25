@@ -117,12 +117,12 @@ cdef class StaticMemGameSystem(GameSystem):
         self.entity_components = None
         self.imz_components = None
 
-    property components:
-        def __get__(self):
-            if self.imz_components == None:
-                raise NotAllocatedError('''{system_id} has not been
-                    allocated yet'''.format(system_id=self.system_id))
-            return self.imz_components
+    @property
+    def components(self):
+        if self.imz_components == None:
+            raise NotAllocatedError('''{system_id} has not been
+                allocated yet'''.format(system_id=self.system_id))
+        return self.imz_components
 
     def get_component(self, str zone):
         '''
@@ -350,14 +350,14 @@ cdef class ZonedAggregator:
         '''
         return self.memory_block.check_empty()
 
-    cdef void free(self):
+    cdef void free(self) except *:
         '''
         Free the memory being used by **memory_block**, returning it to
         whichever Buffer the memory was allocated from during initialization
         '''
         self.memory_block.remove_from_buffer()
 
-    cdef unsigned int get_size(self):
+    cdef unsigned int get_size(self) noexcept:
         '''Gets the size of the **memory_block**
 
         Return:
@@ -366,7 +366,7 @@ cdef class ZonedAggregator:
         '''
         return self.memory_block.size
 
-    cdef void clear(self):
+    cdef void clear(self) except *:
         '''
         Clears the data in **memory_block**, resetting everything to NULL.
         '''
@@ -517,14 +517,14 @@ cdef class ComponentPointerAggregator:
         '''
         return self.memory_block.check_empty()
 
-    cdef void free(self):
+    cdef void free(self) except *:
         '''
         Free the memory being used by **memory_block**, returning it to
         whichever Buffer the memory was allocated from during initialization
         '''
         self.memory_block.remove_from_buffer()
 
-    cdef unsigned int get_size(self):
+    cdef unsigned int get_size(self) noexcept:
         '''
         Gets the size of the **memory_block**
 
@@ -534,7 +534,7 @@ cdef class ComponentPointerAggregator:
         '''
         return self.memory_block.real_size
 
-    cdef void clear(self):
+    cdef void clear(self) except *:
         '''
         Clears the data in **memory_block**, resetting everything to NULL.
         '''

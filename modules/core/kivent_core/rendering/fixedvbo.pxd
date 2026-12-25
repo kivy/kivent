@@ -12,10 +12,10 @@ cdef class FixedVBO:
     cdef unsigned int data_size
     cdef KEVertexFormat vertex_format
 
-    cdef int have_id(self)
-    cdef void generate_buffer(self)
-    cdef void update_buffer(self)
-    cdef void bind(self)
-    cdef void unbind(self)
-    cdef void return_memory(self)
-    cdef void reload(self)
+    cdef int have_id(self) noexcept
+    cdef void generate_buffer(self) except *
+    cdef void update_buffer(self) except *
+    cdef void bind(self) except *
+    cdef void unbind(self) except *
+    cdef void return_memory(self) except *
+    cdef void reload(self) except *

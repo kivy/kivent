@@ -43,46 +43,50 @@ cdef class AnimationComponent(MemComponent):
     '''
 
 
-    property entity_id:
-        def __get__(self):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        return data.entity_id
 
-    property current_frame_index:
-        def __get__(self):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            return data.current_frame_index
+    @property
+    def current_frame_index(self):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        return data.current_frame_index
 
-        def __set__(self, unsigned int value):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            data.current_frame_index = value
+    @current_frame_index.setter
+    def current_frame_index(self, unsigned int value):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        data.current_frame_index = value
 
-    property current_duration:
-        def __get__(self):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            return data.current_duration
+    @property
+    def current_duration(self):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        return data.current_duration
 
-        def __set__(self, float value):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            data.current_duration = value
+    @current_duration.setter
+    def current_duration(self, float value):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        data.current_duration = value
 
-    property loop:
-        def __get__(self):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            return data.loop
+    @property
+    def loop(self):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        return data.loop
 
-        def __set__(self, bint value):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            data.loop = value
+    @loop.setter
+    def loop(self, bint value):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        data.loop = value
 
-    property dirty:
-        def __get__(self):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            return data.dirty
+    @property
+    def dirty(self):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        return data.dirty
 
-        def __set__(self, bint value):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            data.dirty = value
+    @dirty.setter
+    def dirty(self, bint value):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        data.dirty = value
 
     property animation:
         def __set__(self, str value):
@@ -150,7 +154,7 @@ cdef class AnimationSystem(StaticMemGameSystem):
     def remove_component(self, unsigned int component_index):
         cdef AnimationComponent component = self.components[component_index]
         self.entity_components.remove_entity(component.entity_id)
-        super(AnimationSystem, self).remove_component(component_index)
+        super().remove_component(component_index)
 
 
     def update(self, dt):

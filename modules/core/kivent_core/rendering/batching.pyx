@@ -1,4 +1,3 @@
-# cython: profile=True
 # cython: embedsignature=True
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
@@ -101,7 +100,7 @@ cdef class IndexedBatch:
 
     cdef void remove_entity(self, unsigned int entity_id,
         unsigned int num_verts, unsigned int vert_index,
-        unsigned int num_indices, unsigned int ind_index):
+        unsigned int num_indices, unsigned int ind_index) except *:
         '''Removes an entity from the batch.
         Args:
             entity_id (unsigned int): The identity of the entity to add.
@@ -158,7 +157,7 @@ cdef class IndexedBatch:
         return (vertex_block.can_fit_data(num_verts) and
             indices_block.can_fit_data(num_indices))
 
-    cdef void* get_vbo_frame_to_draw(self):
+    cdef void* get_vbo_frame_to_draw(self) except? NULL:
         '''Returns a pointer to the vertex data for the next frame for writing
         data to.
 
@@ -181,7 +180,7 @@ cdef class IndexedBatch:
     cdef FixedFrameData get_next_vbo(self):
         return self.frame_data[(self.current_frame + 1) % self.frame_count]
 
-    cdef void* get_indices_frame_to_draw(self):
+    cdef void* get_indices_frame_to_draw(self) except? NULL:
         '''Returns a pointer to the indices data for the next frame for writing
         data to.
 
@@ -193,13 +192,13 @@ cdef class IndexedBatch:
         cdef MemoryBlock index_block = indices.memory_block
         return index_block.data
 
-    cdef void set_index_count_for_frame(self, unsigned int index_count):
+    cdef void set_index_count_for_frame(self, unsigned int index_count) except *:
         '''Sets the number of indices to be rendered on next **draw_frame**.'''
         cdef FixedFrameData frame_data = self.get_next_vbo()
         cdef FixedVBO indices = frame_data.index_vbo
         indices.data_size = index_count * sizeof(GLushort)
 
-    cdef void draw_frame(self):
+    cdef void draw_frame(self) except *:
         '''Actually triggers the drawing of a frame by calling glDrawElements.
         The current FixedFrameData as returned by **get_current_vbo** will be
         drawn. **current_frame** will be incremented after drawing.
@@ -218,7 +217,7 @@ cdef class IndexedBatch:
         vertices.unbind()
         indices.unbind()
 
-    cdef void clear_frames(self):
+    cdef void clear_frames(self) except *:
         '''Clears all frames, returning their memory and deleting the members
         of **frame_data**.
         '''
@@ -393,7 +392,7 @@ cdef class BatchManager:
         self.set_mode(mode_str)
         self.canvas = canvas
 
-    cdef unsigned int get_size(self):
+    cdef unsigned int get_size(self) except? -1:
         '''Returns the combined size of all memory being used by the
         BatchManager: the **indices_block**, the **batch_block** and all
         ComponentPointerAggregator.
@@ -404,7 +403,7 @@ cdef class BatchManager:
         return self.indices_block.real_size + self.batch_block.real_size + (
             pointer_size)
 
-    cdef void set_mode(self, str mode):
+    cdef void set_mode(self, str mode) except *:
         '''Sets the mode of drawing.
         Args:
             mode (str): Can be 'triangles', 'points', 'line_strip',
@@ -437,7 +436,7 @@ cdef class BatchManager:
         '''
         return self.mode_str
 
-    cdef unsigned int get_size_of_component_pointers(self):
+    cdef unsigned int get_size_of_component_pointers(self) except? -1:
         '''Returns the combined size of all ComponentPointerAggregator for
         each IndexedBatch.
         Return:

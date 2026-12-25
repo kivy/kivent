@@ -106,19 +106,20 @@ cdef class GameSystem(CWidget):
     do_components = BooleanProperty(True)
     zones = ListProperty([])
 
-    property frame_time:
-        def __get__(self):
-            return self._frame_time
+    @property
+    def frame_time(self):
+        return self._frame_time
 
-        def __set__(self, float value):
-            self._frame_time = value
+    @frame_time.setter
+    def frame_time(self, float value):
+        self._frame_time = value
 
-    property components:
-        def __get__(self):
-            return self.py_components
+    @property
+    def components(self):
+        return self.py_components
 
     def __init__(self, **kwargs):
-        super(GameSystem, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.py_components = []
         self.free_indices = deque()
         self.component_count = 0

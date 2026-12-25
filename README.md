@@ -1,6 +1,6 @@
 KivEnt 3.0
 ==========
-KivEnt is a framework for building performant, dynamic real-time scenes in [Kivy](http://kivy.org/#home) for Python2 and Python3. At the moment it is 2d oriented. The only dependency for the kivent_core module is Kivy itself. Additional modules may have other requirements, such as kivent_cymunk module being based on [Chipmunk2d](https://chipmunk-physics.net/) and its [cymunk wrapper](https://github.com/tito/cymunk).
+KivEnt is a framework for building performant, dynamic real-time scenes in [Kivy](http://kivy.org/#home) for Python 3.11 and newer. At the moment it is 2d oriented. The only dependency for the kivent_core module is Kivy itself. Additional modules may have other requirements, such as kivent_cymunk module being based on [Chipmunk2d](https://chipmunk-physics.net/) and its [cymunk wrapper](https://github.com/tito/cymunk).
 
 An entity-component architecture is used to control game object state and the logic of processing the game objects. This means that your game objects will be made up of collections of independent components that stricly hold data; each component corresponds to a GameSystem that will perform all data processing on the components, in the update loop each frame, and as a result of user interaction or other programmaticaly generated events. All memory for the built-in components is allocated statically: if you would like learn more about memory management, [read here](http://kivent.org/docs/memory_handlers.html).
 
@@ -74,7 +74,7 @@ or:
 
 ## Windows Kivy Portable Package Installation:
 
-Open the kivy-2.7.bat (kivy-3.4.bat if using the py3 portable package) command console and type:
+Open a command console with your Kivy Python environment active and type:
 
     pip install https://github.com/tito/cymunk/archive/master.zip
     
@@ -82,7 +82,7 @@ Now either download and extract or git clone the KivEnt source:
 
     git clone https://github.com/Kovak/KivEnt.git
 
-Assuming you have KivEnt in the root folder for the portable package, in the kivy-2.7.bat console:
+Then, in the same console:
 
     cd KivEnt/modules/core
     python setup.py build_ext install
@@ -96,7 +96,7 @@ Assuming you have KivEnt in the root folder for the portable package, in the kiv
     python main.py
 
 ## Tested On:
-Tested with [master branch](https://github.com/kivy/kivy). Python 2.7 and Python 3.4.
+Tested with [master branch](https://github.com/kivy/kivy). Python 3.11 to 3.15.
 
 Tested on Android, Ubuntu, Windows, OSX; iOS coming soon!
 

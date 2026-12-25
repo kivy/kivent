@@ -70,7 +70,7 @@ class TestGame(Widget):
         for x in range(100):
             model_key = 'star_m_' + str(x)
             tex_key = choice(keys)
-            wh = randrange(1., 7.)
+            wh = randrange(1, 7)
             real_name = load_textured_rectangle(
                 'vertex_format_4f', wh, wh, tex_key, model_key)
             mk_a((model_key, tex_key))
@@ -83,8 +83,8 @@ class TestGame(Widget):
     def draw_a_star(self):
         model_to_use = choice(self.model_keys)
         pos = randint(0, Window.width), randint(0, Window.height)
-        fade_in = randrange(10., 15.)
-        fade_out = randrange(10., 15.)
+        fade_in = randrange(10, 15)
+        fade_out = randrange(10, 15)
         create_dict = {
             'position': pos,
             'color': (255, 255, 255, 0),

@@ -128,7 +128,7 @@ cdef class KEVertexFormat(VertexFormat):
             self.vsize += attr.size
         self.vbytesize = size_in_bytes
 
-    cdef void bind(self):
+    cdef void bind(self) except *:
         '''Responsible for making the current KEVertexFormat the active one
         by calling glVertexAttribPointer for each of the attributes'''
         cdef Shader shader = getActiveContext()._shader
@@ -139,7 +139,7 @@ cdef class KEVertexFormat(VertexFormat):
         cdef int i
         shader.bind_vertex_format(self)
         gl_log_debug_message('KEVertexFormat.bind-bind_vertex_format')
-        for i in xrange(self.vattr_count):
+        for i in range(self.vattr_count):
             attr = &vattr[i]
             if attr.per_vertex == 0:
                 continue

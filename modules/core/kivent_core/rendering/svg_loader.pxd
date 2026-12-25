@@ -17,7 +17,7 @@ cdef object RE_TRANSFORM
 cdef VertexFormat VERTEX_FORMAT
 ctypedef double matrix_t[6]
 cdef list kv_color_to_int_color(color)
-cdef float parse_float(txt)
+cdef float parse_float(txt) except? -1
 cdef list parse_list(string)
 cdef dict parse_style(string)
 cdef parse_color(c, current_color=?)
@@ -35,7 +35,7 @@ cdef class SVGModelInfo:
 
 cdef class Matrix:
     cdef matrix_t mat
-    cdef void transform(self, float ox, float oy, float *x, float *y)
+    cdef void transform(self, float ox, float oy, float *x, float *y) noexcept
     cpdef Matrix inverse(self)
 
 cdef class SVG:
@@ -78,15 +78,15 @@ cdef class SVG:
     cdef parse_element(seld, e)
     cdef list parse_transform(self, transform_def)
     cdef parse_path(self, pathdef)
-    cdef void new_path(self)
-    cdef void close_path(self)
-    cdef void set_line_width(self, float width)
-    cdef void set_position(self, float x, float y, int absolute=*)
+    cdef void new_path(self) except *
+    cdef void close_path(self) except *
+    cdef void set_line_width(self, float width) noexcept
+    cdef void set_position(self, float x, float y, int absolute=*) except *
     cdef arc_to(self, float rx, float ry, float phi, float large_arc,
                 float sweep, float x, float y)
     cdef void curve_to(self, float x1, float y1, float x2, float y2,
-                       float x, float y)
-    cdef void end_path(self)
+                       float x, float y) except *
+    cdef void end_path(self) except *
     cdef SVGModelInfo push_mesh(self, float[:] path, fill, Matrix transform, 
                                 mode)
     cdef SVGModelInfo get_model_info(self, float *vertices, int vindex,

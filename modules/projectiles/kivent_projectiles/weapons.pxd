@@ -57,25 +57,25 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
     cdef list weapon_display_names
     cdef int weapon_count
     cdef void copy_template_to_weapon(self, str template_name, 
-        ProjectileWeapon *weapon)
-    cdef void fire_projectile(self, unsigned int entity_id, float accel)
+        ProjectileWeapon *weapon) except *
+    cdef void fire_projectile(self, unsigned int entity_id, float accel) except *
     cdef void handle_multi_shot(self, ProjectileWeaponStruct* system_comp,
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
-        float dt)
+        float dt) except *
     cdef void handle_single_shot(self, ProjectileWeaponStruct* system_comp,
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
-        float dt)
+        float dt) except *
     cdef void handle_missle(self, ProjectileWeaponStruct* system_comp,
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
-        float dt)
-    cdef void fire_missle(self, unsigned int entity_id, float accel)
+        float dt) except *
+    cdef void fire_missle(self, unsigned int entity_id, float accel) except *
 
 
-cdef inline float cy_random():
+cdef inline float cy_random() noexcept:
     return <float>rand()/<float>RAND_MAX
 
-cdef inline float random_variance(float base, float variance):
+cdef inline float random_variance(float base, float variance) noexcept:
     return base + variance * (cy_random() * 2.0 - 1.0)

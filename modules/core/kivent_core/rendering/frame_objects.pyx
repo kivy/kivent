@@ -33,12 +33,12 @@ cdef class FixedFrameData:
         self.vertex_vbo = FixedVBO(
             vertex_format, vertex_block, 'stream', 'array')
 
-    cdef void return_memory(self):
+    cdef void return_memory(self) except *:
         '''Returns the memory held by **index_vbo** and **vertex_vbo** by
         calling their respective return_memory functions'''
         self.index_vbo.return_memory()
         self.vertex_vbo.return_memory()
 
-    cdef void clear(self):
+    cdef void clear(self) except *:
         self.index_vbo.reload()
         self.vertex_vbo.reload()

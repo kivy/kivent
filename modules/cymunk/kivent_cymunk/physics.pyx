@@ -1,4 +1,3 @@
-# cython: profile=True
 # cython: embedsignature=True
 from kivy.properties import (StringProperty, ListProperty, ObjectProperty,
 BooleanProperty, NumericProperty)
@@ -58,32 +57,38 @@ cdef class PhysicsComponent(MemComponent):
         self._shapes = []
         self._shape_type = 'None'
 
-    property entity_id:
-        def __get__(self):
-            cdef PhysicsStruct* data = <PhysicsStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef PhysicsStruct* data = <PhysicsStruct*>self.pointer
+        return data.entity_id
 
-    property body:
-        def __get__(self):
-            return self._body
-        def __set__(self, Body value):
-            self._body = value
+    @property
+    def body(self):
+        return self._body
 
-    property unit_vector:
-        def __get__(self):
-            return self._body.rotation_vector
+    @body.setter
+    def body(self, Body value):
+        self._body = value
 
-    property shapes:
-        def __get__(self):
-            return self._shapes
-        def __set__(self, list value):
-            self._shapes = value
+    @property
+    def unit_vector(self):
+        return self._body.rotation_vector
 
-    property shape_type:
-        def __get__(self):
-            return self._shape_type
-        def __set__(self, str value):
-            self._shape_type = value
+    @property
+    def shapes(self):
+        return self._shapes
+
+    @shapes.setter
+    def shapes(self, list value):
+        self._shapes = value
+
+    @property
+    def shape_type(self):
+        return self._shape_type
+
+    @shape_type.setter
+    def shape_type(self, str value):
+        self._shape_type = value
 
 
 cdef class CymunkPhysics(StaticMemGameSystem):
@@ -140,14 +145,14 @@ cdef class CymunkPhysics(StaticMemGameSystem):
     ignore_groups = ListProperty([])
     system_names = ListProperty(['cymunk_physics','position', 'rotate'])
 
-    property space:
-        def __get__(self):
-            return self.space
+    @property
+    def space(self):
+        return self.space
 
 
     def __init__(self, **kwargs):
 
-        super(CymunkPhysics, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.bb_query_result = []
         self.segment_query_result = []
         self.init_physics()
@@ -464,7 +469,7 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         self._clear_component(component_index)
 
     def create_component(self, unsigned int entity_id, str zone_name, args):
-        component_index = super(CymunkPhysics, self).create_component(
+        component_index = super().create_component(
             entity_id, zone_name, args)
         gameworld = self.gameworld
         cdef RotateSystem2D rotate_system
@@ -511,7 +516,7 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         if not body.is_static:
             space.remove(body)
         self.entity_components.remove_entity(component.entity_id)
-        super(CymunkPhysics, self).remove_component(component_index)
+        super().remove_component(component_index)
 
     def update(self, dt):
         '''Handles update of the cymunk space and updates the component data

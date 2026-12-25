@@ -1,4 +1,3 @@
-# cython: profile=True
 # cython: embedsignature=True
 from cymunk.cymunk cimport (
     GearJoint, PivotJoint, Vec2d, cpVect, cpv,
@@ -62,34 +61,42 @@ cdef class CymunkTouchComponent(MemComponent):
         self._touch_body = None
         self._pivot = None
 
-    property entity_id:
-        def __get__(self):
-            cdef CymunkTouchStruct* data = <CymunkTouchStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef CymunkTouchStruct* data = <CymunkTouchStruct*>self.pointer
+        return data.entity_id
 
-    property max_force:
-        def __get__(self):
-            return self._pivot.max_force
-        def __set__(self, float force):
-            self._pivot.max_force = force
+    @property
+    def max_force(self):
+        return self._pivot.max_force
 
-    property error_bias:
-        def __get__(self):
-            return self._pivot.error_bias
-        def __set__(self, float error_bias):
-            self._pivot.error_bias = error_bias
+    @max_force.setter
+    def max_force(self, float force):
+        self._pivot.max_force = force
 
-    property touch_body:
-        def __get__(self):
-            return self._touch_body
-        def __set__(self, Body body):
-            self._touch_body = body
+    @property
+    def error_bias(self):
+        return self._pivot.error_bias
 
-    property pivot:
-        def __get__(self):
-            return self._pivot
-        def __set__(self, PivotJoint pivot):
-            self._pivot = pivot
+    @error_bias.setter
+    def error_bias(self, float error_bias):
+        self._pivot.error_bias = error_bias
+
+    @property
+    def touch_body(self):
+        return self._touch_body
+
+    @touch_body.setter
+    def touch_body(self, Body body):
+        self._touch_body = body
+
+    @property
+    def pivot(self):
+        return self._pivot
+
+    @pivot.setter
+    def pivot(self, PivotJoint pivot):
+        self._pivot = pivot
 
 cdef class CymunkTouchSystem(StaticMemGameSystem):
     '''
@@ -262,7 +269,7 @@ cdef class CymunkTouchSystem(StaticMemGameSystem):
         physics_system = system_manager[physics_id]
         cdef Space space = physics_system.space
         space.remove(component._pivot)
-        super(CymunkTouchSystem, self).remove_component(component_index)
+        super().remove_component(component_index)
 
     def on_touch_down(self, touch):
         '''
@@ -376,79 +383,99 @@ cdef class SteeringComponent:
         self._steering_body = None
         self._gear = None
 
-    property entity_id:
-        def __get__(self):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        return data.entity_id
 
-    property steering_body:
-        def __get__(self):
-            return self._steering_body
-        def __set__(self, Body body):
-            self._steering_body = body
+    @property
+    def steering_body(self):
+        return self._steering_body
 
-    property pivot:
-        def __get__(self):
-            return self._pivot
-        def __set__(self, PivotJoint pivot):
-            self._pivot = pivot
+    @steering_body.setter
+    def steering_body(self, Body body):
+        self._steering_body = body
 
-    property gear:
-        def __get__(self):
-            return self._gear
-        def __set__(self, GearJoint gear):
-            self._gear = gear
+    @property
+    def pivot(self):
+        return self._pivot
 
-    property target:
-        def __get__(self):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            return (data.target[0], data.target[1])
-        def __set__(self, tuple target):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            data.target[0] = target[0]
-            data.target[1] = target[1]
+    @pivot.setter
+    def pivot(self, PivotJoint pivot):
+        self._pivot = pivot
 
-    property turn_speed:
-        def __get__(self):
-            return self._gear.max_bias
-        def __set__(self, float turn_speed):
-            self._gear.max_bias = turn_speed
+    @property
+    def gear(self):
+        return self._gear
 
-    property active:
-        def __get__(self):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            return data.active
-        def __set__(self, bool new):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            data.active = new
+    @gear.setter
+    def gear(self, GearJoint gear):
+        self._gear = gear
 
-    property speed:
-        def __get__(self):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            return data.speed
-        def __set__(self, float speed):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            data.speed = speed
+    @property
+    def target(self):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        return (data.target[0], data.target[1])
 
-    property stability:
-        def __get__(self):
-            return self._gear.max_force
-        def __set__(self, float stability):
-            self._gear.max_force = stability
+    @target.setter
+    def target(self, tuple target):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        data.target[0] = target[0]
+        data.target[1] = target[1]
 
-    property max_force:
-        def __get__(self):
-            return self._pivot.max_force
-        def __set__(self, float force):
-            self._pivot.max_force = force
+    @property
+    def turn_speed(self):
+        return self._gear.max_bias
 
-    property do_movement:
-        def __get__(self):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            return data.do_movement
-        def __set__(self, bool new):
-            cdef SteeringStruct* data = <SteeringStruct*>self.pointer
-            data.do_movement = new
+    @turn_speed.setter
+    def turn_speed(self, float turn_speed):
+        self._gear.max_bias = turn_speed
+
+    @property
+    def active(self):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        return data.active
+
+    @active.setter
+    def active(self, bool new):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        data.active = new
+
+    @property
+    def speed(self):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        return data.speed
+
+    @speed.setter
+    def speed(self, float speed):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        data.speed = speed
+
+    @property
+    def stability(self):
+        return self._gear.max_force
+
+    @stability.setter
+    def stability(self, float stability):
+        self._gear.max_force = stability
+
+    @property
+    def max_force(self):
+        return self._pivot.max_force
+
+    @max_force.setter
+    def max_force(self, float force):
+        self._pivot.max_force = force
+
+    @property
+    def do_movement(self):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        return data.do_movement
+
+    @do_movement.setter
+    def do_movement(self, bool new):
+        cdef SteeringStruct* data = <SteeringStruct*>self.pointer
+        data.do_movement = new
 
 
 cdef class SteeringSystem(StaticMemGameSystem):
@@ -540,7 +567,7 @@ cdef class SteeringSystem(StaticMemGameSystem):
         space.remove(py_component._pivot)
         space.remove(py_component._gear)
         self.entity_components.remove_entity(py_component.entity_id)
-        super(SteeringSystem, self).remove_component(component_index)
+        super().remove_component(component_index)
         
     def update(self, dt):
         gameworld = self.gameworld
@@ -590,100 +617,110 @@ cdef class SteeringSystem(StaticMemGameSystem):
 
 cdef class SteeringAIComponent: 
 
-    property entity_id:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.entity_id
+    @property
+    def entity_id(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.entity_id
 
-    property target_id:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.target_id
+    @property
+    def target_id(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.target_id
 
-        def __set__(self, unsigned int value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.target_id = value
+    @target_id.setter
+    def target_id(self, unsigned int value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.target_id = value
 
-    property desired_angle:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.desired_angle
+    @property
+    def desired_angle(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.desired_angle
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.desired_angle = value
+    @desired_angle.setter
+    def desired_angle(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.desired_angle = value
 
-    property desired_distance:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.desired_distance
+    @property
+    def desired_distance(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.desired_distance
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.desired_distance = value
+    @desired_distance.setter
+    def desired_distance(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.desired_distance = value
 
-    property angle_variance:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.angle_variance
+    @property
+    def angle_variance(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.angle_variance
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.angle_variance = value
+    @angle_variance.setter
+    def angle_variance(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.angle_variance = value
 
-    property distance_variance:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.distance_variance
+    @property
+    def distance_variance(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.distance_variance
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.distance_variance = value
+    @distance_variance.setter
+    def distance_variance(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.distance_variance = value
 
-    property base_distance:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.base_distance
+    @property
+    def base_distance(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.base_distance
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.base_distance = value
+    @base_distance.setter
+    def base_distance(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.base_distance = value
 
-    property base_angle:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.base_angle
+    @property
+    def base_angle(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.base_angle
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.base_angle = value
+    @base_angle.setter
+    def base_angle(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.base_angle = value
 
-    property current_time:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.current_time
+    @property
+    def current_time(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.current_time
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.current_time = value
+    @current_time.setter
+    def current_time(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.current_time = value
 
-    property recalculate_time:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.recalculate_time
+    @property
+    def recalculate_time(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.recalculate_time
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.recalculate_time = value
+    @recalculate_time.setter
+    def recalculate_time(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.recalculate_time = value
 
-    property query_radius:
-        def __get__(self):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            return data.query_radius
+    @property
+    def query_radius(self):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        return data.query_radius
 
-        def __set__(self, float value):
-            cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-            data.query_radius = value
+    @query_radius.setter
+    def query_radius(self, float value):
+        cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
+        data.query_radius = value
 
 cdef class SteeringAISystem(StaticMemGameSystem):
     system_id = StringProperty("steering_ai")
@@ -714,7 +751,7 @@ cdef class SteeringAISystem(StaticMemGameSystem):
 
     cdef cpVect calculate_avoid_vector(self, list obstacles,
                                        PhysicsStruct* entity_physics,
-                                       SteeringAIStruct* entity_ai):
+                                       SteeringAIStruct* entity_ai) except *:
         cdef cpVect avoid_vec
         cdef int ob_count = 0
         cdef unsigned int obstacle_id
@@ -869,7 +906,7 @@ cdef class SteeringAISystem(StaticMemGameSystem):
         cdef SteeringAIComponent py_component = self.components[
             component_index]
         self.entity_components.remove_entity(py_component.entity_id)
-        super(SteeringAISystem, self).remove_component(component_index)
+        super().remove_component(component_index)
         
 
 

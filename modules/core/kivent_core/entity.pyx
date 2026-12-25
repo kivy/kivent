@@ -60,19 +60,20 @@ cdef class Entity(MemComponent):
                     system_name=name))
         return system.components[component_index]
 
-    property entity_id:
-        def __get__(self):
-            return self._id
+    @property
+    def entity_id(self):
+        return self._id
 
-    property load_order:
-        def __get__(self):
-            return self._load_order
+    @property
+    def load_order(self):
+        return self._load_order
 
-        def __set__(self, list value):
-            self._load_order = value
+    @load_order.setter
+    def load_order(self, list value):
+        self._load_order = value
 
     cdef void set_component(self, unsigned int component_id,
-        unsigned int system_index):
+        unsigned int system_index) noexcept:
         '''Sets the component_id for component of system with system_id index
         Args:
             component_id (unsigned int): Index of the component in the
@@ -83,7 +84,7 @@ cdef class Entity(MemComponent):
         cdef unsigned int* pointer = <unsigned int*>self.pointer
         pointer[system_index+1] = component_id
 
-    cpdef unsigned int get_component_index(self, str name):
+    cpdef unsigned int get_component_index(self, str name) except? -1:
         '''Gets the index of the component for GameSystem with system_id name.
         Args:
             name (str): The system_id of the GameSystem to retrieve the

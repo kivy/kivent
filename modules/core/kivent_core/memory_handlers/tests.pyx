@@ -19,21 +19,25 @@ cdef class TestComponent:
         self.index = index + offset
         self.pointer = memory_block.get_pointer(index)
 
-    property x:
-        def __get__(self):
-            cdef Test* pointer = <Test*>self.pointer
-            return pointer.x
-        def __set__(self, float new_value):
-            cdef Test* pointer = <Test*>self.pointer
-            pointer.x = new_value
+    @property
+    def x(self):
+        cdef Test* pointer = <Test*>self.pointer
+        return pointer.x
 
-    property y:
-        def __get__(self):
-            cdef Test* pointer = <Test*>self.pointer
-            return pointer.y
-        def __set__(self, float new_value):
-            cdef Test* pointer = <Test*>self.pointer
-            pointer.y = new_value
+    @x.setter
+    def x(self, float new_value):
+        cdef Test* pointer = <Test*>self.pointer
+        pointer.x = new_value
+
+    @property
+    def y(self):
+        cdef Test* pointer = <Test*>self.pointer
+        return pointer.y
+
+    @y.setter
+    def y(self, float new_value):
+        cdef Test* pointer = <Test*>self.pointer
+        pointer.y = new_value
 
 def test_buffer_allocations(self, tmin, tmax):
     for x in range(tmin, tmax):

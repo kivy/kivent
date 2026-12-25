@@ -19,4 +19,4 @@ cdef class IndexedMemoryZone:
     cdef ZoneIndex zone_index
 
     cdef void* get_pointer(self, unsigned int index) except NULL
-    cdef unsigned int get_size(self)
+    cdef unsigned int get_size(self) except? -1

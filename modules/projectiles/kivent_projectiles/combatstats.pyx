@@ -15,46 +15,56 @@ cdef class CombatStatsComponent(MemComponent):
         self._destruction_callback = None
         self._on_hit_callback = None
 
-    property destruction_callback:
-        def __get__(self):
-            return self._destruction_callback
-        def __set__(self, new_callback):
-            self._destruction_callback = new_callback
+    @property
+    def destruction_callback(self):
+        return self._destruction_callback
 
-    property on_hit_callback:
-        def __get__(self):
-            return self._on_hit_callback
-        def __set__(self, new_callback):
-            self._on_hit_callback = new_callback
+    @destruction_callback.setter
+    def destruction_callback(self, new_callback):
+        self._destruction_callback = new_callback
 
-    property entity_id:
-        def __get__(self):
-            cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
-            return data.entity_id
+    @property
+    def on_hit_callback(self):
+        return self._on_hit_callback
 
-    property health:
-        def __get__(self):
-            cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
-            return data.health
-        def __set__(self, float value):
-            cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
-            data.health = value
+    @on_hit_callback.setter
+    def on_hit_callback(self, new_callback):
+        self._on_hit_callback = new_callback
 
-    property armor:
-        def __get__(self):
-            cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
-            return data.armor
-        def __set__(self, float value):
-            cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
-            data.armor = value
+    @property
+    def entity_id(self):
+        cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
+        return data.entity_id
 
-    property max_health:
-        def __get__(self):
-            cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
-            return data.max_health
-        def __set__(self, float value):
-            cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
-            data.max_health = value
+    @property
+    def health(self):
+        cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
+        return data.health
+
+    @health.setter
+    def health(self, float value):
+        cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
+        data.health = value
+
+    @property
+    def armor(self):
+        cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
+        return data.armor
+
+    @armor.setter
+    def armor(self, float value):
+        cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
+        data.armor = value
+
+    @property
+    def max_health(self):
+        cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
+        return data.max_health
+
+    @max_health.setter
+    def max_health(self, float value):
+        cdef CombatStatsStruct* data = <CombatStatsStruct*>self.pointer
+        data.max_health = value
 
 
 cdef class CombatStatsSystem(StaticMemGameSystem):
@@ -114,7 +124,7 @@ cdef class CombatStatsSystem(StaticMemGameSystem):
         if component._destruction_callback is not None:
             component._destruction_callback(component.entity_id)
         self.entity_components.remove_entity(component.entity_id)
-        super(CombatStatsSystem, self).remove_component(component_index)
+        super().remove_component(component_index)
 
     def update(self, dt):
         cdef CombatStatsStruct* system_comp

@@ -162,12 +162,13 @@ cdef class SystemManager(GameManager):
     def __getitem__(self, str name):
         return self.systems[self.get_system_index(name)]
 
-    property update_order:
-        def __get__(self):
-            return self._update_order
+    @property
+    def update_order(self):
+        return self._update_order
 
-        def __set__(self, list new_order):
-            self._update_order = [self.get_system_index(x) for x in new_order]
+    @update_order.setter
+    def update_order(self, list new_order):
+        self._update_order = [self.get_system_index(x) for x in new_order]
 
     def __cinit__(self):
         self.systems = []
@@ -190,7 +191,7 @@ cdef class SystemManager(GameManager):
         '''
         self.system_config.add_zone(zone_name, count)
 
-    cdef unsigned int get_system_index(self, str system_name):
+    cdef unsigned int get_system_index(self, str system_name) except? -1:
         '''Cython typed function for retrieving the system_index from the
         system_name. Only usable from Cython.
         Args:

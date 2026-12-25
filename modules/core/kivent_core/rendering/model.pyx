@@ -74,7 +74,7 @@ cdef class Vertex:
         cdef GLushort* us_data
         cdef GLbyte* b_data
         cdef GLubyte* ub_data
-        if isinstance(name, unicode):
+        if isinstance(name, str):
             name = bytes(name, 'utf-8')
         if name in self.vertex_format:
             attribute_tuple = self.vertex_format[name]
@@ -127,7 +127,7 @@ cdef class Vertex:
             value = list(value)
         if not isinstance(value, list):
             value = [value]
-        if isinstance(name, unicode):
+        if isinstance(name, str):
             name = bytes(name, 'utf-8')
         if name in self.vertex_format:
             attribute_tuple = self.vertex_format[name]
@@ -305,51 +305,50 @@ cdef class VertexModel:
         vertex.vertex_pointer = self.vertices_block.get_pointer(index)
         return vertex
 
-    property index_count:
+    @property
+    def index_count(self):
+        return self._index_count
 
-        def __set__(self, unsigned int new_count):
-            cdef unsigned int old_count = self._index_count
-            cdef MemoryBlock new_indices
-            if new_count != old_count:
-                self._index_count = new_count
-                new_indices = MemoryBlock(
-                    new_count*sizeof(GLushort), sizeof(GLushort), 1)
-                new_indices.allocate_memory_with_buffer(self.index_buffer)
-                if new_count < old_count:
-                    old_count = new_count
-                memcpy(<char*>new_indices.data, self.indices_block.data,
-                    old_count*sizeof(GLushort))
-                self.indices_block.remove_from_buffer()
-                self.indices_block = new_indices
+    @index_count.setter
+    def index_count(self, unsigned int new_count):
+        cdef unsigned int old_count = self._index_count
+        cdef MemoryBlock new_indices
+        if new_count != old_count:
+            self._index_count = new_count
+            new_indices = MemoryBlock(
+                new_count*sizeof(GLushort), sizeof(GLushort), 1)
+            new_indices.allocate_memory_with_buffer(self.index_buffer)
+            if new_count < old_count:
+                old_count = new_count
+            memcpy(<char*>new_indices.data, self.indices_block.data,
+                old_count*sizeof(GLushort))
+            self.indices_block.remove_from_buffer()
+            self.indices_block = new_indices
 
-        def __get__(self):
-            return self._index_count
+    @property
+    def name(self):
+        return self._name
 
-    property name:
+    @property
+    def vertex_count(self):
+        return self._vertex_count
 
-        def __get__(self):
-            return self._name
-
-    property vertex_count:
-
-        def __set__(self, unsigned int new_count):
-            cdef unsigned int old_count = self._vertex_count
-            cdef MemoryBlock new_vertices
-            if new_count != old_count:
-                self._vertex_count = new_count
-                new_vertices = MemoryBlock(
-                    new_count*self._format_config._size,
-                    self._format_config._size, 1)
-                new_vertices.allocate_memory_with_buffer(self.vertex_buffer)
-                if new_count < old_count:
-                    old_count = new_count
-                memcpy(<char*>new_vertices.data, self.vertices_block.data,
-                    old_count*self._format_config._size)
-                self.vertices_block.remove_from_buffer()
-                self.vertices_block = new_vertices
-
-        def __get__(self):
-            return self._vertex_count
+    @vertex_count.setter
+    def vertex_count(self, unsigned int new_count):
+        cdef unsigned int old_count = self._vertex_count
+        cdef MemoryBlock new_vertices
+        if new_count != old_count:
+            self._vertex_count = new_count
+            new_vertices = MemoryBlock(
+                new_count*self._format_config._size,
+                self._format_config._size, 1)
+            new_vertices.allocate_memory_with_buffer(self.vertex_buffer)
+            if new_count < old_count:
+                old_count = new_count
+            memcpy(<char*>new_vertices.data, self.vertices_block.data,
+                old_count*self._format_config._size)
+            self.vertices_block.remove_from_buffer()
+            self.vertices_block = new_vertices
 
     def free_memory(self):
         '''
@@ -471,7 +470,7 @@ cdef class VertexModel:
 
         '''
         cdef int vert_count = self._vertex_count
-        if isinstance(attribute_name, unicode):
+        if isinstance(attribute_name, str):
             attribute_bytes = bytes(attribute_name, 'utf-8')
         else:
             attribute_bytes = attribute_name
@@ -499,7 +498,7 @@ cdef class VertexModel:
 
         '''
         cdef int vert_count = self._vertex_count
-        if isinstance(attribute_name, unicode):
+        if isinstance(attribute_name, str):
             attribute_bytes = bytes(attribute_name, 'utf-8')
         else:
             attribute_bytes = attribute_name
@@ -534,7 +533,7 @@ cdef class VertexModel:
 
         '''
         cdef int vert_count = self._vertex_count
-        if isinstance(attribute_name, unicode):
+        if isinstance(attribute_name, str):
             attribute_bytes = bytes(attribute_name, 'utf-8')
         else:
             attribute_bytes = attribute_name
@@ -588,51 +587,50 @@ cdef class VertexModel:
         vertex4.pos = [w, -h]
         vertex4.uvs = [u1, v0]
 
-    property vertices:
+    @property
+    def vertices(self):
+        return_list = []
+        cdef int i
+        r_append = return_list.append
+        for i in range(self._vertex_count):
+            r_append(self[i])
+        return return_list
 
-        def __get__(self):
-            return_list = []
-            cdef int i
-            r_append = return_list.append
-            for i in range(self._vertex_count):
-                r_append(self[i])
-            return return_list
+    @vertices.setter
+    def vertices(self, dict vert_dict):
+        cdef int vert_count = max(vert_dict)
+        cdef int i
+        cdef dict vertex_data
+        if vert_count + 1 != self._vertex_count:
+            raise Exception("Provided data doesn't match internal size")
+        for i in range(vert_count + 1):
+            vertex_data = vert_dict[i]
+            vertex = self[i]
+            for key in vertex_data:
+                setattr(vertex, key, vertex_data[key])
 
-        def __set__(self, dict vert_dict):
-            cdef int vert_count = max(vert_dict)
-            cdef int i
-            cdef dict vertex_data
-            if vert_count + 1 != self._vertex_count:
-                raise Exception("Provided data doesn't match internal size")
-            for i in range(vert_count + 1):
-                vertex_data = vert_dict[i]
-                vertex = self[i]
-                for key in vertex_data:
-                    setattr(vertex, key, vertex_data[key])
+    @property
+    def format_config(self):
+        return self._format_config
 
-    property format_config:
+    @property
+    def indices(self):
+        cdef GLushort* indices = <GLushort*>self.indices_block.data
+        cdef list return_list = []
+        cdef int index_count = self._index_count
+        r_append = return_list.append
+        cdef int i
+        cdef unsigned short index
+        for i from 0 <= i < index_count:
+            index = <unsigned short>indices[i]
+            r_append(index)
+        return return_list
 
-        def __get__(self):
-            return self._format_config
-
-    property indices:
-
-        def __get__(self):
-            cdef GLushort* indices = <GLushort*>self.indices_block.data
-            cdef list return_list = []
-            cdef int index_count = self._index_count
-            r_append = return_list.append
-            cdef int i
-            cdef unsigned short index
-            for i from 0 <= i < index_count:
-                index = <unsigned short>indices[i]
-                r_append(index)
-            return return_list
-
-        def __set__(self, list new_indices):
-            cdef int index_count = self._index_count
-            if len(new_indices) != index_count:
-                raise Exception("Provided data doesn't match internal size")
-            cdef GLushort* indices = <GLushort*>self.indices_block.data
-            for i from 0 <= i < index_count:
-                indices[i] = <GLushort>new_indices[i]
+    @indices.setter
+    def indices(self, list new_indices):
+        cdef int index_count = self._index_count
+        if len(new_indices) != index_count:
+            raise Exception("Provided data doesn't match internal size")
+        cdef GLushort* indices = <GLushort*>self.indices_block.data
+        for i from 0 <= i < index_count:
+            indices[i] = <GLushort>new_indices[i]

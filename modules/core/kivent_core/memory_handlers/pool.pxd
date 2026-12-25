@@ -13,13 +13,13 @@ cdef class MemoryPool:
     cdef unsigned int block_count
     cdef unsigned int slots_per_block
 
-    cdef unsigned int get_block_from_index(self, unsigned int index)
-    cdef unsigned int get_slot_index_from_index(self, unsigned int index)
+    cdef unsigned int get_block_from_index(self, unsigned int index) except? -1
+    cdef unsigned int get_slot_index_from_index(self, unsigned int index) except? -1
     cdef MemoryBlock get_memory_block_from_index(self, unsigned int index)
     cdef unsigned int get_index_from_slot_index_and_block(self,
-        unsigned int slot_index, unsigned int block_index)
+        unsigned int slot_index, unsigned int block_index) noexcept
     cdef void* get_pointer(self, unsigned int index) except NULL
     cdef unsigned int get_free_slot(self) except -1
-    cdef void free_slot(self, unsigned int index)
-    cdef void clear(self)
-    cdef unsigned int get_size(self)
+    cdef void free_slot(self, unsigned int index) except *
+    cdef void clear(self) except *
+    cdef unsigned int get_size(self) noexcept

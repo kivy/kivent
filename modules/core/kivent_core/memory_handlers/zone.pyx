@@ -83,7 +83,7 @@ cdef class MemoryZone:
         '''
         return self.reserved_names.index(zone_name)
 
-    cdef unsigned int get_pool_index_from_index(self, unsigned int index):
+    cdef unsigned int get_pool_index_from_index(self, unsigned int index) except? -1:
         '''Returns the index of the MemoryPool that contains the data from the
         slot index of the data in the Zone.
         Arg:
@@ -104,7 +104,7 @@ cdef class MemoryZone:
                 return i
 
     cdef unsigned int remove_pool_offset(self, unsigned int index,
-        unsigned int pool_index):
+        unsigned int pool_index) except? -1:
         '''Returns the index of the slot in the MemoryPool from the index of the
         slot in the MemoryZone.
         Args:
@@ -121,7 +121,7 @@ cdef class MemoryZone:
         return index - start
 
     cdef unsigned int add_pool_offset(self, unsigned int index,
-        unsigned int pool_index):
+        unsigned int pool_index) except? -1:
         '''Takes the slot index of the data in the MemoryPool and adds the
         offset of the pool in the MemoryZone to get the slot index of the
         data in the MemoryZone.
@@ -138,7 +138,7 @@ cdef class MemoryZone:
         cdef unsigned int start = reserved_ranges[pool_index][0]
         return index + start
 
-    cdef unsigned int get_pool_offset(self, unsigned int pool_index):
+    cdef unsigned int get_pool_offset(self, unsigned int pool_index) except? -1:
         '''Returns the offset of the slots in the MemoryPool given by the index.
         Args:
             pool_index (unsigned int): Index of the MemoryPool.
@@ -156,7 +156,7 @@ cdef class MemoryZone:
         '''
         return self.reserved_ranges[pool_index]
 
-    cdef unsigned int get_pool_end_from_pool_index(self, unsigned int index):
+    cdef unsigned int get_pool_end_from_pool_index(self, unsigned int index) except? -1:
         '''Returns the tail of the MemoryPool adjusted into the MemoryZone
         slots.
         Args:
@@ -177,7 +177,7 @@ cdef class MemoryZone:
         '''
         return self.memory_pools[pool_index]
 
-    cdef unsigned int get_block_from_index(self, unsigned int index):
+    cdef unsigned int get_block_from_index(self, unsigned int index) except? -1:
         '''Returns the index in the MemoryPool of the MemoryBlock containing
         the data at the provided slot index in the MemoryZone.
         Args:
@@ -192,7 +192,7 @@ cdef class MemoryZone:
         cdef MemoryPool pool = self.get_pool_from_pool_index(pool_index)
         return pool.get_block_from_index(unadjusted_index)
 
-    cdef unsigned int get_slot_index_from_index(self, unsigned int index):
+    cdef unsigned int get_slot_index_from_index(self, unsigned int index) except? -1:
         '''Returns the index of the data in the MemoryBlock from the slot index
         of the data in the MemoryZone.
         Args:
@@ -224,7 +224,7 @@ cdef class MemoryZone:
 
     cdef unsigned int get_index_from_slot_block_pool_index(self,
         unsigned int slot_index, unsigned int block_index,
-        unsigned int pool_index):
+        unsigned int pool_index) except? -1:
         '''Returns the slot index in the MemoryZone from its constituent
         slot, block, and pool indices.
         Args:
@@ -297,7 +297,7 @@ cdef class MemoryZone:
         cdef MemoryPool pool = self.get_pool_from_pool_index(pool_index)
         return pool.get_pointer(unadjusted_index)
 
-    cdef unsigned int get_size(self):
+    cdef unsigned int get_size(self) except? -1:
         '''Returns the combined size of all the MemoryPool.
         Return:
             unsigned int: size in bytes of all MemoryPool in the MemoryZone.
@@ -323,7 +323,7 @@ cdef class MemoryZone:
         cdef MemoryPool pool = self.memory_pools[pool_index]
         return pool.used - pool.free_count
 
-    cdef unsigned int get_active_slot_count(self):
+    cdef unsigned int get_active_slot_count(self) except? -1:
         '''Returns the combined amount of all active
         (non freed) slots from all the MemoryPools in this MemoryZone.
 

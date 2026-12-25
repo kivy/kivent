@@ -677,6 +677,9 @@ cdef class TextureManager(GameManager):
         elif datatype == 'dict':
             atlas_data = source
             dirname = dirname or ''
+        else:
+            raise ValueError(
+                f"Unknown atlas datatype {datatype!r}, use 'json' or 'dict'")
         keys = self._keys
         uvs = self._uvs
         loaded_keys = {}

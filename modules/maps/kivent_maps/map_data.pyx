@@ -639,20 +639,18 @@ cdef class StaggeredTileMap(TileMap):
         # Here g and r in the name signifies green and red
         # as the two kinds of boxes for separation.
         rel_x_g = abs(pixel_x - col_non_shifted * tw)
-        rel_x_r = abs(pixel_x - col_shifted * tw - tw / 2)
 
         if si:
             rel_y_g = abs(h - pixel_y - row_shifted * th - 1.5 * th)
-            rel_y_r = abs(h - pixel_y - row_non_shifted * th - th)
         else:
-            rel_y_r = abs(h - pixel_y - row_shifted * th - 1.5 * th)
             rel_y_g = abs(h - pixel_y - row_non_shifted * th - th)
 
         # checking whether the point (pixel_x, pixel_y) lies inside the
         # tile by using the line equations of the four bounding lines.
-        if (rel_y_g > m * rel_x_g - th / 2 and rel_y_g < (-1) * m * rel_x_g + 3 * (th / 2)
-                and rel_y_g < m * rel_x_g + th / 2
-                and rel_y_g > (-1) * m * rel_x_g + th / 2):
+        if (rel_y_g >= m * rel_x_g - th / 2
+                and rel_y_g <= (-1) * m * rel_x_g + 3 * (th / 2)
+                and rel_y_g <= m * rel_x_g + th / 2
+                and rel_y_g >= (-1) * m * rel_x_g + th / 2):
             if sa:
                 row = row_shifted if si else row_non_shifted
                 col = col_non_shifted * 2
@@ -660,10 +658,9 @@ cdef class StaggeredTileMap(TileMap):
                 col = col_non_shifted
                 row = row_shifted * 2 + 1 if si else row_non_shifted * 2
 
-        elif (rel_y_r > m * rel_x_r - th / 2
-              and rel_y_r < (-1) * m * rel_x_r + 3 * (th / 2)
-              and rel_y_r < m * rel_x_r + th / 2
-              and rel_y_r > (-1) * m * rel_x_r + th / 2):
+        # Otherwise it is in a red tile, or outside every tile at the edge of
+        # the map.
+        else:
             if sa:
                 row = row_non_shifted if si else row_shifted
                 col = col_shifted * 2 + 1

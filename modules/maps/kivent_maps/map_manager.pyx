@@ -85,6 +85,8 @@ cdef class MapManager(GameManager):
             tile_map = HexagonalTileMap(*largs)
         elif orientation == 'isometric':
             tile_map = IsometricTileMap(*largs)
+        else:
+            raise ValueError(f'Unknown map orientation {orientation!r}')
 
         if tiles:
             tile_map.tiles = tiles

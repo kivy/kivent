@@ -59,7 +59,6 @@ cdef class SVG:
     cdef str label
     cdef list custom_fields
     cdef bint fill_was_none
-    cdef object el_id
     cdef int close_index
     cdef list path
     cdef array.array loop

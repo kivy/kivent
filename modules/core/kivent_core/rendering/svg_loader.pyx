@@ -534,7 +534,7 @@ cdef class SVG:
             start = time()
             with open(filename, 'rb') as fd:
                 header = fd.read(3)
-            if header == '\x1f\x8b\x08':
+            if header == b'\x1f\x8b\x08':
                 import gzip
                 fd = gzip.open(filename, 'rb')
             else:
@@ -756,8 +756,6 @@ cdef class SVG:
                 if command is None:
                     raise ValueError("Unallowed implicit command in %s, position %s" % (
                         pathdef, len(pathdef.split()) - len(elements)))
-            if self.el_id is not None:
-                print ('exucuting command', command, 'last command', last_command)
             if command == 'M':
                 # Moveto command. This is like "picking up the pen", so
                 # start a new loop.
@@ -811,8 +809,6 @@ cdef class SVG:
                     c2y += self.y
                     endx += self.x
                     endy += self.y
-                if self.el_id is not None:
-                    print(c1x, c1y, c2x, c2y, endx, endy)
                 self.curve_to(c1x, c1y, c2x, c2y, endx, endy)
 
             elif command == 'S':

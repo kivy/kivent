@@ -1,7 +1,6 @@
 # cython: embedsignature=True
 from kivy.properties import (StringProperty, ListProperty, ObjectProperty,
 BooleanProperty, NumericProperty)
-from kivy.logger import Logger
 import cymunk
 from kivent_core.systems.position_systems cimport (PositionStruct2D,
     PositionSystem2D)
@@ -19,6 +18,8 @@ from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
 from kivent_core.managers.system_manager cimport SystemManager
+
+SHAPE_TYPES = ('circle', 'box', 'poly', 'segment')
 
 
 cdef class PhysicsComponent(MemComponent):
@@ -383,6 +384,12 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         cdef Space space
         cdef list shapes
         cdef Shape new_shape
+        # Check before anything is added to the space
+        for a_shape in cshapes:
+            if a_shape['shape_type'] not in SHAPE_TYPES:
+                raise ValueError(
+                    f"Unknown shape_type {a_shape['shape_type']!r}, use one "
+                    f"of {', '.join(SHAPE_TYPES)}")
         space = self.space
         if 'moment' in args.keys():
             moment = args['moment']
@@ -411,9 +418,6 @@ cdef class CymunkPhysics(StaticMemGameSystem):
                         shape_info['mass'],
                         shape_info['a'],
                         shape_info['b'])
-                else:
-                    Logger.warn('error: shape ' + a_shape['shape_type'] +
-                          'not supported')
         if args['mass'] == 0:
             body = Body(None, None)
         else:
@@ -444,8 +448,6 @@ cdef class CymunkPhysics(StaticMemGameSystem):
             elif shape['shape_type'] == 'segment':
                 new_shape = Segment(body, shape_info['a'], shape_info['b'],
                     shape_info['radius'])
-            else:
-                Logger.warn('shape not created')
             new_shape.friction = shape['friction']
             new_shape.elasticity = shape['elasticity']
             new_shape.collision_type = shape['collision_type']

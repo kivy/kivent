@@ -1,23 +1,19 @@
 #!/bin/bash
+# Build and install every KivEnt module into the current Python environment.
+# Set PYTHON to use another Python, such as PYTHON=python3.
+set -euo pipefail
 
-BUILD_CMD="python setup.py build_ext --inplace --force"
-INSTALL_CMD="python setup.py install"
-ROOT=$(pwd)
+PYTHON=${PYTHON:-python}
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-function safe_cmd {
-    "$@"
-    if [ $? != 0 ]; then
-        exit $?
-    fi
-}
+# Rebuild everything, even files that haven't changed.
+export CYTHON_FORCE_REGEN=1
 
-function build_and_install {
-    cd "$ROOT/$1"
-    safe_cmd ${BUILD_CMD}
-    safe_cmd ${INSTALL_CMD}
-}
+"$PYTHON" -m pip install "setuptools>=84.0.0" "wheel~=0.47.0" \
+    -r requirements.txt
 
-build_and_install modules/core
-build_and_install modules/cymunk
-build_and_install modules/particles
-build_and_install modules/projectiles
+# The modules aren't on PyPI and build against each other, so they are
+# installed in order, and built in this environment instead of in isolation.
+for module in core cymunk maps particles projectiles; do
+    "$PYTHON" -m pip install --no-build-isolation "./modules/$module"
+done

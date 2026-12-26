@@ -1,3 +1,10 @@
+'''
+Checks for the memory handlers.
+
+Each function fills some memory with known values, reads them back, and raises
+an AssertionError if a value is different.
+'''
+
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.membuffer cimport Buffer
 from kivent_core.memory_handlers.zone cimport MemoryZone
@@ -11,7 +18,11 @@ ctypedef struct Test:
 
 
 cdef class TestComponent:
+    '''Python wrapper of the Test struct.'''
+
+    #: Pointer to the Test struct.
     cdef void* pointer
+    #: Index of the slot.
     cdef unsigned int index
 
     def __cinit__(self, MemoryBlock memory_block, unsigned int index,
@@ -21,6 +32,7 @@ cdef class TestComponent:
 
     @property
     def x(self):
+        '''float: The first value of the struct.'''
         cdef Test* pointer = <Test*>self.pointer
         return pointer.x
 
@@ -31,6 +43,7 @@ cdef class TestComponent:
 
     @property
     def y(self):
+        '''float: The second value of the struct.'''
         cdef Test* pointer = <Test*>self.pointer
         return pointer.y
 
@@ -40,6 +53,10 @@ cdef class TestComponent:
         pointer.y = new_value
 
 def test_buffer_allocations(self, tmin, tmax):
+    '''
+    Runs **test_buffer** with every size from **tmin** to **tmax**, and prints
+    the errors.
+    '''
     for x in range(tmin, tmax):
         try:
             test_buffer(x)
@@ -47,6 +64,7 @@ def test_buffer_allocations(self, tmin, tmax):
             print(x, e)
 
 def test_multi_buffer(self, num_buffers, size_in_kb):
+    '''Allocates **num_buffers** separate buffers and returns them.'''
     buffers = []
     for x in range(num_buffers):
         new_buffer = Buffer(size_in_kb, 1, 1)
@@ -56,6 +74,10 @@ def test_multi_buffer(self, num_buffers, size_in_kb):
 
 
 def test_buffer(size_in_kb):
+    '''
+    Allocates 8 blocks from one buffer, gives 4 of them back, allocates 4 new
+    ones, and checks that no block has changed the data of another.
+    '''
     master_buffer = Buffer(size_in_kb, 1024, 1)
     master_buffer.allocate_memory()
 
@@ -78,6 +100,10 @@ def test_buffer(size_in_kb):
         test_block_read(mem_blocks[x], x+8)
 
 def test_block_index(size_in_kb, block_size):
+    '''
+    Checks that values written with the objects of a BlockIndex can be read
+    back.
+    '''
     master_buffer = Buffer(size_in_kb, 1024, 1)
     master_buffer.allocate_memory()
     cdef MemoryBlock mem_block = MemoryBlock(1, block_size, sizeof(Test))
@@ -98,6 +124,9 @@ def test_block_index(size_in_kb, block_size):
 
 
 def test_block_read(MemoryBlock mem_block, float block_index):
+    '''
+    Checks that every slot of **mem_block** has the value **block_index**.
+    '''
     cdef Test* mem_test
     for i in range(mem_block.block_count):
         mem_test = <Test*>mem_block.get_pointer(i)
@@ -105,6 +134,9 @@ def test_block_read(MemoryBlock mem_block, float block_index):
         assert(mem_test.y==block_index)
 
 def test_block(master_buffer, float block_index):
+    '''
+    Allocates a block, writes **block_index** to every slot, and returns it.
+    '''
     cdef Test* mem_test
     mem_block_1 = MemoryBlock(1, 16, sizeof(Test))
     mem_block_1.allocate_memory_with_buffer(master_buffer)
@@ -116,6 +148,9 @@ def test_block(master_buffer, float block_index):
     return mem_block_1
 
 def test_pool(size_in_kb, size_of_pool):
+    '''
+    Checks that slots of a MemoryPool can be used, given back, and used again.
+    '''
     master_buffer = Buffer(size_in_kb, 1024, 1)
     master_buffer.allocate_memory()
     cdef MemoryPool memory_pool = MemoryPool(
@@ -150,6 +185,7 @@ def test_pool(size_in_kb, size_of_pool):
 
 
 def test_zone(size_in_kb, pool_block_size, general_count, test_count):
+    '''Checks that the slots of two zones don't share memory.'''
     reserved_spec = {
         'general': 5000,
         'test': 1000,
@@ -185,6 +221,10 @@ def test_zone(size_in_kb, pool_block_size, general_count, test_count):
 
 
 def test_zone_index(size_in_kb, pool_block_size, general_count, test_count):
+    '''
+    Checks that values written with the objects of a ZoneIndex can be read
+    back.
+    '''
     reserved_spec = {
         'general': 5000,
         'test': 1000,
@@ -220,6 +260,10 @@ def test_zone_index(size_in_kb, pool_block_size, general_count, test_count):
 
 def test_indexed_memory_zone(size_in_kb, pool_block_size,
     general_count, test_count):
+    '''
+    Checks that values written with the objects of an IndexedMemoryZone can be
+    read back.
+    '''
     reserved_spec = {
         'general': 200,
         'test': 200,

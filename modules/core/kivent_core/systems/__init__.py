@@ -1,3 +1,11 @@
+'''
+The GameSystem classes of KivEnt Core.
+
+A GameSystem holds one kind of component, for example positions or colors, and
+processes all of them in its update method. The base classes are in gamesystem
+and staticmemgamesystem.
+'''
+
 from kivent_core.systems import gamesystem
 from kivent_core.systems import staticmemgamesystem
 from kivent_core.systems import scale_systems

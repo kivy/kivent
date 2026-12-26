@@ -1,4 +1,6 @@
 # cython: embedsignature=True
+'''The vertex format as Kivy needs it, with the offset of every attribute.'''
+
 from kivy.graphics.vertex cimport vertex_attr_t, VertexFormat
 from kivy.graphics.vertex import VertexFormatException
 from cython cimport Py_ssize_t
@@ -26,12 +28,6 @@ cdef class KEVertexFormat(VertexFormat):
         'uint': GLuint
         'short': GLshort
         'ushort': GLushort
-
-    **Attributes: (Cython Access Only)**
-        attr_offsets (Py_ssize_t*): Pointer to the array containing the
-        offsets for each attribute of the VertexFormat. Separate from
-        the rest of the data to maintain compatibility with the Kivy
-        VertexFormat.
     '''
     def __cinit__(self, size_in_bytes, *fmt):
         self.attr_offsets = NULL

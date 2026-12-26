@@ -10,12 +10,18 @@ ctypedef struct FrameStruct:
 
 
 cdef class Frame:
+    #: Pointer to the FrameStruct.
     cdef FrameStruct* frame_pointer
+    #: ModelManager used to find a model by its name.
     cdef ModelManager model_manager
 
 
 cdef class FrameList:
+    #: Block that holds the FrameStructs.
     cdef MemoryBlock frames_block
+    #: ModelManager used to find a model by its name.
     cdef ModelManager model_manager
+    #: Name of the animation.
     cdef str name
+    #: Number of frames.
     cdef unsigned int frame_count

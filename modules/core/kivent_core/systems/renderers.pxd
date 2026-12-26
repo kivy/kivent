@@ -23,8 +23,11 @@ cdef class RenderComponent(MemComponent):
 
 
 cdef class Renderer(StaticMemGameSystem):
+    #: The BatchManager that is responsible for actually submitting vertex data
+    #: to the GPU.
     cdef BatchManager batch_manager
     cdef object update_trigger
+    #: True if the entities are drawn with a texture.
     cdef bint do_texture
 
     cdef void* _batch_entity(self, unsigned int entity_id,

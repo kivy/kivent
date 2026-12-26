@@ -4,6 +4,18 @@
 GameSystems. They are cythonic classes that store their data in raw C
 arrays allocated using the custom memory management designed for pooling and
 contiguous processing found in the **memory_handlers** modules.
+
+What is inside:
+
+- **MemComponent**: The base for a cdef extension that will work with the
+  MemoryBlock memory management system.
+- **StaticMemGameSystem**: The StaticMemGameSystem keeps a statically allocated
+  array of C structs as its components.
+- **ZonedAggregator**: ZonedAggregator provides a shortcut for processing data
+  from several components.
+- **ComponentPointerAggregator**: ComponentPointerAggregator provides a
+  shortcut for processing data from several components.
+- Exceptions: NotAllocatedError.
 '''
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.memory_handlers.block cimport MemoryBlock
@@ -26,15 +38,6 @@ cdef class MemComponent:
     C structs holding the data. Will store a pointer to the actual data,
     and the index of the slot. All of the Python accessible C optimized
     components (and the Entity class) inherit from this class.
-
-    **Attributes: (Cython Access Only)**
-        **pointer** (void*): Pointer to the location in the provided
-        memory_block that this component's data resides in.
-
-        **_id** (unsigned int): Index of this component in the overall
-        component memory. Will usually be locate in MemoryBlock + offset of
-        MemoryBlock in the MemoryPool.
-
     '''
 
     def __cinit__(self, MemoryBlock memory_block, unsigned int index,
@@ -57,7 +60,10 @@ cdef class MemComponent:
 
 
 class NotAllocatedError(Exception):
-    pass
+    '''
+    Raised when the components of a system are used before its memory is
+    allocated.
+    '''
 
 
 cdef class StaticMemGameSystem(GameSystem):
@@ -73,45 +79,44 @@ cdef class StaticMemGameSystem(GameSystem):
     create your own GameSystem that makes use of the static, memory pooling
     features. This class should never be inherited from in Python as you will
     need Cython/C level access to various attributes and the components.
-
-    **Attributes:**
-        **size_of_component_block** (int): Internally the memory will be broken
-        down into blocks of **size_of_component_block** kibibytes. Defaults to
-        4.
-
-        **type_size** (int): Number of bytes for the type. Typically you will
-        set this with sizeof(YourCStruct).
-
-        **component_type** (MemComponent): The object that will make your C
-        structcomponent's data accessible from python. Should inherit from
-        MemComponent.
-
-        **processor** (BooleanProperty): If set to True, the system will
-        allocate a helper object **ZonedAggregator** to make it easier to batch
-        process all the system's components in your **update** function.
-        Defaults to False.
-
-        **system_names** (ListProperty): Names of the other component systems
-        to be bound by the **ZonedAggregator**, this should be a list of other
-        StaticMemGameSystem **system_id** that you will need the component data
-        from during your **update** function
-
-        **do_allocation** (BooleanProperty): Defaults to True for
-        StaticMemGameSystem as we expect an allocation phase.
-
-        **components** (IndexedMemoryZone): Instead of the simple python list,
-        components are stored in the more complex IndexedMemoryZone which
-        supports both direct C access to the underlying struct arrays and
-        python level access to the **component_type** objects that wrap the
-        C data.
-
     '''
     size_of_component_block = NumericProperty(4)
+    '''
+    Internally the memory will be broken down into blocks of
+    **size_of_component_block** kibibytes. Defaults to 4.
+    '''
+
     type_size = NumericProperty(0)
+    '''
+    Number of bytes for the type. Typically you will set this with
+    sizeof(YourCStruct).
+    '''
+
     component_type = ObjectProperty(None)
+    '''
+    The object that will make your C structcomponent's data accessible from
+    python. Should inherit from MemComponent.
+    '''
+
     processor = BooleanProperty(False)
+    '''
+    If set to True, the system will allocate a helper object
+    **ZonedAggregator** to make it easier to batch process all the system's
+    components in your **update** function. Defaults to False.
+    '''
+
     system_names = ListProperty([])
+    '''
+    Names of the other component systems to be bound by the
+    **ZonedAggregator**, this should be a list of other StaticMemGameSystem
+    **system_id** that you will need the component data from during your
+    **update** function
+    '''
+
     do_allocation = BooleanProperty(True)
+    '''
+    Defaults to True for StaticMemGameSystem as we expect an allocation phase.
+    '''
 
     def __cinit__(self, **kwargs):
         self.entity_components = None
@@ -119,6 +124,12 @@ cdef class StaticMemGameSystem(GameSystem):
 
     @property
     def components(self):
+        '''
+        IndexedMemoryZone: Instead of the simple python list, components are
+        stored in the more complex IndexedMemoryZone which supports both direct
+        C access to the underlying struct arrays and python level access to the
+        **component_type** objects that wrap the C data.
+        '''
         if self.imz_components == None:
             raise NotAllocatedError('''{system_id} has not been
                 allocated yet'''.format(system_id=self.system_id))
@@ -140,6 +151,7 @@ cdef class StaticMemGameSystem(GameSystem):
         return new_id
 
     def clear_entities(self):
+        '''Removes every entity that has a component in this system.'''
         entities_to_clear = [
             component.entity_id for component in memrange(self.components)
             ]
@@ -287,26 +299,6 @@ cdef class ZonedAggregator:
     If you remove a component from your entity that is being tracked by the
     Aggregator, you must remove and readd the entity to the Aggregator or it
     will have a bad reference.
-
-    **Attributes (Cython Access Only):**
-        **count** (unsigned int): The number of systems being tracked by this
-        aggregator.
-
-        **total** (unsigned int): The number of entitys data can be collected
-        from summing all zones. The actual number of pointers being tracked is
-        total * count
-
-        **entity_block_index** (dict): Stores the actual location of the entity
-        in the Aggregator as keyed by the entity_id.
-
-        **system_names** (list): The systems that components will be retrieved
-        from per entity.
-
-        **memory_block** (ZonedBlock): The actual container of the pointer data.
-        Access via memory_block.data
-
-        **gameworld** (object): Reference to the GameWorld for access to
-        entities and system_manager.
     '''
 
     def __cinit__(self, list system_names, dict zone_counts,
@@ -455,26 +447,6 @@ cdef class ComponentPointerAggregator:
     remove a component from your entity that is being tracked by the Aggregator,
     you must remove and readd the entity to the Aggregator or it will have a
     bad reference.
-
-    **Attributes (Cython Access Only):**
-        **count** (unsigned int): The number of systems being tracked by this
-        aggregator.
-
-        **total** (unsigned int): The number of entitys data can be collected
-        from summing all zones. The actual number of pointers being tracked is
-        total * count
-
-        **entity_block_index** (dict): Stores the actual location of the entity
-        in the Aggregator as keyed by the entity_id.
-
-        **system_names** (list): The systems that components will be retrieved
-        from per entity.
-
-        **memory_block** (MemoryBlock): The actual container of the pointer
-        data. Access via memory_block.data
-
-        **gameworld** (object): Reference to the GameWorld for access to
-        entities and system_manager.
     '''
 
     def __cinit__(self, list system_names, unsigned int total,

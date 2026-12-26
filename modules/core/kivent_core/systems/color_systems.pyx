@@ -1,4 +1,17 @@
 # cython: embedsignature=True
+'''
+Colors: the component that holds red, green, blue and alpha from 0 to 255, and
+its system.
+
+What is inside:
+
+- **ColorComponent**: The component associated with ColorSystem.
+- **ColorSystem**: ColorSystem abstracts color data out into its own system so
+  that all other GameSystem can interact with the color of an Entity without
+  having to know about whatever system is controlling the actual color the
+  entity.
+'''
+
 from kivent_core.systems.staticmemgamesystem cimport StaticMemGameSystem, MemComponent
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
@@ -8,33 +21,22 @@ from kivy.properties import ObjectProperty, NumericProperty, StringProperty
 
 
 cdef class ColorComponent(MemComponent):
-    '''The component associated with ColorSystem.
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is
-        unattached.
-
-        **r** (unsigned char): The red channel, 0 to 255.
-
-        **g** (unsigned char): The green channel, 0 to 255.
-
-        **b** (unsigned char): The blue channel, 0 to 255.
-
-        **a** (unsigned char): The alpha channel, 0 to 255.
-
-        **rgba** (tuple): 4-tuple of unsigned ints (r,g,b,a)
-
-        **rgb** (tuple): 3-tuple of unsigned ints (r,g,b)
+    '''
+    The component associated with ColorSystem. Holds the color of an entity.
     '''
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef ColorStruct* data = <ColorStruct*>self.pointer
         return data.entity_id
 
     @property
     def r(self):
+        '''unsigned char: The red channel, 0 to 255.'''
         cdef ColorStruct* data = <ColorStruct*>self.pointer
         return data.color[0]
 
@@ -45,6 +47,7 @@ cdef class ColorComponent(MemComponent):
 
     @property
     def g(self):
+        '''unsigned char: The green channel, 0 to 255.'''
         cdef ColorStruct* data = <ColorStruct*>self.pointer
         return data.color[1]
 
@@ -55,6 +58,7 @@ cdef class ColorComponent(MemComponent):
 
     @property
     def b(self):
+        '''unsigned char: The blue channel, 0 to 255.'''
         cdef ColorStruct* data = <ColorStruct*>self.pointer
         return data.color[2]
 
@@ -65,6 +69,7 @@ cdef class ColorComponent(MemComponent):
 
     @property
     def a(self):
+        '''unsigned char: The alpha channel, 0 to 255.'''
         cdef ColorStruct* data = <ColorStruct*>self.pointer
         return data.color[3]
 
@@ -75,6 +80,7 @@ cdef class ColorComponent(MemComponent):
 
     @property
     def rgba(self):
+        '''tuple: 4-tuple of unsigned ints (r,g,b,a)'''
         cdef ColorStruct* data = <ColorStruct*>self.pointer
         return (data.color[0], data.color[1], data.color[2], data.color[3])
 
@@ -87,6 +93,7 @@ cdef class ColorComponent(MemComponent):
 
     @property
     def rgb(self):
+        '''tuple: 3-tuple of unsigned ints (r,g,b)'''
         cdef ColorStruct* data = <ColorStruct*>self.pointer
         return (data.color[0], data.color[1], data.color[2])
 
@@ -108,8 +115,17 @@ cdef class ColorSystem(StaticMemGameSystem):
     This GameSystem does no processing of its own, just holding data.
     '''
     type_size = NumericProperty(sizeof(ColorStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(ColorComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     system_id = StringProperty('color')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
 
     def init_component(self, unsigned int component_index,
         unsigned int entity_id, str zone, args):
@@ -124,6 +140,14 @@ cdef class ColorSystem(StaticMemGameSystem):
             component.color[i] = args[i]
 
     def clear_component(self, unsigned int component_index):
+        '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef ColorStruct* pointer = <ColorStruct*>memory_zone.get_pointer(
             component_index)

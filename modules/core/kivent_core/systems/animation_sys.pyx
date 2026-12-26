@@ -1,4 +1,15 @@
 # cython: embedsignature=True
+'''
+Animations: the component that remembers which frame is shown, and the system
+that switches to the next one.
+
+What is inside:
+
+- **AnimationComponent**: The component associated with AnimationSystem.
+- **AnimationSystem**: This GameSystem updates the model and texkey of the
+  RenderComponent as per frames of the animation.
+'''
+
 from kivent_core.systems.staticmemgamesystem cimport (StaticMemGameSystem,
     MemComponent)
 from kivent_core.memory_handlers.zone cimport MemoryZone
@@ -17,39 +28,24 @@ cdef class AnimationComponent(MemComponent):
     state of the sprite's animation: current frame, duration passed while
     on this frame, whether to loop the animation, and a dirty flag to
     indicate frame needs to be rendered.
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is
-        unattached.
-
-        **current_frame_index:** (unsigned int): The current frame being
-        displayed of the animation and <unsigned int>-1 if the animation
-        is stopped.
-
-        **current_duration:** (float): The time in milliseconds the sprite
-        has spent on the current frame. Used internally by the system's
-        update method to increment this.
-
-        **loop:** (bint): Whether to loop this animation or not.
-
-        **dirty:** (bint): Flag denoting whether this animation
-        needs to be re-rendered i.e. the texture and model
-        need to be set to the RenderComponent.
-
-        **animation:** (str): Name of the animation which this component
-        is playing. You can set this to change the animation of an entity.
-        Can only be set, and not read.
     '''
 
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef AnimationStruct* data = <AnimationStruct*>self.pointer
         return data.entity_id
 
     @property
     def current_frame_index(self):
+        '''
+        unsigned int: The current frame being displayed of the animation and
+        <unsigned int>-1 if the animation is stopped.
+        '''
         cdef AnimationStruct* data = <AnimationStruct*>self.pointer
         return data.current_frame_index
 
@@ -60,6 +56,10 @@ cdef class AnimationComponent(MemComponent):
 
     @property
     def current_duration(self):
+        '''
+        float: The time in milliseconds the sprite has spent on the current
+        frame. Used internally by the system's update method to increment this.
+        '''
         cdef AnimationStruct* data = <AnimationStruct*>self.pointer
         return data.current_duration
 
@@ -70,6 +70,7 @@ cdef class AnimationComponent(MemComponent):
 
     @property
     def loop(self):
+        '''bint: Whether to loop this animation or not.'''
         cdef AnimationStruct* data = <AnimationStruct*>self.pointer
         return data.loop
 
@@ -80,6 +81,10 @@ cdef class AnimationComponent(MemComponent):
 
     @property
     def dirty(self):
+        '''
+        bint: Flag denoting whether this animation needs to be re-rendered i.e.
+        the texture and model need to be set to the RenderComponent.
+        '''
         cdef AnimationStruct* data = <AnimationStruct*>self.pointer
         return data.dirty
 
@@ -89,6 +94,11 @@ cdef class AnimationComponent(MemComponent):
         data.dirty = value
 
     property animation:
+        '''
+        str: Name of the animation which this component is playing. You can set
+        this to change the animation of an entity. Can only be set, and not
+        read.
+        '''
         def __set__(self, str value):
             cdef AnimationStruct* data = <AnimationStruct*>self.pointer
             cdef AnimationManager manager = <AnimationManager>data.manager
@@ -108,11 +118,32 @@ cdef class AnimationSystem(StaticMemGameSystem):
     '''
 
     system_id = StringProperty('animation')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     processor = BooleanProperty(True)
+    '''
+    If True, this system processes components of several systems together,
+    which are listed in system_names.
+    '''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     type_size = NumericProperty(sizeof(AnimationStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(AnimationComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     system_names = ListProperty(['animation','renderer'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
 
     def init_component(self, unsigned int component_index,
                        unsigned int entity_id, str zone, args):
@@ -142,6 +173,14 @@ cdef class AnimationSystem(StaticMemGameSystem):
         return self.entity_components.add_entity(entity_id, zone)
 
     def clear_component(self, unsigned int component_index):
+        '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef AnimationStruct* pointer = <AnimationStruct*>(
             memory_zone.get_pointer(component_index))
@@ -152,12 +191,27 @@ cdef class AnimationSystem(StaticMemGameSystem):
 
 
     def remove_component(self, unsigned int component_index):
+        '''
+        Removes the component from the aggregator of this system before it is
+        cleared and its slot is made available again.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            removed.
+        '''
         cdef AnimationComponent component = self.components[component_index]
         self.entity_components.remove_entity(component.entity_id)
         super().remove_component(component_index)
 
 
     def update(self, dt):
+        '''
+        Adds **dt** to the time of every animation, and shows the next frame
+        when the current one is over.
+
+        Args:
+            dt (float): Time since the last update in seconds.
+        '''
         gameworld = self.gameworld
         cdef void** component_data = <void**>(
             self.entity_components.memory_block.data)

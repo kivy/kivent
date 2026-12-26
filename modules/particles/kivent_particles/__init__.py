@@ -1,3 +1,10 @@
+'''
+Particle effects for KivEnt, such as smoke, fire and explosions.
+
+Importing this package registers EmitterSystem, ParticleSystem and
+ParticleRenderer with the Kivy Factory.
+'''
+
 import os
 
 __VERSION__ = '1.0.0'

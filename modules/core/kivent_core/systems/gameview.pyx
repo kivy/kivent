@@ -1,4 +1,11 @@
 # cython: embedsignature=True
+'''
+The GameView, a camera that shows a part of the world.
+
+Renderers are drawn inside a GameView. It can follow an entity, and it can be
+moved, zoomed and rotated.
+'''
+
 from kivent_core.systems.gamesystem cimport GameSystem
 from kivy.properties import (StringProperty, ListProperty,
     NumericProperty, BoundedNumericProperty, BooleanProperty, ObjectProperty)
@@ -18,83 +25,115 @@ cdef class GameView(GameSystem):
     view of any other **GameSystem** that has had the **gameview** property set
     **GameSystem** that have a **gameview** will be added to the GameView
     canvas instead of the GameWorld canvas.
-
-    **Attributes:**
-        **do_scroll_lock** (BooleanProperty): If True the scrolling will be
-        locked to the bounds of the GameWorld's currentmap.
-
-        **camera_pos** (ListProperty): Current position of the camera
-
-        **camera_scale** (BoundedNumericProperty): Current scale of the camera. The
-        scale is equal to the amount of the game world that will be shown
-        compared to the physical size of the GameView, therefore 2x will show
-        twice as much of your gameworld, appearing 'zoomed out', while .5 will
-        show half as much of the gameworld, appearing 'zoomed in'. It is never
-        less than 0.01, because nothing can be drawn at 0. Setting it to less
-        sets it to 0.01.
-
-        **camera_rotate** (NumericProperty): Current angle in radians by which the
-        camera is rotated clockwise with respect to the world x-axis.
-        Every time this value is updated, the rotation takes place about the
-        center of the screen.
-
-        **focus_entity** (BooleanProperty): If True the camera will follow the
-        entity set in entity_to_focus
-
-        **do_scroll** (BooleanProperty): If True touches will scroll the camera
-
-        **entity_to_focus** (NumericProperty): Entity entity_id for the camera
-        to focus on if focus_entity is True.
-
-        **camera_speed_multiplier** (NumericProperty): Time it will take camera
-        to reach focused entity, Speed will be 1.0/camera_speed_multiplier
-        seconds to close the distance
-
-        **render_system_order** (ListProperty): List of **system_id** in the
-        desired order of rendering last to first. **GameSystem** with
-        **system_id** not in **render_system_order** will be inserted at
-        position 0.
-
-        **move_speed_multiplier** (NumericProperty): Multiplier to further
-        control the speed of touch dragging of camera. Example Usage:
-        Bind to the size of your gameview divided by the size of the window
-        to ensure that apparent dragging speed stays consistent.
-
-        **do_touch_zoom** (BooleanProperty): If True the camera will zoom with
-        2 finger touch interaction.
-
-        **scale_min** (NumericProperty): The minimum scale factor that will be
-        allowed when touch zoom is being used. This will be the most 'zoomed
-        in' your camera will be allowed to go. This limit do not apply
-        when manually manipulated **camera_scale**.
-
-        **scale_max** (NumericProperty): The maximum scale factor that will be
-        allowed when touch zoom is being used. This will be the most 'zoomed
-        out' your camera will be allowed to go. This limit do not apply
-        when manually manipulated **camera_scale**.
-
     '''
     system_id = StringProperty('default_gameview')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     do_scroll_lock = BooleanProperty(True)
+    '''
+    If True the scrolling will be locked to the bounds of the GameWorld's
+    currentmap.
+    '''
+
     camera_pos = ListProperty((0, 0))
+    '''Current position of the camera'''
+
     camera_scale = BoundedNumericProperty(1.0, min=.01, errorvalue=.01)
+    '''
+    Current scale of the camera. The scale is equal to the amount of the game
+    world that will be shown compared to the physical size of the GameView,
+    therefore 2x will show twice as much of your gameworld, appearing 'zoomed
+    out', while .5 will show half as much of the gameworld, appearing 'zoomed
+    in'. It is never less than 0.01, because nothing can be drawn at 0. Setting
+    it to less sets it to 0.01.
+    '''
+
     camera_rotate = NumericProperty(0)
+    '''
+    Current angle in radians by which the camera is rotated clockwise with
+    respect to the world x-axis. Every time this value is updated, the rotation
+    takes place about the center of the screen.
+    '''
+
     focus_entity = BooleanProperty(False)
+    '''If True the camera will follow the entity set in entity_to_focus'''
+
     do_touch_zoom = BooleanProperty(False)
+    '''If True the camera will zoom with 2 finger touch interaction.'''
+
     do_scroll = BooleanProperty(True)
+    '''If True touches will scroll the camera'''
+
     allow_scroll_y = BooleanProperty(True)
+    '''If True, touches can scroll the camera vertically.'''
+
     allow_scroll_x = BooleanProperty(True)
+    '''If True, touches can scroll the camera horizontally.'''
+
     entity_to_focus = NumericProperty(None, allownone=True)
+    '''Entity entity_id for the camera to focus on if focus_entity is True.'''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     scale_min = NumericProperty(.5)
+    '''
+    The minimum scale factor that will be allowed when touch zoom is being
+    used. This will be the most 'zoomed in' your camera will be allowed to go.
+    This limit do not apply when manually manipulated **camera_scale**.
+    '''
+
     scale_max = NumericProperty(8.)
+    '''
+    The maximum scale factor that will be allowed when touch zoom is being
+    used. This will be the most 'zoomed out' your camera will be allowed to go.
+    This limit do not apply when manually manipulated **camera_scale**.
+    '''
+
     camera_speed_multiplier = NumericProperty(1.0)
+    '''
+    Time it will take camera to reach focused entity, Speed will be
+    1.0/camera_speed_multiplier seconds to close the distance
+    '''
+
     render_system_order = ListProperty([])
+    '''
+    List of **system_id** in the desired order of rendering last to first.
+    **GameSystem** with **system_id** not in **render_system_order** will be
+    inserted at position 0.
+    '''
+
     move_speed_multiplier = NumericProperty(1.0)
+    '''
+    Multiplier to further control the speed of touch dragging of camera.
+    Example Usage: Bind to the size of your gameview divided by the size of the
+    window to ensure that apparent dragging speed stays consistent.
+    '''
+
     do_components = BooleanProperty(False)
+    '''False, because entities have no component in this system.'''
+
     currentmap = ObjectProperty(None)
+    '''
+    The GameMap whose size and margins limit the camera if **do_scroll_lock**
+    is True.
+    '''
+
     window_size = ListProperty((100., 100.))
+    '''
+    Size of the area the world is drawn in. Bind it to the size of the root
+    widget: with the default, only a small part of the world is visible.
+    '''
+
     touch_pass_through = BooleanProperty(False)
+    '''
+    If True, touches are not grabbed by the camera, so they neither scroll nor
+    zoom it.
+    '''
 
 
     def __init__(self, **kwargs):
@@ -105,6 +144,10 @@ cdef class GameView(GameSystem):
         self.canvas = RenderContext()
 
     def _rotate_point(self, point, angle):
+        '''
+        Returns **point** rotated around the origin by **angle** in radians,
+        clockwise.
+        '''
         cos_r, sin_r = cos(angle), sin(angle)
         return (cos_r * point[0] + sin_r * point[1],
                 -sin_r * point[0] + cos_r * point[1])
@@ -144,6 +187,17 @@ cdef class GameView(GameSystem):
 
 
     def get_camera_centered(self, map_size, camera_size, camera_scale):
+        '''
+        Returns the offset (x, y) that centers a map that is smaller than the
+        camera. It is 0 in a direction in which the map is larger.
+
+        Args:
+            map_size (tuple): Size of the map.
+
+            camera_size (tuple): Size of the camera.
+
+            camera_scale (float): Scale of the camera.
+        '''
         x = max((camera_size[0]*camera_scale - map_size[0])/2., 0.)
         y = max((camera_size[1]*camera_scale - map_size[1])/2., 0.)
         return (x, y)
@@ -174,6 +228,11 @@ cdef class GameView(GameSystem):
         self.canvas['projection_mat'] = proj
 
     def add_widget(self, widget):
+        '''
+        Overrides Widget's add_widget. A GameSystem is inserted at its place in
+        **render_system_order**, and is added to the GameWorld if it isn't
+        known there.
+        '''
         gameworld = self.gameworld
         cdef str system_id
         cdef SystemManager system_manager = gameworld.system_manager
@@ -194,18 +253,32 @@ cdef class GameView(GameSystem):
 
 
     def remove_widget(self, widget):
+        '''
+        Overrides Widget's remove_widget. Calls **on_remove_system** of a
+        GameSystem before it is removed.
+        '''
         if isinstance(widget, GameSystem):
             widget.on_remove_system()
         super().remove_widget(widget)
 
 
     def on_entity_to_focus(self, instance, value):
+        '''
+        Turns **focus_entity** on when an entity is set, and off for None.
+        '''
         if value ==  None:
             self.focus_entity = False
         else:
             self.focus_entity = True
 
     def update(self, dt):
+        '''
+        Moves the camera towards the focused entity and updates the projection
+        matrix.
+
+        Args:
+            dt (float): Time since the last update in seconds.
+        '''
         cdef int entity_to_focus
         cdef float dist_x
         cdef float dist_y
@@ -238,6 +311,7 @@ cdef class GameView(GameSystem):
         self.update_render_state()
 
     def on_size(self, instance, value):
+        '''Keeps the camera inside the map when the size changes.'''
         if self.do_scroll_lock and self.currentmap:
             dist_x, dist_y = self.lock_scroll(0, 0)
             self.camera_pos[0] += dist_x
@@ -245,11 +319,19 @@ cdef class GameView(GameSystem):
         self.update_render_state()
 
     def collide_point(self, x, y):
+        '''
+        Returns True if the point is inside the area given by **pos** and
+        **window_size**.
+        '''
         w, h = self.window_size
         px, py = self.pos
         return px <= x <= px + w and py <= y <= py + h
 
     def on_touch_down(self, touch):
+        '''
+        Passes the touch on to the children in world coordinates. If none of
+        them uses it, it is grabbed for scrolling and zooming.
+        '''
         cx, cy = self.convert_from_screen_to_world(touch.pos)
         old_x, old_y = touch.x, touch.y
         touch.x = cx
@@ -273,6 +355,10 @@ cdef class GameView(GameSystem):
             return False
 
     def on_touch_up(self, touch):
+        '''
+        Passes the touch on to the children in world coordinates, and lets it
+        go if it was grabbed.
+        '''
         converted_pos = self.convert_from_screen_to_world(touch.pos)
         old_x, old_y = touch.x, touch.y
         touch.x = converted_pos[0]
@@ -320,6 +406,11 @@ cdef class GameView(GameSystem):
 
 
     def on_touch_move(self, touch):
+        '''
+        Passes the touch on to the children in world coordinates. Then zooms if
+        **do_touch_zoom** is True and there are two touches, or scrolls if
+        **do_scroll** is True.
+        '''
         converted_pos = self.convert_from_screen_to_world(touch.pos)
         old_x, old_y = touch.x, touch.y
         touch.x = converted_pos[0]
@@ -367,6 +458,17 @@ cdef class GameView(GameSystem):
                         self.camera_pos[1] += dist_y
 
     def lock_scroll(self, float distance_x, float distance_y):
+        '''
+        Limits a movement of the camera to the bounds of **currentmap**.
+
+        Args:
+            distance_x (float): Distance to scroll horizontally.
+
+            distance_y (float): Distance to scroll vertically.
+
+        Return:
+            tuple: The distances (x, y) that are possible.
+        '''
         currentmap = self.currentmap
         camera_size = self.size
         pos = self.pos

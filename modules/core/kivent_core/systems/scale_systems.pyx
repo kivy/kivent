@@ -1,4 +1,17 @@
 # cython: embedsignature=True
+'''
+Scales: the component that holds a factor for x and for y, and its system.
+
+What is inside:
+
+- **ScaleComponent2D**: The component associated with ScaleSystem2D. Holds how
+  much larger or smaller than its model an entity is drawn.
+- **ScaleSystem2D**: ScaleSystem2D abstracts 2 dimensional scale data out into
+  its own system so that all other GameSystem can interact with the scale
+  factor of an Entity without having to know specifically about dependent
+  systems actually controlling the scale.
+'''
+
 from kivent_core.systems.staticmemgamesystem cimport StaticMemGameSystem, MemComponent
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
@@ -8,29 +21,27 @@ from kivy.properties import ObjectProperty, NumericProperty, StringProperty
 
 
 cdef class ScaleComponent2D(MemComponent):
-    '''The component associated with ScaleSystem2D.
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is
-        unattached.
-
-        **s** (float): The arithmetic average of the x scale and y scale, when
-        set the x scale and y scale will be set to the value provided. Useful
-        if you want uniform scaling in both axes.
-
-        **sx** (float): The x axis scaling of the entity.
-
-        **sy** (float): The y axis scaling of the entity.
+    '''
+    The component associated with ScaleSystem2D. Holds how much larger or
+    smaller than its model an entity is drawn.
     '''
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
         return data.entity_id
 
     @property
     def s(self):
+        '''
+        float: The arithmetic average of the x scale and y scale, when set the
+        x scale and y scale will be set to the value provided. Useful if you
+        want uniform scaling in both axes.
+        '''
         cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
         return (data.sx + data.sy)/2.
 
@@ -42,6 +53,7 @@ cdef class ScaleComponent2D(MemComponent):
 
     @property
     def sx(self):
+        '''float: The x axis scaling of the entity.'''
         cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
         return data.sx
 
@@ -52,6 +64,7 @@ cdef class ScaleComponent2D(MemComponent):
 
     @property
     def sy(self):
+        '''float: The y axis scaling of the entity.'''
         cdef ScaleStruct2D* data = <ScaleStruct2D*>self.pointer
         return data.sy
 
@@ -70,8 +83,17 @@ cdef class ScaleSystem2D(StaticMemGameSystem):
     own, just holding data.
     '''
     system_id = StringProperty('scale')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     type_size = NumericProperty(sizeof(ScaleStruct2D))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(ScaleComponent2D)
+    '''Class of the Python objects that wrap the components.'''
 
     def init_component(self, unsigned int component_index,
         unsigned int entity_id, str zone, args):
@@ -95,6 +117,14 @@ cdef class ScaleSystem2D(StaticMemGameSystem):
         component.sy = sy
 
     def clear_component(self, unsigned int component_index):
+        '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef ScaleStruct2D* pointer = <ScaleStruct2D*>(
             memory_zone.get_pointer(component_index))

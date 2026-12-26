@@ -1,3 +1,24 @@
+'''
+The vertex formats of KivEnt, and the register where a game or a module can add
+its own.
+
+A vertex format describes the data of one vertex, for example its position, its
+texture coordinates and its color. The names here have to match the attributes
+in the shader.
+
+The register is **format_registrar**. Every format in it can be used by name
+when a model is loaded.
+
+What is inside:
+
+- **FormatConfig**: FormatConfig keeps track of data describing the structure
+  of vertex data for GL. This data is needed both in the construction and
+  submission of GL VBO's and the creation of
+  kivent_core.rendering.model.VertexModel.
+- **VertexFormatRegister**: Registers FormatConfigs for vertex_format lists so
+  that we can use the formats throughout the engine.
+'''
+
 from cython cimport Py_ssize_t
 cdef extern from "Python.h":
     ctypedef int Py_intptr_t
@@ -8,21 +29,6 @@ cdef class FormatConfig:
     FormatConfig keeps track of data describing the structure of vertex data
     for GL. This data is needed both in the construction and submission of GL
     VBO's and the creation of kivent_core.rendering.model.VertexModel.
-
-    **Attributes:**
-        **format** (list): The format list description that gets used during
-        the binding of a vertex format and ultimately the glVertexAttribPointer
-        calls that tells GL what our vertex data will look like.
-
-        **format_dict** (dict): The same information as found in **format**,
-        formated so that we can more easily use it for accessing the underlying
-        struct through the kivent_core.rendering.model.Vertex.
-
-        **size** (unsigned int): The size in bytes of the actual struct.
-
-        **name** (str): The name of this vertex format, as registered with the
-        VertexFormatRegister.
-
     '''
 
     def __cinit__(self, str format_name, list format, unsigned int size):
@@ -36,18 +42,33 @@ cdef class FormatConfig:
 
     @property
     def format_dict(self):
+        '''
+        dict: The same information as found in **format**, formated so that we
+        can more easily use it for accessing the underlying struct through the
+        kivent_core.rendering.model.Vertex.
+        '''
         return self._format_dict
 
     @property
     def size(self):
+        '''unsigned int: The size in bytes of the actual struct.'''
         return self._size
 
     @property
     def format(self):
+        '''
+        list: The format list description that gets used during the binding of
+        a vertex format and ultimately the glVertexAttribPointer calls that
+        tells GL what our vertex data will look like.
+        '''
         return self._format
 
     @property
     def name(self):
+        '''
+        str: The name of this vertex format, as registered with the
+        VertexFormatRegister.
+        '''
         return self._name
 
 
@@ -107,11 +128,6 @@ cdef class VertexFormatRegister:
         cdef VertexFormat4F* tmp1 = <VertexFormat4F*>NULL
         pos_offset = <Py_ssize_t> (<Py_intptr_t>(tmp1.pos) - <Py_intptr_t>(
             tmp1))
-
-    **Attributes:**
-        **vertex_formats** (dict): Dict of FormatConfig, keyed by their
-        **name**.
-
     '''
 
     def __cinit__(self):
@@ -137,6 +153,7 @@ cdef class VertexFormatRegister:
 
     @property
     def vertex_formats(self):
+        '''dict: Dict of FormatConfig, keyed by their **name**.'''
         return self._vertex_formats
 
 format_registrar = VertexFormatRegister()

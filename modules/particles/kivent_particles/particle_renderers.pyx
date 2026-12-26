@@ -1,4 +1,6 @@
 # cython: embedsignature=True
+'''The renderer for particles, which needs only one vertex for each.'''
+
 from kivent_core.systems.renderers cimport Renderer, RenderStruct
 from kivent_particles.particle_formats cimport VertexFormat9F4UB
 from kivent_particles.particle_formats import vertex_format_9f4ub
@@ -37,11 +39,36 @@ cdef class ParticleRenderer(Renderer):
     '''
     system_names = ListProperty(['particle_renderer', 'position', 'scale', 
         'rotate', 'color'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('particle_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     model_format = StringProperty('vertex_format_9f4ub')
+    '''
+    Name of the vertex format that models for this renderer have to be loaded
+    with.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat9F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
     
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format for particles. Called
+        while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat9F4UB), *vertex_format_9f4ub)
         self.batch_manager = BatchManager(
@@ -53,6 +80,15 @@ cdef class ParticleRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes one vertex for every particle that is rendered into the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key

@@ -1,3 +1,18 @@
+'''
+Memory for systems that work with the components of several systems.
+
+A ZonedBlock is used to store the pointers to all components that a system
+needs for each entity, so that its update can go through them without looking
+up each entity. A BlockZone is the part of it that belongs to one zone.
+
+What is inside:
+
+- **BlockZone**: A BlockZone manages a specific subsection of the ZonedBlock
+  for a single zone of the data.
+- **ZonedBlock**: The ZonedBlock is like a MemoryBlock in that the data is
+  stored contiguously.
+'''
+
 from cpython cimport bool
 from kivent_core.memory_handlers.membuffer cimport Buffer
 
@@ -5,24 +20,6 @@ cdef class BlockZone:
     '''A BlockZone manages a specific subsection of the ZonedBlock for a single
     zone of the data. It will store data from index **start** to index **start**
     + **total**.
-
-    **Attributes: (Cython Access Only)**
-        **used_count** (unsigned int): The number of memory blocks used up.
-
-        **total** (unsigned int): The total number of memory blocks found in
-        this BlockZone.
-
-        **start** (unsigned int): The starting index of this zone in the overall
-        ZonedBlock. The index in a specific BlockZone will be index in the
-        ZonedBlock - this value.
-
-        **data_in_free** (unsigned int): The total number of blocks currently
-        reclaimed and ready for reuse.
-
-        **free_blocks** (list): List managing the reclaimed blocks in the zone.
-        Will be stored as tuples (block_index, block_count).
-
-        **name** (str): The name of the zone this BlockZone represents.
     '''
 
     def __cinit__(self, str name, unsigned int start, unsigned int total):
@@ -169,27 +166,6 @@ cdef class ZonedBlock:
     allow processing all data of a certain type at the same time. there will be
     no extra space unlike in MemoryZone and the counts for each zone will be
     exact.
-
-    **Attributes: (Cython Access Only)**
-        **zones** (dict): Dict containing the BlockZones, keyed by the name of
-        the zone.
-
-        **master_buffer** (Buffer): The Buffer from which this ZonedBlock will
-        allocate its memory.
-
-        **master_index** (unsigned int): The location of the data in the
-        **master_buffer**
-
-        **size** (unsigned int): The size in bytes of the whole ZonedBlock
-        allocation.
-
-        **type_size** (unsigned int): The size of each slot in the ZonedBlock
-        in bytes.
-
-        **count** (unsigned int): The number of slots in the ZonedBlock, each
-        slot will be **type_size** in bytes.
-
-        **data** (void*): Pointer to the actual data in memory.
     '''
 
     def __cinit__(self, unsigned int type_size, dict zone_dict):

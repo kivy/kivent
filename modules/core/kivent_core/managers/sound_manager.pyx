@@ -106,6 +106,9 @@ cdef class SoundManager(GameManager):
         current = self.current_track
         if current is None or self.music_dict[current]['track'] is not sound:
             return
+        # Kivy 2 also sends it each time a track with loop on starts over.
+        if sound.loop:
+            return
         self.current_track = None
         if self.loop_music:
             self._next_track = Clock.schedule_once(

@@ -1,3 +1,4 @@
+from importlib.util import find_spec
 import sys
 from os import environ
 from os.path import exists, join
@@ -23,6 +24,9 @@ elif environ.get('KIVYIOSROOT'):
     global_include_dirs = [sysroot]
     extra_compile_args = ['-isysroot', sysroot]
     extra_link_args = ['-isysroot', sysroot, '-framework', 'OpenGLES']
+elif platform == 'ios':
+    # Python's own iOS support. Kivy brings the OpenGL functions.
+    libraries = []
 elif exists('/opt/vc/include/bcm_host.h'):
     platform = 'rpi'
     global_include_dirs = [
@@ -53,7 +57,10 @@ elif platform == 'darwin':
     libraries = []
 
 do_clear_existing = True
-import cymunk
+
+# Find Cymunk without importing it: when building for iOS, this is the iOS
+# version, which can't run on the Mac.
+cymunk_includes = list(find_spec('cymunk').submodule_search_locations)
 
 projectiles_modules = {
     'kivent_projectiles.projectiles': ['kivent_projectiles/projectiles.pyx'],
@@ -67,7 +74,7 @@ def build_ext(ext_name, files):
     return Extension(
         ext_name,
         files,
-        global_include_dirs + cymunk.get_includes(),
+        global_include_dirs + cymunk_includes,
         extra_compile_args=[cstdarg, '-ffast-math'] + extra_compile_args,
         libraries=libraries,
         extra_link_args=extra_link_args,

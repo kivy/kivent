@@ -1,0 +1,37 @@
+[project]
+name = "kivent-test"
+version = "1.0.0"
+description = "Checks that KivEnt loads and runs on iOS"
+requires-python = ">=3.15"
+dependencies = [
+    "kivy==3.0.0.dev202611071844",
+    "cymunk==0.0.0.dev0",
+    "kivent-core",
+    "kivent-cymunk",
+    "kivent-maps",
+    "kivent-particles",
+    "kivent-projectiles",
+]
+
+[tool.kivy]
+display_name = "KivEnt Test"
+app_dir = "src"
+entry_point = "main"
+orientation = ["portrait"]
+
+[tool.kivy.ios]
+schema_version = 1
+bundle_id = "org.kivent.test"
+build = 1
+deployment_target = "16.0"
+extra_index_urls = ["https://elliotgarbus.github.io/kivy-mobile-wheels/simple/"]
+find_links = ["wheels"]
+exclude = ["kivy-garden", "docutils", "pygments"]
+
+[tool.kivy.ios.python]
+version = "3.15.0"
+
+# To run the app on your own iPhone, add your team:
+# [tool.kivy.ios.signing]
+# team_id = "..."
+# auto_signing = true

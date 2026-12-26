@@ -25,6 +25,9 @@ elif environ.get('KIVYIOSROOT'):
     global_include_dirs = [sysroot]
     extra_compile_args = ['-isysroot', sysroot]
     extra_link_args = ['-isysroot', sysroot, '-framework', 'OpenGLES']
+elif platform == 'ios':
+    # Python's own iOS support. Kivy brings the OpenGL functions.
+    libraries = []
 elif exists('/opt/vc/include/bcm_host.h'):
     platform = 'rpi'
     global_include_dirs = [

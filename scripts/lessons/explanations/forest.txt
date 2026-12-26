@@ -1,0 +1,250 @@
+~"""The haunted forest, step (\d)""" => Three quotes make a note for people. Python skips it.
+"""The haunted forest: jump, swing your sword, and don't get caught!""" => Three quotes make a note for people. Python skips it.
+~# """The haunted forest.* => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+from random import choice => `choice` picks one thing from a list. It picks the next monster.
+from kivy.core.window import Window => `Window` is the window of the game. It can hear your keyboard.
+from kivy.properties import NumericProperty, StringProperty => One holds a number, the other holds words. When they change, the screen changes too.
+# ASSETS = join(dirname(abspath(__file__)), 'assets') => Where are the pictures?
+ASSETS = join(dirname(abspath(__file__)), 'assets') => `__file__` is this file. The pictures are next to it, in the folder `assets`. We remember the way to that folder.
+# # Everything the heroine can meet: how high up it is, and how fast => The list of monsters
+MONSTERS = { => A list with names. Every monster gets two numbers: how high up it is, and how fast.
+'hound': (110, 420), => The hound runs on the ground, and it's the fastest.
+'ghost': (150, 300), => The ghost flies a bit higher, and it's the slowest.
+'skull': (126, 350), => The burning skull is as high as she is.
+# class Mover(GameSystem): => A new helper: move! | She never really runs. The forest moves to the left, and it only *looks* like she runs. This helper does the moving.
+class Mover(GameSystem): => The plan of our helper. It starts as an empty `GameSystem`.
+"""Moves things to the left.""" => A note for people: what does this helper do?
+for thing in self.components: => Look at all the things that must move, one by one.
+if thing is None: => Is this place empty?
+continue => Then go on with the next one.
+[Mover] place = self.gameworld.entities[thing.entity_id].position => Find its box, and take its place out.
+place.x -= thing.speed * dt => Move it to the left. `speed` is how far it goes in one second. We only take the tiny part of a second that went by.
+if place.x < thing.end: => Is it gone on the left side?
+if thing.jump_back: => Does it have to come back? The forest does...
+place.x += thing.jump_back => Put it back on the right side. That's why the forest never ends!
+[Mover] else: => ...but a monster doesn't.
+self.gameworld.remove_entity(thing.entity_id) => So throw its box away.
+# class Heroine(GameSystem): => A new helper: jump! | When you throw a ball up, it goes slower and slower, stops, and comes down. She jumps in the same way.
+class Heroine(GameSystem): => The plan of our helper.
+"""Lets the heroine jump, and pulls her down again.""" => A note for people: what does this helper do?
+for heroine in self.components: => Look at all the heroines. There is only one!
+if heroine is None: => Is this place empty?
+entity = self.gameworld.entities[heroine.entity_id] => Find her box.
+if entity.position.y > 126 or heroine.up > 0: => Is she in the air, or did she just start to jump? `126` is the ground.
+entity.position.y += heroine.up * dt => Move her up. `up` is how fast she goes. If it's less than 0, she goes down.
+heroine.up -= 2200 * dt => Pull her down: `up` gets smaller and smaller.
+if entity.position.y <= 126: # back on the ground => Is she back on the ground, or already too low?
+entity.position.y = 126 => Then put her right on the ground.
+heroine.up = 0 => Stop falling.
+[Heroine] entity.animation.animation = 'run' => And run again.
+# class Monster(GameSystem): => A new helper: watch out! | This helper looks how close every monster is.
+class Monster(GameSystem): => The plan of our helper.
+"""Checks if a monster touches the heroine or her sword.""" => A note for people: what does this helper do?
+game = self.gameworld.parent => The game world is in the game. So its `parent` is the game.
+heroine = self.gameworld.entities[game.heroine] => Find the box of the heroine.
+for monster in self.components: => Look at all the monsters, one by one.
+if monster is None: => Is this place empty?
+place = self.gameworld.entities[monster.entity_id].position => Find its box, and take its place out.
+ahead = place.x - heroine.position.x => How far is it in front of her?
+above = abs(place.y - heroine.position.y) => How much higher or lower is it? `abs` takes the minus away: -20 is also 20 far.
+if (game.swinging and monster.kind != 'skull' => Is she swinging her sword? And is it *not* the skull? (`!=` means "is not".)
+and 0 < ahead < 190 and above < 90): => And is it in front of her, and close enough?
+game.hit(monster.entity_id) => Then she hits it!
+elif abs(ahead) < 60 and above < 75: => If not: does the monster touch her?
+game.ouch(monster.entity_id) => Ouch!
+if abs(ahead) < 60 and above < 75: => Is it very close, sideways and up and down?
+game.poof(monster.entity_id) => Then: poof!
+# Factory.register('Mover', cls=Mover) => Tell Kivy about our helper
+~Factory\.register\('(\w+)', cls=\w+\) => Tell Kivy the name of our helper. Now the kv words can use `\1`.
+# Builder.load_string(''' => Describe the game | This part is not Python, but **kv**. That is Kivy's own little language, and it says how things look. Everything that is moved to the right belongs to the line above it.
+Builder.load_string(''' => "Kivy, please read these words." The three quotes `'''` start a long text.
+#:import join os.path.join => Get the tool `join`. It puts the name of a folder and a file together.
+#:import ASSETS __main__.ASSETS => Get the way to our pictures from the Python part.
+# <Game>: => What is in the game?
+<Game>: => The rule for our game: "every `Game` looks like this".
+gamescreenmanager: screens => This is the helper that shows the pages. We make it further down.
+size_of_gameworld: 100 * 1024 => How much memory the game may use. If your game gets much bigger, make this number bigger.
+[Mover] gameworld: gameworld => It works for our game world.
+[Heroine] gameworld: gameworld => It works for our game world.
+[Monster] gameworld: gameworld => It works for our game world.
+# Mover: => Our own helper: move!
+Mover: => Make our own helper. Kivy knows it because of `Factory.register`.
+# Heroine: => Our own helper: jump!
+Heroine: => Make our helper for jumping.
+# Monster: => Our own helper: watch out!
+Monster: => Make our helper that looks how close the monsters are.
+camera_scale: 480 / max(1, root.height) # always 480 high => How far away is the camera? We do a little sum, so you always see a forest that is 480 high. It fits a big window, and also a small phone!
+do_scroll: False => You can't pull the camera around with your finger.
+render_system_order: ['scenery'] => Who is drawn? The helper called `scenery`.
+render_system_order: ['renderer', 'scenery'] # the last is at the back => Who is drawn first? The *last* one in this list: the scenery. Then comes the heroine, in front of it.
+# Renderer: => Helper: draw it! | We need two of them when the game is done: one for the forest at the back, and one for everything that is alive.
+Renderer: => Make a helper that draws.
+system_names: ['scenery', 'position'] => What does it need from the box? The picture and the place.
+gameview: 'camera' => Look at the world through the camera called `camera`.
+shader_source: join(ASSETS, 'position.glsl') => Use `position.glsl`. That is a **shader**: a little program for the graphics card that puts the dots on the screen. You don't have to change it.
+# GameScreenManager: => The page | A game can have pages: a menu, the game, the end. We need one page.
+[GameScreenManager] gameworld: gameworld => It works for our game world.
+id: screens => Its name in this file. The game world used this name above.
+[GameScreenManager] size: root.size => As big as the game.
+# [Game] Label: => The words on the screen
+text: f'Score {root.score} Lives {root.lives}' => The words. `{root.score}` is changed into your points, and `{root.lives}` into your lives. When they change, the words change by themselves.
+font_size: '24sp' => How big are the letters? `sp` means they also look good on a phone.
+size: self.texture_size => The box is as big as the words.
+pos: 20, root.height - self.height - 10 => Put it at the top, on the left.
+text: root.message => The words. They are empty until the game is over.
+font_size: '32sp' => Big letters!
+''') => The end of the long text.
+# class Game(Widget): => The game begins | Now we are back in Python. A **class** is a plan, like a drawing of a house. A **def** is one job in that plan.
+class Game(Widget): => The plan of our game. `Widget` in the brackets means: "start with an empty thing on the screen, and add my own jobs".
+score = NumericProperty(0) => Your points. You start with 0.
+lives = NumericProperty(3) => Your lives. You start with 3.
+message = StringProperty('') => The words in the middle of the screen. Empty at first.
+swinging = False => Is she swinging her sword? No, not yet.
+def on_kv_post(self, base_widget): => Kivy calls this job by itself, when the kv words have been read. `self` means "this game".
+self.gameworld = self.ids.gameworld => Find the thing called `gameworld` in the kv words, and remember it.
+self.gameworld.init_gameworld([ => Wake up the helpers:
+~'position'.*callback=self\.start\) => their names. And when everybody is awake, do the job `start`.
+~'position', 'mover', .*, => their names...
+~('scenery', )?'renderer'\], callback=self\.start\) => ...and the last ones. When everybody is awake, do the job `start`.
+# def start(self): => When all is ready | This is our to-do list. The jobs are done from top to bottom.
+def start(self): => The job that starts when all the helpers are awake.
+self.load_pictures() => Get the pictures.
+self.load_sounds() => Get the sounds and the music.
+self.gameworld.add_state( => A game can be in different **states**: playing, or game over. Make a new state:
+state_name='main', screenmanager_screen='main', => its name is `main`, and it shows the page `main`.
+systems_added=['scenery']) => Which helper may draw now? The one for the scenery.
+~systems_added=\['scenery', 'renderer'\][,)] => Which helpers may draw now? The one for the scenery, and the one for everything that is alive.
+systems_unpaused=['mover', 'heroine', 'monster', 'animation']) => Which helpers must wake up? These four. They take a nap when the game is over.
+state_name='game over', screenmanager_screen='main', => This one is called `game over`. It shows the same page.
+systems_paused=['mover', 'heroine', 'monster', 'animation']) => Which helpers must take a nap? The same four. So everything stands still.
+self.make_forest() => Make the forest.
+self.make_heroine() => Make the heroine.
+Window.bind(on_key_down=self.on_key) => "Window, when somebody presses a key, do the job `on_key`."
+Clock.schedule_interval(self.make_monster, 1.6) => Alarm clock: "do `make_monster` every 1.6 seconds".
+# def load_pictures(self): => Get the pictures | One file holds many little pictures, like a sheet of stickers. It is called an **atlas**.
+def load_pictures(self): => The job that loads the pictures.
+pictures = texture_manager.load_atlas(join(ASSETS, 'scenery.atlas')) => Load the sheet with the forest. We get a list with the names of all the pictures.
+pictures |= texture_manager.load_atlas(join(ASSETS, 'actors.atlas')) => Load the sheet with the heroine and the monsters. `|=` puts its names in the same list.
+for name, key in pictures.items(): => Do the lines below for every picture. `name` is its name, and `key` is its number.
+width, height = texture_manager.get_size(key) => How wide and how high is it?
+self.gameworld.model_manager.load_textured_rectangle( => Make a rectangle for it to stand on:
+'vertex_format_4f', width, height, name, name) => just as big, with this picture, and with the same name.
+for name, count in (('run', 7), ('jump', 4)): => Now the animations. Running has 7 pictures, and jumping has 4.
+for name, count in ( => Now the animations. We say the name, and how many pictures it has:
+~\('run', 7\), .* => running, jumping, the hound and the ghost,
+~\('skull', 8\), \('poof', 8\)\): => the skull, and the little cloud when a monster is gone.
+('skull', 8), ('poof', 8), ('attack', 5)): => the skull, the little cloud when a monster is gone, and the sword.
+self.gameworld.animation_manager.load_animation(name, count, [ => Make an animation, with this name and this many pictures:
+{'texture': f'{name}{n}', 'model': f'{name}{n}', 'duration': 80} => the pictures are called `run1`, `run2`, `run3`... You see each one for 80 thousandths of a second.
+for n in range(1, count + 1)]) => `n` counts along: 1, 2, 3, up to the last picture.
+# def make_forest(self): => Make the forest | The forest is three long pictures, one in front of the other. It's like a puppet show!
+def make_forest(self): => The job that makes the forest.
+for name, width, y in ( => Do the lines below for three pictures. We say the name, how wide it is, and how high up:
+('back', 704, 240), ('middle', 704, 240), ('ground', 768, 0)): => the purple light far away, the trees, and the grass.
+for name, width, y, speed in ( => Do the lines below for three pictures. We say the name, how wide it is, how high up, and how fast it goes:
+('back', 704, 240, 30), => the purple light is far away, so it's slow.
+('middle', 704, 240, 90), => The trees are closer, so they're faster.
+('ground', 768, 0, 260)): => The grass is very close, so it's the fastest. Look out of the window of a car, and you see the same!
+for n in range(4): # side by side => One picture is too small for the window. So we put four next to each other.
+[make_forest] self.gameworld.init_entity({ => Give a new toy box to the game, and put this in:
+'position': (width * (n + .5), y), => its place. Each one starts where the last one ends. (`.5` is there because the place is the *middle* of the picture.)
+'scenery': {'texture': name, 'model_key': name}, => Its picture and its shape. They have the same name.
+}, ['position', 'scenery']) => In this order the helpers look at the box.
+'mover': {'speed': speed, 'end': -width / 2, => For our own helper: how fast, and when is it gone on the left side?
+'jump_back': width * 4}, => And how far must it go back to the right? As far as four pictures.
+}, ['position', 'scenery', 'mover']) => In this order the helpers look at the box.
+# def make_actor(self, name, x, y, loop=True, **more): => Make somebody | The heroine, the monsters and the little cloud: they all have a place, a picture and an animation. So we need only one job for all of them.
+def make_actor(self, name, x, y, loop=True, **more): => Tell it the name, and where. `loop=True` means: "if you don't say anything, play the animation again and again". `**more` catches everything else that you want in the box.
+return self.gameworld.init_entity({ => Give a new toy box to the game, and give back its number. This goes in:
+'position': (x, y), => its place,
+'renderer': {'texture': f'{name}1', 'model_key': f'{name}1'}, => its first picture, like `run1`,
+'animation': {'name': name, 'loop': loop}, => its animation,
+**more, => and everything else that you asked for.
+}, ['position', 'renderer', 'animation', *more]) => In this order the helpers look at the box.
+# def make_heroine(self): => Make the heroine
+def make_heroine(self): => The job that makes her.
+self.heroine = self.make_actor('run', 160, 126, heroine={'up': 0}) => She runs, she is 160 from the left, and she stands on the ground (126). `up` is 0: she isn't jumping. We remember her number.
+# def on_touch_down(self, touch): => When you tap
+def on_touch_down(self, touch): => Kivy calls this job when you tap. `touch` knows where your finger is.
+[on_touch_down] if self.lives == 0: => Is the game over?
+self.play_again() => Then start again.
+elif touch.x < self.width / 2: => If not: is your finger on the left half?
+[on_touch_down] self.jump() => Jump!
+[on_touch_down] else: => If not, it's on the right half.
+[on_touch_down] self.swing() => Swing the sword!
+# def on_key(self, window, key, scancode, text, modifiers): => When you press a key
+def on_key(self, window, key, scancode, text, modifiers): => The window calls this job. We only need `text`: the letter on the key.
+if text == ' ': => Is it the space bar?
+[on_key] self.jump() => Jump!
+elif text == 'x': => Is it the letter X?
+[on_key] self.swing() => Swing the sword!
+# def jump(self): => Jump!
+def jump(self): => The job that makes her jump.
+entity = self.gameworld.entities[self.heroine] => Find her box.
+if entity.position.y == 126: # only from the ground => Is she on the ground? You can't jump when you're already in the air.
+if entity.position.y == 126 and self.lives: # only from the ground => Is she on the ground, and does she have any lives left?
+entity.heroine.up = 950 => Then give her a big push up. Our helper `Heroine` does the rest.
+entity.animation.animation = 'jump' => Show the pictures of jumping.
+self.play('jump') => Play the sound.
+# def make_monster(self, dt): => Make a monster | The alarm clock does this job every 1.6 seconds.
+def make_monster(self, dt): => The job that makes a monster.
+[make_monster] if self.lives == 0: => Is the game over?
+return => Then stop here. No new monsters!
+name = choice(list(MONSTERS)) => Pick a monster. Nobody knows which one!
+height, speed = MONSTERS[name] => Look in our list: how high up, and how fast?
+x = 480 * self.width / self.height + 100 # just outside the window => Where is the right side of the window? 100 more, so you don't see it coming.
+self.make_actor( => Make it:
+name, x, height, monster={'kind': name}, => with its name and its place. For our helper `Monster`, we write down which one it is.
+mover={'speed': speed, 'end': -100, 'jump_back': 0}) => And for `Mover`: how fast, and that it does *not* come back when it's gone.
+# def poof(self, monster): => Poof!
+def poof(self, monster): => The job that changes a monster into a little cloud.
+place = self.gameworld.entities[monster].position => Where is the monster?
+cloud = self.make_actor('poof', place.x, place.y, loop=False) => Make a little cloud at that place. `loop=False`: you see it only once.
+self.gameworld.remove_entity(monster) => Throw the monster away.
+Clock.schedule_once( => Alarm clock:
+lambda dt: self.gameworld.remove_entity(cloud), .6) => "In 0.6 seconds, throw the cloud away too." `lambda` is a tiny job without a name.
+# def load_sounds(self): => Get the sounds and the music
+def load_sounds(self): => The job that loads them.
+sounds = self.gameworld.sound_manager => The sound manager looks after all the sounds. We give it a short name.
+for name in ('jump', 'hit', 'ouch'): => Do the next line for three sounds.
+sounds.load_sound(name, join(ASSETS, f'{name}.wav')) => Load the sound. Its file is called `jump.wav`, `hit.wav` or `ouch.wav`.
+sounds.load_music('forest', join(ASSETS, 'forest.wav')) => Load the spooky music.
+self.music = sounds.music_dict['forest']['track'] => Get the music back, and remember it. We need it when the game is over.
+self.music.loop = True # again and again => When it's over, it starts from the beginning.
+self.music.volume = .5 => Not too loud! `0` is quiet, and `1` is loud.
+self.music.play() => Play the music.
+# def play(self, name): => Play a sound
+def play(self, name): => A short job, because we play sounds in many places.
+self.gameworld.sound_manager.play(name) => Play the sound with this name.
+# def swing(self): => Swing the sword!
+def swing(self): => The job for the sword.
+if not self.swinging and self.lives: => Is she *not* swinging yet, and does she have any lives left?
+self.swinging = True => Remember that she is swinging now. The helper `Monster` looks at this!
+entity.animation.animation = 'attack' => Show the pictures of the sword.
+Clock.schedule_once(self.stop_swinging, .4) => Alarm clock: "in 0.4 seconds, do `stop_swinging`".
+# def stop_swinging(self, dt): => Put the sword away
+def stop_swinging(self, dt): => The job that the alarm clock does.
+self.swinging = False => She isn't swinging any more.
+self.gameworld.entities[self.heroine].animation.animation = 'run' => Show the pictures of running again.
+# def hit(self, monster): => A hit!
+def hit(self, monster): => The job for when the sword hits a monster.
+self.score += 1 => One more point!
+self.play('hit') => Play the sound.
+self.poof(monster) => And the monster is gone.
+# def ouch(self, monster): => Ouch!
+def ouch(self, monster): => The job for when a monster touches her.
+self.lives -= 1 => One life less.
+self.play('ouch') => Play the sound.
+[ouch] if self.lives == 0: => Was that the last one?
+self.message = 'The forest got you!\nTap to play again' => Show these words. `\n` means "go on in the next line".
+self.gameworld.state = 'game over' => Now the game is in the state `game over`. The four helpers take a nap.
+self.music.stop() => Stop the music.
+# def play_again(self): => Play again
+def play_again(self): => The job that starts a new game.
+self.score, self.lives, self.message = 0, 3, '' => No points, three lives, and no words. Three things in one line!
+self.gameworld.state = 'main' => "The game is now in the state `main`." The helpers are awake.
+# class HauntedForestApp(App): => The app | The app is the program that you start. It opens the window, and puts the game in it.
+class HauntedForestApp(App): => The plan of our app.
+return Game() => Make our game, and hand it to Kivy. Now it's in the window.
+HauntedForestApp().run() => Make the app and run it. The window opens!
+from os.path import abspath, dirname, join => Three tools to find files on your computer.

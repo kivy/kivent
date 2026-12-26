@@ -1,0 +1,21 @@
+# texture_manager.load_atlas('assets/stars.atlas') => Get the pictures | One file can hold many little pictures, like a sheet of stickers. It is called an **atlas**.
+texture_manager.load_atlas('assets/stars.atlas') => Load the sheet of stickers with the stars.
+self.gameworld.init_gameworld(['position', 'scale', 'rotate', => Wake up the helpers. Sparkles need a lot of them: a place, a size and an angle...
+'color', 'particles', 'emitters', 'particle_renderer', 'renderer'], => ...a color, the sparkles, the emitter that throws them, and two that draw.
+self.load_emitter() => Make the emitter.
+# def load_emitter(self): => Make the emitter | An **emitter** is a thing that throws out sparkles, like a fountain.
+def load_emitter(self): => The job that makes our emitter.
+emitter_system = self.ids.emitter => Find the helper called `emitter` in the kv file.
+data = {'number_of_particles': 1000, 'texture': 'star3', 'paused': False, => Our wish list: 1000 sparkles, with the picture `star3`, and start right away.
+'pos_variance': (150., 150.), 'life_span_variance': 2.0, 'speed_variance': 50.} => `variance` means "how different are they?" They start up to 150 away from the middle, some live 2 seconds longer than others, and some are faster.
+eff_id = emitter_system.load_effect_from_data(data, 'effect_test') => Give the wish list to the helper, and call it `effect_test`.
+comp_args = { => Open the toy box. Now we put the components in:
+'position': (200., 200.), => its place: 200 to the right, and 200 up,
+'rotate': 0., => its angle: not turned,
+'emitters': ['effect_test'], => and what it throws: our wish list from above.
+# 'renderer': {'texture': 'star2'}, => This line is switched off. It would show a star in the middle.
+self.gameworld.init_entity(comp_args, ['position', 'rotate', => Give the box to the game. The list says in which order the helpers look at it...
+'emitters']) => ...and this is the last one.
+systems_added=['particle_renderer', 'renderer'], => Which helpers may draw now? The one for the sparkles, and the normal one.
+zones: {'general': 10000, 'particles': 10000} => A **zone** is a room. `general` is for normal things, and `particles` is for the sparkles. Each has place for 10000.
+zones: ['general', 'particles'] => It looks after both rooms.

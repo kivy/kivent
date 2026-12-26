@@ -1,0 +1,68 @@
+# """The forest: grass, trees, stones and gems.""" => The forest | This file makes the whole world. Think of a big sheet of squared paper, 40 squares wide and 30 high.
+"""The forest: grass, trees, stones and gems.""" => A note for people.
+from os.path import abspath, dirname, join => Three tools to find files on your computer.
+from random import choice, randrange => Two tools for luck. `choice` picks one thing from a list, and `randrange` picks a number.
+from ghost import Ghost => Get our `Ghost` from the file `ghost.py`.
+from sprite import Sprite => Get our `Sprite` from the file `sprite.py`.
+ASSETS = join(dirname(abspath(__file__)), 'assets') => Where are the pictures? In the folder `assets`, next to this file.
+CELL = 48 # how big one square is => One square of our paper is 48 wide and 48 high.
+WIDTH, HEIGHT = 40, 30 # how many squares there are => 40 squares from left to right, and 30 from bottom to top.
+# class Forest: => Make the forest
+class Forest: => The plan of our forest.
+def __init__(self, game, trees=60, gems=20, ghosts=14): => This job runs when you make a forest. If you don't say anything, you get 60 trees, 20 gems and 14 ghosts.
+self.game = game => Remember the game.
+self.full = set() # squares that you bump into => An empty **set**. That is a bag of things, and it can tell you very fast if something is in it. We put the squares with a tree or a stone in it.
+self.used = set() # squares with a picture on them => A second bag, so we never put two things on the same square.
+self.gems = {} # square: gem => An empty list with names. You ask for a square, and get the gem that is there.
+for x in range(240, WIDTH * CELL, 480): => The grass is made of big pictures, 480 wide. So we start at 240 (the middle of the first one), and go on in steps of 480.
+for y in range(240, HEIGHT * CELL, 480): => And the same from bottom to top.
+Sprite(game, 'grass', x, y, renderer='ground') => Put a piece of grass there. The helper called `ground` draws it, at the very back.
+# for column in range(-1, WIDTH + 2, 3): => A fence of trees | You can't walk out of the forest, because there are trees all around it.
+for column in range(-1, WIDTH + 2, 3): => From left to right, in steps of 3. A tree is three squares wide.
+self.plant(column, 0) => A tree at the bottom...
+self.plant(column, HEIGHT - 1) => ...and one at the top.
+for row in range(2, HEIGHT - 1, 2): => From bottom to top, in steps of 2.
+self.plant(-1, row) => A tree on the left...
+self.plant(WIDTH, row) => ...and one on the right.
+# for _ in range(trees): => Trees, stones and gems
+for _ in range(trees): => Do the next line for every tree. We don't need the number, so it's called `_`.
+self.plant(*self.free_square()) => Find a free square, and plant a tree there. The star `*` hands over the two numbers one by one.
+for _ in range(trees // 2): => Half as many stones and bushes.
+[__init__] column, row = self.free_square() => Find a free square.
+self.full.add((column, row)) => You bump into it.
+self.used.add((column, row)) => And there's a picture on it.
+self.put(choice(('stone', 'bush')), column, row) => Put a stone or a bush there.
+for _ in range(gems): => Now the gems.
+square = self.free_square() => Find a free square.
+self.used.add(square) => There's a picture on it now. But you don't bump into it!
+self.gems[square] = self.put('gem1', *square, animation='gem') => Put a gem there, and remember which square it is on.
+self.ghosts = [Ghost(game, column * CELL, row * CELL) => And make a list of ghosts...
+for column, row in (self.free_square() for _ in range(ghosts))] => ...each one on a free square.
+# def put(self, picture, column, row, **more): => Put a picture on a square
+def put(self, picture, column, row, **more): => A small job, so we don't have to do this sum again and again. `**more` catches everything else, like the animation.
+"""Put a picture in the middle of a square""" => A note for people.
+return Sprite(self.game, picture, (column + .5) * CELL, (row + .5) * CELL, **more) => Make a sprite, and give it back. `+ .5` is the middle of the square.
+# def plant(self, column, row): => Plant a tree
+def plant(self, column, row): => A tree covers more than one square.
+"""A tree is three squares wide, and you bump into its lower two rows""" => A note for people.
+for x in (column - 1, column, column + 1): => The square on the left, the middle one, and the one on the right.
+self.full.update(((x, row - 1), (x, row))) => You bump into the lower two. `update` puts more than one thing in the bag.
+self.used.update(((x, row - 1), (x, row), (x, row + 1))) => But the picture covers three.
+self.put(choice(('tree1', 'tree2')), column, row) => Put a round tree or a pointed tree there.
+# def free_square(self): => Find a free square
+def free_square(self): => This job looks for an empty square.
+"""Find a square that is empty, and not too close to the hero""" => A note for people.
+while True: => Try again and again, until it works.
+column, row = randrange(2, WIDTH - 2), randrange(2, HEIGHT - 2) => Throw the dice. Stay 2 away from the edge.
+far = abs(column - WIDTH // 2) > 4 or abs(row - HEIGHT // 2) > 4 => Is it more than 4 squares away from the middle? That's where the hero starts.
+if far and (column, row) not in self.used: => Is it far enough, and is nothing there?
+return column, row => Then we have found one!
+# def is_free(self, x, y): => Is there a tree? | This is the best trick of the whole game. There are more than 700 full squares. But we don't look at 700 squares. We only work out which square you are on, and ask the bag: "is this one in it?"
+def is_free(self, x, y): => Can you stand at this place?
+return (x // CELL, y // CELL) not in self.full => `//` shares, and throws away the rest. So 100 `//` 48 is 2: that's square 2. Is it in the bag?
+# def take_gem(self, x, y): => Take a gem
+def take_gem(self, x, y): => The same trick for the gems.
+gem = self.gems.pop((x // CELL, y // CELL), None) => Is there a gem on this square? `pop` takes it out of the list. If there is none, we get `None`.
+if gem: => Is there one?
+gem.remove() => Take its picture away.
+return gem => Give it back, so the hero knows that she found one.

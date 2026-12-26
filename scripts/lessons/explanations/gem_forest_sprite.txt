@@ -1,0 +1,36 @@
+# """One thing in the game: its box, and what you can do with it.""" => One thing in the game | Everything you see is a `Sprite`: the grass, the trees, the gems, the ghosts and the hero. A sprite **wraps** a toy box: it makes the box, remembers its number, and has jobs with easy names. So the rest of the game never has to think about boxes.
+"""One thing in the game: its box, and what you can do with it.""" => Three quotes make a note for people. Python skips it.
+class Sprite: => The plan of a sprite.
+__slots__ = ('game', 'entity_id', 'place', 'animation', 'showing', 'x', 'y') => "A sprite remembers only these seven things." Python then needs less memory for each one, and finds them faster. It also tells you when you make a typing mistake.
+# def __init__(self, game, picture, x, y, renderer='renderer', animation=None): => Make the box
+def __init__(self, game, picture, x, y, renderer='renderer', animation=None): => This job runs when you write `Sprite(...)`. If you don't say which `renderer`, it's the one called `renderer`. If you don't say an `animation`, there is none.
+self.game = game => Remember the game. We need it later.
+self.x, self.y = x, y => Remember where it is.
+box = { => The toy box. Now we put the components in:
+'position': (x, y), => where it is,
+renderer: {'texture': picture, 'model_key': picture}, => and what it looks like. There are no quotes around this `renderer`, because it's not the word itself. It's the name that we got above.
+order = ['position', renderer] => In this order the helpers look at the box.
+if animation: => Does it have an animation?
+box['animation'] = {'name': animation, 'loop': True} => Then put that in the box too...
+order.append('animation') => ...and at the end of the order.
+self.entity_id = game.gameworld.init_entity(box, order) => Give the box to the game world, and remember its number. This is the only `init_entity` in the whole game!
+entity = game.gameworld.entities[self.entity_id] => Get the box back.
+self.place = entity.position # ask once, and remember it => Remember its place. Asking `entity.position` again and again is slow, so we ask only once.
+self.animation = entity.animation if animation else None => Remember its animation too, if it has one. `None` means "nothing".
+# def move_to(self, x, y): => Put it somewhere else
+def move_to(self, x, y): => A job with an easy name.
+self.place.pos = (x, y) => And tell KivEnt. Both numbers go in one time.
+# def show(self, animation): => Show another animation
+def show(self, animation): => A job with an easy name.
+if animation != self.showing: # only when it is a new one => Do we see another one now? If it's the same one, we do nothing. That saves time. It also keeps the animation from starting again and again.
+self.showing = animation => Remember the new one.
+self.animation.animation = animation => And tell KivEnt.
+# def is_near(self, other, distance): => Is somebody close?
+def is_near(self, other, distance): => Ask a sprite: "is this `other` one closer than `distance`?"
+dx, dy = other.x - self.x, other.y - self.y => How far is it sideways, and how far up?
+return dx * dx + dy * dy < distance * distance => Say yes or no. This is the rule of the triangle with a square corner. We compare the squares, so the computer doesn't need the slow sum with the root.
+# def remove(self): => Take it away
+def remove(self): => A job with an easy name.
+if self.place: # never remove the same box twice => Is it still there? This question is important! KivEnt uses the numbers of old boxes again. If you remove a box twice, two new things can get the *same* number.
+self.game.gameworld.remove_entity(self.entity_id) => Throw the box away.
+self.place = self.animation = None => And forget its place and its animation. They will belong to somebody else soon.

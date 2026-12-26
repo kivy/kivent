@@ -1,0 +1,27 @@
+# """Ghosts sleep, until you come too close.""" => The ghosts | A ghost is a character too. But it thinks for itself!
+"""Ghosts sleep, until you come too close.""" => A note for people.
+from random import random => `random()` picks a number between 0 and 1.
+from character import Character => Get our `Character` from the file `character.py`.
+class Ghost(Character): => The plan of a ghost.
+__slots__ = ('awake', 'wait') => It remembers two more things: is it awake, and how long until it thinks again?
+def __init__(self, game, x, y): => This job runs when you make a ghost.
+super().__init__(game, 'ghost1', x, y, speed=130, animation='ghost_right') => First do everything that a `Character` does. It's half as fast as you are.
+self.awake = False => It sleeps.
+self.wait = random() * .3 # so they do not all think at the same time => Wait a bit before you think. Every ghost gets another number, so they take turns.
+# def think(self): => Think
+def think(self): => Is the hero close, and where is she?
+hero = self.game.hero => Get the hero, and give her a short name.
+self.awake = self.is_near(hero, 300) => Is she closer than 300? Then it's awake. If not, it sleeps.
+[think] if self.awake: => Is it awake?
+self.go(hero.x - self.x, hero.y - self.y) => Then go to her.
+self.show('ghost_right' if self.go_x > 0 else 'ghost_left') => And look at her.
+# def update(self, dt): => What it does
+def update(self, dt): => What does it do in this tiny bit of time?
+self.wait -= dt => A bit less time to wait.
+if self.wait < 0: => Is the waiting over?
+self.wait = .3 => Then wait 0.3 seconds until the next time...
+self.think() => ...and think now. A ghost thinks 3 times each second, and not 60 times. You can't see the difference!
+[update] if self.awake: => Is it awake? A ghost that sleeps does nothing at all.
+self.walk(dt) => Fly!
+if self.is_near(self.game.hero, 45): => Does it touch her?
+self.game.caught_by(self) => Got you! Tell the game which ghost it was.

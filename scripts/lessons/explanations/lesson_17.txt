@@ -1,0 +1,114 @@
+from itertools import cycle => `cycle` goes around and around in a list: 1, 2, 3, 1, 2, 3...
+from cymunk import Body, PivotJoint => **Cymunk** does the bumping. `PivotJoint` lets two things hold hands.
+# texture_manager.load_image('redcircle.png') => Get the pictures | Here every picture is its own file.
+texture_manager.load_image('redcircle.png') => Load the red circle.
+texture_manager.load_image('greencircle.png') => Load the green circle.
+texture_manager.load_image('circlewoffset.png') => Load the circle that wobbles.
+texture_manager.load_image('roundrect.png') => Load the brown flower.
+texture_manager.load_image(get_asset_path('blue-tile.png', 'assets')) => Load the blue square. We use it for the floor.
+phy = self.gameworld.physics => Get the bump helper, and give it a short name. The kv file made this shortcut.
+phy.space.set_default_collision_handler(begin=self.on_default_collision) => "When two things touch, first ask `on_default_collision` if they may bump."
+self.draw_floor() => Make the floor.
+self.createbody = iter(cycle([self.create_roundrect2body, self.create_1body, self.create_2body])) => A list of three jobs that make things. We go around and around in it.
+# def draw_floor(self): => Make the floor | The floor is a very long, thin box that never moves.
+def draw_floor(self): => The job that makes the floor.
+[draw_floor] self.gameworld.init_entity( => Give a new box to the game. This time, we fill it right here:
+{'cymunk_physics': {'main_shape': 'box', => how it bumps: it's a box,
+[draw_floor] 'velocity': (0, 0), => it doesn't move,
+[draw_floor] 'position': (0, 0), => it is at the bottom of the window,
+[draw_floor] 'angle': 0, => it's not turned,
+[draw_floor] 'angular_velocity': 0, => it doesn't spin,
+'ang_vel_limit': 0, => and it never will.
+'mass': 0, => It weighs 0. For the bump helper that means: "nobody can push it away".
+'col_shapes': [{'shape_info': {'width': 100000, => The part that bumps is 100000 wide...
+'height': 10, => ...and only 10 high,
+'mass': 0}, => and this part weighs 0 too.
+'shape_type': 'box', => It's a box.
+'elasticity': 0.8, => It is bouncy.
+[draw_floor] 'collision_type': 1, => It is in team 1.
+'friction': 0.8}]}, => And it's rough.
+'rotate_renderer': {'texture': 'blue-tile', => How does it look? Like a blue square...
+'size': (100000, 10), => ...that is pulled out to 100000 wide and 10 high,
+[draw_floor] 'render': True}, => and yes, please draw it.
+[L70] 'position': (0, 0), => Its place,
+'rotate': 0}, => and its angle.
+['position', 'rotate', 'rotate_renderer', 'cymunk_physics'] => In this order the helpers look at the box.
+# def draw_some_stuff(self): => Press the button | Each time you press **Draw Some Stuff**, you get the next one of three things.
+def draw_some_stuff(self): => The job behind the button.
+fn = next(self.createbody) => Take the next job from our list that goes around.
+fn(pos) => And do it, at that place.
+# def create_roundrect2body(self, pos): => Thing 1: a flower with a ball | A brown flower, made of four circles. A small red ball hangs on it.
+def create_roundrect2body(self, pos): => The job that makes the flower. `pos` is where.
+w = 100 => How big is it? 100.
+[create_roundrect2body] mass = 50 => How heavy is it? 50.
+col_shapes = [] => An empty list for the parts that bump.
+for x in (-w/4, w/4): => Once for the left side, and once for the right side...
+for y in (-w/4, w/4): => ...and once for the bottom, and once for the top. That makes four circles.
+col_shapes.append({ => Put a circle in the list:
+'shape_type': 'circle', => it's a circle,
+'elasticity': .0, => it's not bouncy at all,
+'collision_type': 1, => it is in team 1,
+'shape_info': {'inner_radius': 0, => it has no hole,
+'outer_radius': w/4, => it is 25 from the middle to the edge,
+'mass': mass/4, => it has a quarter of the weight,
+'offset': (x,y)}, => and this is its place in the flower.
+[create_roundrect2body] 'friction': 1.0 => It is rough.
+'velocity': (0, 0), => It doesn't move yet.
+'position': pos, => This is where it is.
+'angle': 0, => It's not turned.
+'angular_velocity': 0, => It doesn't spin yet.
+'mass': mass, => It has the weight from above.
+'col_shapes': col_shapes} => And these are the parts that bump.
+'rotate_renderer': {'texture': 'roundrect', => then how it looks: the picture is `roundrect`,
+'size': (w, w), => as wide as it is high,
+'position': pos, 'rotate': 0, => and last its place and its angle.
+eid = self.gameworld.init_entity(create_component_dict, component_order) => Give the box to the game. `eid` is the number of the flower.
+posx, posy = pos => Take the two numbers of its place apart.
+pos2 = posx, posy - w => The red ball hangs 100 lower.
+e2 = self.create_body(pos2, 20, 'redcircle', mass=100, collision_type=0) => Make the red ball. It is in team 0: things in team 0 don't bump.
+body1 = self.gameworld.entities[eid].cymunk_physics.body => Get the part of the flower that moves...
+body2 = self.gameworld.entities[e2].cymunk_physics.body => ...and the part of the ball that moves.
+pivot = PivotJoint(body1, body2, pos2) => Let them hold hands! `pos2` is the place where they hold on.
+self.gameworld.physics.space.add(pivot) => Tell the bump helper about it. Now they never let go.
+# def create_1body(self, pos): => Thing 2: a circle that wobbles | This circle doesn't turn around its middle, but around its edge. So it wobbles when it falls.
+def create_1body(self, pos): => The job that makes the wobbly circle.
+""" create one body with center of gravity below center of circle """ => A note for people: the weight is not in the middle of the circle.
+radius = 90 => 90 from the middle to the edge.
+mass = 100 => It weighs 100.
+shape_dict = {'inner_radius': 0, => Now the part that bumps. It has no hole,
+'outer_radius': radius, => it is 90 from the middle to the edge,
+'mass': mass, 'offset': (0, -radius)} => it has all the weight, and it sits 90 too low. *That* makes it wobble!
+col_shape = {'shape_type': 'circle', => What is that part like? It's a circle,
+'shape_info': shape_dict, => it has the size from above,
+[create_1body] 'friction': 1.0} => and it is rough.
+'col_shapes': [col_shape]} => And this is the part that bumps.
+'rotate_renderer': {'texture': 'circlewoffset', => then how it looks: the picture is `circlewoffset`,
+'size': (2*radius, 4*radius), => 180 wide, and 360 high. The top half of the picture is empty, because the circle sits lower.
+return self.gameworld.init_entity(create_component_dict, component_order) => Give the box to the game, and give back its number.
+# def create_2body(self, pos): => Thing 3: a green ball with a red one | Now you know how it works, this one is easy.
+def create_2body(self, pos): => The job that makes the two balls.
+e1 = self.create_body(pos, 100, 'greencircle', mass=10) => Make the green ball: 100 from the middle to the edge, and it only weighs 10.
+pos2 = posx, posy - 125 => The red ball hangs 125 lower.
+e2 = self.create_body(pos2, 20, 'redcircle', mass=30, collision_type=0) => Make the red ball. It's smaller, but heavier! And it is in team 0: things in team 0 don't bump.
+body1 = self.gameworld.entities[e1].cymunk_physics.body => Get the part of the green ball that moves...
+# def create_body(self, pos, radius, texture, mass, collision_type=1): => Make one ball | The other jobs use this one. It makes any ball you like.
+def create_body(self, pos, radius, texture, mass, collision_type=1): => Tell it where, how big, which picture, how heavy, and which team. If you don't say a team, it's team 1.
+shape_dict = {'inner_radius': 0, 'outer_radius': radius, => Now the part that bumps. It has no hole, and it's as big as you asked.
+'mass': mass, 'offset': (0, 10)} => It has the weight that you asked for, and it sits 10 too high.
+col_shape = {'shape_type': 'circle', 'elasticity': -0.5, => It's a circle, and not bouncy at all.
+'collision_type': collision_type, => It's in the team that you asked for.
+'shape_info': shape_dict, 'friction': 1.5} => It has the size from above, and it's very rough.
+'position': pos, 'angle': 0, 'angular_velocity': 0, => This is where it is. It's not turned, and it doesn't spin.
+'mass': mass, 'col_shapes': col_shapes} => It has the weight that you asked for, and this is the part that bumps.
+'rotate_renderer': {'texture': texture, => then how it looks: the picture that you asked for,
+'size': (radius*2, radius*2), => two times the radius wide and high. That's the whole ball,
+# def on_default_collision(self, arbiter): => May they bump? | The bump helper asks this each time two things touch.
+def on_default_collision(self, arbiter): => `arbiter` knows which two things touch.
+for shape in arbiter.shapes: => Look at both of them.
+if shape.collision_type == 0: => Is one of them in team 0, like the red balls?
+return False => Then the answer is "no": they go through each other.
+return True => If not, the answer is "yes": bump!
+physics: physics => A shortcut to the bump helper. Python can now say `self.gameworld.physics`.
+id: physics => Its name in this file.
+gravity: 0, -100.0 => Things fall! The first number is sideways, the second is up. Less than 0 is down.
+# from random import randint, choice => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".

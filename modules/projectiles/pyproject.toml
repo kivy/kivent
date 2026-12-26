@@ -42,12 +42,17 @@ classifiers = [
 ]
 dependencies = ["kivent-core", "cymunk @ git+https://github.com/kivy/cymunk"]
 
+# To stay on one version of Kivy, such as kivent-projectiles[kivy2]
+[project.optional-dependencies]
+kivy2 = ["kivent-core[kivy2]"]
+kivy3 = ["kivent-core[kivy3]"]
+
 [build-system]
 requires = [
     "setuptools>=84.0.0",
     "wheel~=0.47.0",
     "Cython>=3.1.0,<3.4",
-    "kivy>=2.3.1,<3.0.0",
+    "kivy>=2.3.1,<4",
     "cymunk @ git+https://github.com/kivy/cymunk",
     "kivent_cymunk",
     "kivent-core"

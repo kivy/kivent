@@ -2,7 +2,7 @@ import kivy
 from kivy.app import App
 from kivy.uix.widget import Widget
 import kivent_core
-from kivy.properties import NumericProperty, StringProperty
+from kivy.properties import NumericProperty
 from math import pi, cos, sin
 
 
@@ -113,7 +113,6 @@ def get_layered_regular_polygon(levels, sides, middle_color,
 
 class TestGame(Widget):
     entity_id = NumericProperty(None)
-    shape_to_draw = StringProperty(None, allownone=True)
 
 
     def on_kv_post(self, *args):
@@ -139,15 +138,16 @@ class TestGame(Widget):
     def on_touch_down(self, touch):
         super(TestGame, self).on_touch_down(touch)
         if not self.ids.button_tray.collide_point(touch.x, touch.y):
-            if self.shape_to_draw is not None:
-                self.create_shape(touch.pos, self.shape_to_draw)
+            shape = self.get_chosen_shape()
+            if shape is not None:
+                self.create_shape(touch.pos, shape)
 
-
-    def draw_shape_callback(self, shape_type):
-        self.shape_to_draw = shape_type
-
-    def stop_drawing(self):
-        self.shape_to_draw = None
+    def get_chosen_shape(self):
+        for button in self.ids.button_tray.children:
+            # Kivy 3 has activated instead of state
+            if getattr(button, 'activated', False) or (
+                    getattr(button, 'state', None) == 'down'):
+                return getattr(button, 'shape', None)
 
     def clear(self):
         self.gameworld.clear_entities()

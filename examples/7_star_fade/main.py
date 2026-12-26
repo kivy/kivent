@@ -82,7 +82,8 @@ class TestGame(Widget):
 
     def draw_a_star(self):
         model_to_use = choice(self.model_keys)
-        pos = randint(0, Window.width), randint(0, Window.height)
+        pos = (randint(0, int(Window.width)),
+               randint(0, int(Window.height)))
         fade_in = randrange(10, 15)
         fade_out = randrange(10, 15)
         create_dict = {

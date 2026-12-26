@@ -126,6 +126,10 @@ jobs:
 
       - name: Build the app
         working-directory: .github/android
+        env:
+          # KivyForge looks up Python builds on GitHub, which allows only a few
+          # requests an hour without a token.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python -m pip install kivyforge==0.1.4
           # tmx has no Python 3 wheel on PyPI.

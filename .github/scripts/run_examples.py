@@ -43,6 +43,7 @@ def run_one(folder, script, output):
     sys.path.insert(0, str(folder))
     sys.argv = [script]
 
+    import kivy
     from kivy.app import App
     from kivy.base import EventLoop
     from kivy.clock import Clock
@@ -50,7 +51,7 @@ def run_one(folder, script, output):
     Config.set('graphics', 'width', '800')
     Config.set('graphics', 'height', '600')
     from kivy.core.window import Window
-    from kivy.graphics.opengl import GL_RGB, GL_UNSIGNED_BYTE, glReadPixels
+    from kivy.graphics.opengl import GL_RGBA, GL_UNSIGNED_BYTE, glReadPixels
     from kivy.input.motionevent import MotionEvent
     from kivy.uix.behaviors import ButtonBehavior
 
@@ -100,7 +101,7 @@ def run_one(folder, script, output):
         Window.render_context.draw()
         width, height = (int(v) for v in Window.size)
         return width, height, glReadPixels(
-            0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE)
+            0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE)
 
     def look(dt):
         """Count what the game draws, and keep the fullest screenshot."""
@@ -118,10 +119,16 @@ def run_one(folder, script, output):
             screens.opacity = 1
             # The most common color is the background.
             colors = collections.Counter(
-                game[i:i + 3] for i in range(0, len(game), 3))
+                game[i:i + 3] for i in range(0, len(game), 4))
             pixels = colors.total() - colors.most_common(1)[0][1]
         if pixels >= result['pixels']:
             result['pixels'] = pixels
+            if kivy.__version__.startswith('2.'):
+                # Kivy 2 saves RGB, and Kivy 3 saves RGBA.
+                rgb = bytearray(width * height * 3)
+                for channel in range(3):
+                    rgb[channel::3] = data[channel::4]
+                data = bytes(rgb)
             Window._win.save_bytes_in_png(
                 f'{output}.png', data, width, height)
 

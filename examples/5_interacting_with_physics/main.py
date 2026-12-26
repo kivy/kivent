@@ -38,12 +38,12 @@ class TestGame(Widget):
 
     def draw_some_stuff(self):
         size = Window.size
-        w, h = size[0], size[1]
+        w, h = size
         delete_time = 2.5
         create_asteroid = self.create_asteroid
         destroy_ent = self.destroy_created_entity
         for x in range(100):
-            pos = (randint(0, w), randint(0, h))
+            pos = (randint(0, int(w)), randint(0, int(h)))
             ent_id = create_asteroid(pos)
         self.app.count += 100
 

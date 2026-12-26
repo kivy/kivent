@@ -53,7 +53,8 @@ class TestGame(Widget):
             self.draw_a_star()
 
     def draw_a_star(self):
-        pos = randint(0, Window.width), randint(0, Window.height)
+        pos = (randint(0, int(Window.width)),
+               randint(0, int(Window.height)))
         create_dict = {
             'position': pos,
             'animation': {},

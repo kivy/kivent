@@ -94,9 +94,13 @@ cdef class ProjectileComponent(MemComponent):
         return data.origin_entity
 
     @origin_entity.setter
-    def origin_entity(self, unsigned int value):
+    def origin_entity(self, value):
         cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
-        data.origin_entity = value
+        # None and -1 both mean that there is no owner
+        if value is None or value == -1:
+            data.origin_entity = <unsigned int>-1
+        else:
+            data.origin_entity = value
 
     @property
     def hit_sound(self):
@@ -336,7 +340,11 @@ cdef class ProjectileSystem(StaticMemGameSystem):
         component.damage = args.get('damage')
         component.projectile_type = args.get('projectile_type', NO_WEAPON)
         component.armor_pierce = args.get('armor_pierce', 0.)
-        component.origin_entity = args.get('origin_entity', -1)
+        origin_entity = args.get('origin_entity')
+        if origin_entity is None or origin_entity == -1:
+            component.origin_entity = <unsigned int>-1
+        else:
+            component.origin_entity = origin_entity
         component.hit_sound = args.get('hit_sound', -1)
 
 

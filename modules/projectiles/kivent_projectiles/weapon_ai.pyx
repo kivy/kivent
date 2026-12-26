@@ -14,6 +14,7 @@ from kivy.properties import (ListProperty, NumericProperty, BooleanProperty,
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivy.factory import Factory
 from kivent_projectiles.weapons cimport ProjectileWeaponStruct
+from kivent_core.entity cimport Entity
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
@@ -32,9 +33,13 @@ cdef class WeaponAIComponent:
         return data.target_id
 
     @target_id.setter
-    def target_id(self, unsigned int value):
+    def target_id(self, value):
         cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-        data.target_id = value
+        # None and -1 both mean that there is no target
+        if value is None or value == -1:
+            data.target_id = <unsigned int>-1
+        else:
+            data.target_id = value
 
     @property
     def line_of_sight(self):
@@ -77,7 +82,11 @@ cdef class WeaponAISystem(StaticMemGameSystem):
         component.team = args.get('team', -1)
         component.active = args.get('active', True)
         component.cone_size = args.get('cone_size', 10.)
-        component.target_id = args.get('target_id', -1)
+        target_id = args.get('target_id')
+        if target_id is None or target_id == -1:
+            component.target_id = <unsigned int>-1
+        else:
+            component.target_id = target_id
         return self.entity_components.add_entity(entity_id, zone)
 
 
@@ -96,6 +105,7 @@ cdef class WeaponAISystem(StaticMemGameSystem):
         cdef object query_segment = physics_system.query_segment
         cdef list in_sight
         cdef set entities_in_sight
+        cdef Entity target_entity
         cdef cpBody* body
         cdef cpVect unit_vector, sight_end, unit2, unit3
         cdef cpVect sight_end2, sight_end3
@@ -107,6 +117,17 @@ cdef class WeaponAISystem(StaticMemGameSystem):
             physics_component = <PhysicsStruct*>component_data[real_index+1]
             weapons_component = <ProjectileWeaponStruct*>component_data[
                 real_index+2]
+            if ai_component.target_id == <unsigned int>-1:
+                continue
+            target_entity = entities[ai_component.target_id]
+            # system_manager is None if there never was an entity with this id
+            if (target_entity.system_manager is None
+                    or target_entity.get_component_index('cymunk_physics')
+                    == <unsigned int>-1):
+                # The target was removed, forget it before its entity_id is
+                # used again.
+                ai_component.target_id = <unsigned int>-1
+                continue
             if not ai_component.active:
                 continue
             body = physics_component.body

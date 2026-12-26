@@ -1,0 +1,25 @@
+# """The pirate girl. You are her!""" => The hero | She can do everything that a `Character` can do. So this file is very short.
+"""The pirate girl. You are her!""" => A note for people.
+from character import Character => Get our `Character` from the file `character.py`.
+class Hero(Character): => The plan of the hero. She is a character.
+__slots__ = () => She doesn't remember anything more.
+def __init__(self, game, x, y): => This job runs when you make a hero.
+super().__init__(game, 'down1', x, y, speed=260, animation='stand') => First do everything that a `Character` does. Her first picture is `down1`, she walks 260 in one second, and she stands.
+# def can_be_at(self, x, y): => May she be here?
+def can_be_at(self, x, y): => Her own answer! It takes the place of the one in `Character`.
+is_free = self.game.forest.is_free => Get the job that knows where the trees are, and give it a short name.
+return is_free(x - 16, y - 40) and is_free(x + 16, y - 40) => Both of her feet must be on a free square.
+# def look(self): => Look the right way
+def look(self): => Which animation do we need?
+if abs(self.go_x) > abs(self.go_y): => Does she go more sideways than up or down? `abs` takes the minus away.
+self.show('right' if self.go_x > 0 else 'left') => More than 0 is right. If not, it's left.
+[look] else: => If not:
+self.show('up' if self.go_y > 0 else 'down') => more than 0 is up. If not, it's down.
+# def update(self, dt): => What she does | Our helper `Team` asks her to do this, many times each second.
+def update(self, dt): => What does she do in this tiny bit of time?
+if self.walk(dt): => Walk! Did she really move?
+self.look() => Then look the right way.
+if self.game.forest.take_gem(self.x, self.y - 30): => Is there a gem at her feet? Take it! We only ask when she moved.
+self.game.found_gem() => Tell the game.
+[update] else: => Didn't she move?
+self.show('stand') => Then show her standing.

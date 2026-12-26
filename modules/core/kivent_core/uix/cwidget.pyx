@@ -1,3 +1,10 @@
+'''
+A version of the Kivy Widget written as a Cython extension type.
+
+GameSystem is based on it, which makes systems widgets that can be used in kv
+files.
+'''
+
 from kivy._event cimport EventDispatcher
 from kivy.factory import Factory
 from kivy.properties import (NumericProperty, StringProperty, AliasProperty,
@@ -70,6 +77,7 @@ cdef class CWidget(EventDispatcher):
 
     @property
     def canvas(self):
+        '''Canvas: The canvas the widget is drawn on.'''
         return self.canvas
 
     @canvas.setter
@@ -78,6 +86,10 @@ cdef class CWidget(EventDispatcher):
 
     @property
     def _proxy_ref(self):
+        '''
+        WeakProxy: The weak reference that **proxy_ref** returns, or None if it
+        wasn't needed yet.
+        '''
         return self._proxy_ref
 
     @_proxy_ref.setter
@@ -86,6 +98,7 @@ cdef class CWidget(EventDispatcher):
 
     @property
     def _context(self):
+        '''Context: The Kivy context the widget was created in.'''
         return self._context
 
     @_context.setter
@@ -94,6 +107,9 @@ cdef class CWidget(EventDispatcher):
 
     @property
     def _disabled_value(self):
+        '''
+        bool: The value **disabled** was set to, regardless of the parents.
+        '''
         return self._disabled_value
 
     @_disabled_value.setter
@@ -102,6 +118,10 @@ cdef class CWidget(EventDispatcher):
 
     @property
     def _disabled_count(self):
+        '''
+        int: Number of reasons why the widget is disabled: itself and each
+        disabled parent.
+        '''
         return self._disabled_count
 
     @_disabled_count.setter
@@ -389,6 +409,14 @@ cdef class CWidget(EventDispatcher):
                 return True
 
     def on_kv_post(self, base_widget):
+        '''
+        Default handler of the on_kv_post event, which is dispatched after all
+        kv rules have been applied.
+
+        Args:
+            base_widget (Widget): The root of the kv rule tree that the
+            widget was created in.
+        '''
         pass
 
     #
@@ -536,6 +564,10 @@ cdef class CWidget(EventDispatcher):
             remove_widget(child)
 
     def _update_motion_filter(self, child_widget, child_motion_filter):
+        '''
+        Registers this widget for the motion events its child **child_widget**
+        wants to receive.
+        '''
         old_events = []
         for type_id, widgets in self.motion_filter.items():
             if child_widget in widgets:
@@ -548,6 +580,10 @@ cdef class CWidget(EventDispatcher):
                 self.register_for_motion_event(type_id, child_widget)
 
     def _find_index_in_motion_filter(self, type_id, widget):
+        '''
+        Returns the index at which **widget** has to be inserted in the motion
+        filter for **type_id**, so that it has the same order as **children**.
+        '''
         if widget is self:
             return 0
         find_index = self.children.index
@@ -704,6 +740,7 @@ cdef class CWidget(EventDispatcher):
             return self.parent.get_parent_window()
 
     def _walk(self, restrict=False, loopback=False, index=None):
+        '''Generator behind **walk**.'''
         # We pass index only when we are going on the parent
         # so don't yield the parent as well.
         if index is None:
@@ -790,6 +827,7 @@ cdef class CWidget(EventDispatcher):
             yield node
 
     def _walk_reverse(self, loopback=False, go_up=False):
+        '''Generator behind **walk_reverse**.'''
         # process is walk up level, walk down its children tree, then walk up
         # next level etc.
         # default just walk down the children tree
@@ -934,6 +972,10 @@ cdef class CWidget(EventDispatcher):
         return (x, y)
 
     def _apply_transform(self, m, pos=None):
+        '''
+        Applies the transformation from the coordinates of this widget to those
+        of its parent to the matrix **m**.
+        '''
         if self.parent:
             x, y = self.parent.to_widget(relative=True,
                                          *self.to_window(*(pos or self.pos)))
@@ -1013,9 +1055,11 @@ cdef class CWidget(EventDispatcher):
     '''
 
     def get_right(self):
+        '''Getter of **right**.'''
         return self.x + self.width
 
     def set_right(self, value):
+        '''Setter of **right**.'''
         self.x = value - self.width
 
     right = AliasProperty(get_right, set_right,
@@ -1028,9 +1072,11 @@ cdef class CWidget(EventDispatcher):
     '''
 
     def get_top(self):
+        '''Getter of **top**.'''
         return self.y + self.height
 
     def set_top(self, value):
+        '''Setter of **top**.'''
         self.y = value - self.height
 
     top = AliasProperty(get_top, set_top,
@@ -1043,9 +1089,11 @@ cdef class CWidget(EventDispatcher):
     '''
 
     def get_center_x(self):
+        '''Getter of **center_x**.'''
         return self.x + self.width / 2.
 
     def set_center_x(self, value):
+        '''Setter of **center_x**.'''
         self.x = value - self.width / 2.
 
     center_x = AliasProperty(get_center_x, set_center_x,
@@ -1058,9 +1106,11 @@ cdef class CWidget(EventDispatcher):
     '''
 
     def get_center_y(self):
+        '''Getter of **center_y**.'''
         return self.y + self.height / 2.
 
     def set_center_y(self, value):
+        '''Setter of **center_y**.'''
         self.y = value - self.height / 2.
 
     center_y = AliasProperty(get_center_y, set_center_y,
@@ -1329,6 +1379,7 @@ cdef class CWidget(EventDispatcher):
     '''
 
     def on_opacity(self, instance, value):
+        '''Applies the new opacity to the canvas.'''
         canvas = self.canvas
         if canvas is not None:
             canvas.opacity = value
@@ -1350,9 +1401,11 @@ cdef class CWidget(EventDispatcher):
     # '''
 
     def get_disabled(self):
+        '''Getter of **disabled**.'''
         return self._disabled_count > 0
 
     def set_disabled(self, value):
+        '''Setter of **disabled**. Disables or enables the children as well.'''
         # Necessary to ensure a change between value of equal truthiness
         # doesn't mess up the count
         value = bool(value)
@@ -1364,6 +1417,10 @@ cdef class CWidget(EventDispatcher):
                 self.dec_disabled()
 
     def inc_disabled(self, count=1):
+        '''
+        Adds **count** reasons to be disabled, for this widget and its
+        children.
+        '''
         self._disabled_count += count
         if self._disabled_count - count < 1 <= self._disabled_count:
             self.property('disabled').dispatch(self)
@@ -1371,6 +1428,10 @@ cdef class CWidget(EventDispatcher):
             c.inc_disabled(count)
 
     def dec_disabled(self, count=1):
+        '''
+        Takes away **count** reasons to be disabled, for this widget and its
+        children.
+        '''
         self._disabled_count -= count
         if self._disabled_count <= 0 < self._disabled_count + count:
             self.property('disabled').dispatch(self)

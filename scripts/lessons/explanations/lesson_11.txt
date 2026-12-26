@@ -1,0 +1,35 @@
+entity_id = NumericProperty(None) => A place for the number of the tiger. It's empty at first.
+self.uuids = {} => An empty list with names. Nobody uses it, so you can delete it.
+['position', 'poly_renderer'], => The names of the helpers. `poly_renderer` draws shapes that are made of triangles.
+self.load_svg() => Get the tiger.
+if self.entity_id is not None: => Do we have a tiger already?
+entity = self.gameworld.entities[self.entity_id] => Then get its box.
+position = entity.position => Take its place out of the box.
+position.x += touch.dx => Move it sideways, as far as your finger went.
+position.y += touch.dy => Move it up or down, as far as your finger went.
+# def load_svg(self): => Get the tiger | The drawing is made of many shapes: an eye, an ear, a stripe... We turn them all into triangles, because the graphics card can only draw triangles.
+def load_svg(self): => The job that reads the drawing, and shows it.
+data = model_manager.get_model_info_for_svg("tiger.svg") => Read the drawing. We get a big pile of shapes.
+load_model_from_model_info = model_manager.load_model_from_model_info => A short name for the job that makes one real shape.
+model_data = data['model_info'] => Take the shapes out of the pile.
+svg_name = data['svg_name'] => Take the name of the drawing.
+model_infos = [] => An empty list. Nobody uses it, so you can delete it.
+entity_to_copy = None => Here we remember the first piece of the tiger. It's empty at first.
+final_infos = model_manager.combine_model_infos(model_data) => Put many little shapes together, so there are only a few big ones. That's faster.
+svg_bounds = model_manager.get_center_and_bbox_from_infos(final_infos) => Measure the tiger. How big is it, and where is its middle?
+center = svg_bounds['center'] => This is its middle.
+neg_center = [-center[0], -center[1]] => The same numbers, but less than zero. We need them to push the tiger back.
+for model_info in final_infos: => Do the lines below for each piece of the tiger.
+model_name = load_model_from_model_info(model_info, svg_name) => Make the real shape. We get its name back.
+model = model_manager.models[model_name] => Get that shape.
+Logger.info(model.vertex_count) => Write down how many corners it has. You can read it in the window where you typed `python main.py`.
+model.add_all_vertex_attribute('pos', neg_center) => Push all the corners back, so the middle of the tiger is at 0, 0.
+create_dict = { => Open the toy box. Now we put the components in:
+'position': (300, 300), => its place: 300 to the right, and 300 up,
+'poly_renderer': {'model_key': model_name}, => and its shape.
+if entity_to_copy is not None: => Is this *not* the first piece?
+create_dict['position'] = entity_to_copy => Then use the place of the first piece. Now all the pieces move together!
+ent = init_entity(create_dict, ['position', 'poly_renderer']) => Give the box to the game.
+if entity_to_copy is None: => Is this the first piece?
+entity_to_copy = self.gameworld.entities[ent] => Then remember it.
+self.entity_id = ent => And remember its number. This is the piece that your finger moves.

@@ -1,3 +1,10 @@
+'''
+Loading and playing of sounds and music.
+
+Several copies of a short sound are loaded, so it can be heard more than once
+at the same time. Music is played one track at a time.
+'''
+
 try:
     from kivy.core.audio_output import SoundLoader
 except ImportError:     # Kivy 2
@@ -14,39 +21,34 @@ cdef class SoundManager(GameManager):
     SoundLoader classes, making it easier for you to integrate sounds into
     your game, and controlling the ability to play the same sound multiple
     times simultaneously.
-
-    **Attributes:**
-        **music_volume** (NumericProperty): The master volume from 0.0 to 1.0
-        for music tracks.
-
-        **sound_volume** (NumericProperty): The master volume from 0.0 to 1.0
-        for sounds. Will be multiplied by the specified volume.
-
-        **cutoff** (NumericProperty): If volume is below this level the sound
-        will not be played at all.
-
-        **current_track** (StringProperty): The name of the music track
-        currently playing.
-
-        **loop_music** (BooleanProperty): If True when one music track finishes
-        playing another will be randomly chosen from the loaded music tracks
-        and scheduled for playing between 0 and **max_wait_for_music** seconds
-        from now.
-
-        **max_wait_for_music** (NumericProperty): The maximum amount of time
-        to wait before automatically playing another music track when
-        **loop_music** is True.
-        
-        **music_dict** (dict): Dictionary containing all tracks loaded
-        by **load_music**. 
-
     '''
     music_volume = NumericProperty(.6)
+    '''The master volume from 0.0 to 1.0 for music tracks.'''
+
     sound_volume = NumericProperty(.6)
+    '''
+    The master volume from 0.0 to 1.0 for sounds. Will be multiplied by the
+    specified volume.
+    '''
+
     cutoff = NumericProperty(.015)
+    '''If volume is below this level the sound will not be played at all.'''
+
     current_track = StringProperty(None, allownone=True)
+    '''The name of the music track currently playing.'''
+
     max_wait_for_music = NumericProperty(30.)
+    '''
+    The maximum amount of time to wait before automatically playing another
+    music track when **loop_music** is True.
+    '''
+
     loop_music = BooleanProperty(False)
+    '''
+    If True when one music track finishes playing another will be randomly
+    chosen from the loaded music tracks and scheduled for playing between 0 and
+    **max_wait_for_music** seconds from now.
+    '''
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -57,6 +59,7 @@ cdef class SoundManager(GameManager):
 
     @property
     def music_dict(self):
+        '''dict: Dictionary containing all tracks loaded by **load_music**.'''
         return self.music_dict
 
     def load_music(self, track_name, file_address):

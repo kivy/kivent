@@ -1,3 +1,10 @@
+'''
+Physics for KivEnt, using Cymunk, a port of the Chipmunk2D engine.
+
+Importing this package registers CymunkPhysics, CymunkTouchSystem,
+SteeringSystem and SteeringAISystem with the Kivy Factory.
+'''
+
 import os
 
 __VERSION__ = '1.0.0'

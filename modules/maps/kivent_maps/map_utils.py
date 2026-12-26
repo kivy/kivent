@@ -1,3 +1,26 @@
+'''
+Functions that load a map and put it on the screen.
+
+A game usually needs three of them:
+
+- load_map_systems adds the renderers and animation systems for the layers.
+
+- parse_tmx loads a .tmx file.
+
+- init_entities_from_map creates the entities.
+
+The functions that start with an underscore are the steps of parse_tmx.
+
+What is inside:
+
+- **load_map_systems**: Create and initialise the systems required for
+  displaying all layers of the map.
+- **init_entities_from_map**: Initialise entities for every layer of every tile
+  and add them to the corresponding systems.
+- **parse_tmx**: Uses the tmx library to load the TMX into an object and then
+  calls all the util functions with the relevant data.
+'''
+
 import tmx
 from tmx import Layer, ObjectGroup
 from os.path import basename
@@ -467,6 +490,16 @@ def _load_tile_map(layers, width, height, tile_properties):
     return tiles, tile_zindex, objects, obj_zindex, tile_ids, objmodels
 
 def _load_tile_properties(tilesets):
+    '''
+    Finds the tiles that are animated.
+
+    Args:
+        tilesets (list): List of TileSet objects.
+
+    Return:
+        dict: The name of the animation for every animated tile, as {gid:
+        {'animation': name}}.
+    '''
     tile_properties = {}
     for tileset in tilesets:
         for tile in tileset.tiles:

@@ -72,6 +72,21 @@ renderer2   [5(2)][6(2)][7(2)][8(2)][9(2)][....][....][....][....][....]
 This way when renderer is processing it can run through all of its components
 in a row, and when renderer2 is processing it can do the same, just a little
 offset into the position component array.
+
+What is inside:
+
+- **BlockIndex**: Ties a single MemoryBlock to a set of block_count
+  MemComponent objects, making the data held in MemoryBlock accessible from
+  Python.
+- **PoolIndex**: The PoolIndex will generate a BlockIndex for every MemoryBlock
+  in the MemoryPool, making the data in the entire MemoryPool accessible from
+  Python.
+- **ZoneIndex**: The ZoneIndex will generate a PoolIndex for every MemoryPool
+  in the MemoryZone, making the data in the entire MemoryZone accessible from
+  Python.
+- **IndexedMemoryZone**: An IndexedMemoryZone will create both a MemoryZone and
+  a ZoneIndex allowing access to your data both from python (via normal list
+  __getitem__ syntax) and cython (via **get_pointer**).
 '''
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.zone cimport MemoryZone
@@ -84,13 +99,6 @@ cdef class BlockIndex:
     making the data held in MemoryBlock accessible from Python. See
     systems.staticmemgamesystem.MemComponent for a barebones implementation of
     such an object.
-
-    **Attributes:**
-
-        **blocks** (list): List of the objects created to wrap the data in
-        MemoryBlock, can be accessed from Cython as **block_objects**. Index
-        in this list to get a MemComponent object wrapping the data held in
-        MemoryBlock.
     '''
 
     def __cinit__(self, MemoryBlock memory_block, unsigned int offset,
@@ -121,17 +129,17 @@ cdef class BlockIndex:
 
     @property
     def blocks(self):
+        '''
+        list: List of the objects created to wrap the data in MemoryBlock, can
+        be accessed from Cython as **block_objects**. Index in this list to get
+        a MemComponent object wrapping the data held in MemoryBlock.
+        '''
         return self.block_objects
 
 
 cdef class PoolIndex:
     '''The PoolIndex will generate a BlockIndex for every MemoryBlock in the
     MemoryPool, making the data in the entire MemoryPool accessible from Python.
-
-    **Attributes:**
-
-        **block_indices** (list): A list of the BlockIndex for the pool.
-        Accessible in Cython via **_block_indices**.
     '''
 
     def __cinit__(self, MemoryPool memory_pool, unsigned int offset,
@@ -167,6 +175,10 @@ cdef class PoolIndex:
 
     @property
     def block_indices(self):
+        '''
+        list: A list of the BlockIndex for the pool. Accessible in Cython via
+        **_block_indices**.
+        '''
         return self._block_indices
 
 
@@ -174,11 +186,6 @@ cdef class ZoneIndex:
     '''The ZoneIndex will generate a PoolIndex for every MemoryPool in the
     MemoryZone, making the data in the entire MemoryZone accessible from
     Python.
-
-    **Attributes:**
-
-        **pool_indices** (list): A list of the PoolIndex for the zone.
-        Accessible in Cython via **_pool_indices**.
     '''
 
     def __cinit__(self, MemoryZone memory_zone, ComponentToCreate):
@@ -210,6 +217,10 @@ cdef class ZoneIndex:
 
     @property
     def pool_indices(self):
+        '''
+        list: A list of the PoolIndex for the zone. Accessible in Cython via
+        **_pool_indices**.
+        '''
         return self._pool_indices
 
     def get_component_from_index(self, unsigned int index):
@@ -248,13 +259,6 @@ cdef class IndexedMemoryZone:
     In Cython:
 
         cdef void* pointer = self.get_pointer(component_index)
-
-    **Attributes:**
-
-        **memory_zone** (MemoryZone): The actual MemoryZone holding the data
-        to be indexed.
-
-        **zone_index** (ZoneIndex): The ZoneIndex for the memory_zone.
     '''
 
     def __cinit__(self, Buffer master_buffer, unsigned int block_size,
@@ -284,6 +288,10 @@ cdef class IndexedMemoryZone:
         self.memory_zone = memory_zone
 
     def __getitem__(self, value):
+        '''
+        Returns the object that wraps the slot **index**. A slice returns a
+        list of objects.
+        '''
         cdef ZoneIndex zone_index
         if isinstance(value, slice):
             zone_index = self.zone_index

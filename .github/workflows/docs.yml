@@ -1,0 +1,49 @@
+name: Docs
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Check that the lessons are up to date
+        run: python scripts/lessons/write.py --check
+
+      - name: Check that every line of code is explained
+        run: python .github/scripts/check_lessons.py
+
+      - name: Check that everything in KivEnt has a docstring
+        run: python .github/scripts/reference.py
+
+      # Strict, so a broken link or a missing picture fails the build.
+      - name: Build the site and check its links
+        run: |
+          python -m pip install -r docs/requirements.txt
+          mkdocs build --strict --site-dir site
+
+      # To look at the result: download it, run "python -m http.server" in its
+      # folder, and open http://localhost:8000.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: site
+          retention-days: 7

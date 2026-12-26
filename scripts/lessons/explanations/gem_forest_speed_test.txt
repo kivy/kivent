@@ -1,0 +1,53 @@
+# """How long does Python need? Slow ways and fast ways, with the real game.""" => Get the tools
+"""How long does Python need? Slow ways and fast ways, with the real game.""" => A note for people.
+from time import perf_counter => A very good stopwatch.
+from kivy.vector import Vector => A `Vector` is an arrow. It's handy, but slow.
+from main import YourAppNameApp => Get our own game!
+# def measure(job, times): => The stopwatch
+def measure(job, times): => How long does this job take? We do it many times, because once is too fast to measure.
+"""The time of one job, in millionths of a second. The best of five tries.""" => A note for people.
+tries = [] => An empty list for the times.
+for _ in range(5): => Try it five times.
+start = perf_counter() => Press the stopwatch.
+for _ in range(times): => Again and again...
+job() => ...do the job.
+tries.append((perf_counter() - start) / times * 1000000) => Stop! How long did one job take? In millionths of a second.
+return min(tries) => Give back the best time. In the other tries, your computer was busy with something else too.
+# def test(app): => Get everything ready
+def test(app): => The job that does the test.
+game = app.root => The game is the thing that `build` gave back.
+hero, forest, ghost = game.hero, game.forest, game.forest.ghosts[0] => Short names for the hero, the forest and the first ghost.
+entity = game.gameworld.entities[hero.entity_id] => The box of the hero.
+trees = [((x + .5) * 48, (y + .5) * 48) for x, y in forest.full] => A list with the middle of every full square.
+# def ask_every_tree(): => The slow way and the fast way
+def ask_every_tree(): => The slow way: look at every full square, one by one.
+for x, y in trees: => Take the next one.
+if abs(hero.x - x) < 24 and abs(hero.y - y) < 24: => Is she on it?
+return False => Then it's not free.
+[ask_every_tree] return True => We looked at all of them, and it's free.
+def everybody_thinks(): => The slow way: every ghost thinks, all the time.
+for each in forest.ghosts: => Take the next ghost.
+each.think() => Think!
+def only_when_needed(): => The fast way: that's what our game does.
+each.update(0) => Most ghosts wait or sleep.
+# rows = ( => What do we compare?
+rows = ( => A list. For each question: the slow way, the fast way, and how many times. `lambda` is a tiny job without a name.
+('Where is she?', => Question 1: where is she?
+'entity.position.x', lambda: entity.position.x, 'hero.x', lambda: hero.x, 20000), => Ask KivEnt, or remember it yourself.
+(f'Is there a tree? ({len(trees)} squares)', => Question 2: is there a tree?
+'ask every tree', ask_every_tree, 'ask the set', lambda: forest.is_free(hero.x, hero.y), 500), => Look at every square, or ask the bag.
+('Is the ghost close?', => Question 3: is the ghost close?
+'Vector', lambda: (Vector(ghost.x, ghost.y) - Vector(hero.x, hero.y)).length() < 45, => Make three arrows and measure one...
+'numbers', lambda: ghost.is_near(hero, 45), 20000), => ...or use plain numbers.
+(f'{len(forest.ghosts)} ghosts, one frame', => Question 4: what do all the ghosts cost?
+'all of them think', everybody_thinks, 'wait and sleep', only_when_needed, 2000), => Let them all think, or let them wait and sleep.
+# print(f"\n{'':34}{'slow way':>28}{'fast way':>26}") => Show the answers
+print(f"\n{'':34}{'slow way':>28}{'fast way':>26}") => Write the top line of the table. The numbers say how wide each part is.
+for question, slow, slow_job, fast, fast_job, times in rows: => Do the lines below for every question.
+a, b = measure(slow_job, times), measure(fast_job, times) => Measure both ways.
+print(f'{question:34}{slow:>20} {a:7.2f}{fast:>18} {b:7.2f} {a / b:4.0f} times faster') => Write them in the table, and how many times faster it is.
+app.stop() => Close the window.
+# if __name__ == '__main__': => Go!
+app = YourAppNameApp() => Make the app.
+Clock.schedule_once(lambda dt: test(app), 4) # when the game is ready => Alarm clock: "do the test in 4 seconds".
+app.run() => Run it.

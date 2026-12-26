@@ -1,0 +1,67 @@
+from kivent_core.rendering.svg_loader import SVGModelInfo => The box that one shape of a drawing comes in.
+from kivy.logger import Logger => `Logger` writes messages in the window where you typed `python main.py`.
+from kivy.properties import StringProperty, NumericProperty => One holds words, the other holds a number. When they change, the screen changes too.
+['cymunk_physics', 'poly_renderer', 'rotate', 'position', 'cymunk_touch' ], => The names of the helpers: bump, draw shapes, angle, place and grab.
+def draw_some_stuff(self): => The job behind the button `Draw Some Stuff`.
+# def draw_some_stuff(self): => Get the drawing
+self.load_svg('objects.svg', self.gameworld) => Read the drawing `objects.svg`, and put its shapes in our game.
+# def normalize_info(self, info): => A spare job: put a shape in the middle | The game doesn't use this job. It is here for you: it moves a shape so that its middle is at 0, 0. You may skip this part!
+def normalize_info(self, info): => The job needs one shape of the drawing.
+def _median(li): => A small job *inside* the job. It finds the number in the middle of a list.
+li = sorted(li) => Put the numbers in order, from small to big.
+lenli = len(li) => How many are there?
+if lenli % 2: => Is that an odd number, like 3 or 5?
+return li[lenli//2] => Then there is one in the middle. Give it back.
+[_median] else: => If not, there are two in the middle.
+return (li[lenli//2 - 1] + li[lenli//2])/2.0 => Give back the number that's between those two.
+xmid = _median([ x['pos'][0] for x in info.vertices.values()]) => Look at all the corners. What is the middle, from left to right?
+ymid = _median([ x['pos'][1] for x in info.vertices.values()]) => And from bottom to top?
+ret = SVGModelInfo(info.indices, => Make a copy of the shape, so the old one stays the same. First the dot-to-dot list,
+info.vertices.copy(), => then the corners,
+custom_data=info.custom_data, => the extra words that belong to it,
+description=info.description, => what somebody wrote about it,
+element_id=info.element_id, => its name in the drawing,
+title=info.title, => its title,
+path_vertices=info.path_vertices[:] => and the line around it. `[:]` means "a copy of the whole list".
+for k in ret.vertices: => Do the lines below for every corner.
+v = ret.vertices[k].copy() => Take a copy of the corner.
+x, y = v['pos'] => Where is it?
+v['pos'] = (x - xmid, y - ymid) => Move it, so the middle of the shape is at 0, 0.
+ret.vertices[k] = v => Put it back.
+for i, (x, y) in enumerate(ret.path_vertices): => Do the same for the line around the shape. `i` counts along.
+ret.path_vertices[i] = (x - xmid, y - ymid) => Move that corner too.
+return ret, (xmid, ymid) => Give back the new shape, and where its middle was.
+# def load_svg(self, fname, gameworld): => Draw it, and bump with it | We use every shape of the drawing two times: once to **draw** it, and once to **bump** with it.
+def load_svg(self, fname, gameworld): => The job needs the name of the file, and the game world.
+mm = gameworld.model_manager => The model manager looks after all the shapes. We give it a very short name.
+data = mm.get_model_info_for_svg(fname) => Read the drawing. We get a pile of shapes.
+for info in data['model_info']: => Do the lines below for every shape in the pile.
+pos = (randint(0, 200), randint(0, 200)) => Pick a place near the corner of the window.
+#info, pos = self.normalize_info(info) => This line is switched off. It would use the spare job from above.
+Logger.debug("adding object with title/element_id=%s/%s and desc=%s", info.title, info.element_id, info.description) => Write a message about this shape. You only see it if you ask Kivy for all its messages.
+model_name = mm.load_model_from_model_info(info, data['svg_name']) => Make the real shape. We get its name back.
+poly_shape = { => Now the part that bumps:
+'shape_type': 'poly', => `poly` means "a shape with corners".
+'elasticity': 0.6, => How bouncy is it? A bit more than half.
+'collision_type': 1, => It is in team 1.
+'friction': 1.0, => It is rough.
+'shape_info': { => More about the shape:
+[load_svg] 'mass': 50, => it weighs 50,
+'offset': (0, 0), => it sits right in the middle,
+'vertices': info.path_vertices => and these are its corners, straight out of the drawing!
+physics = { => Now the component for the bump helper:
+'main_shape': 'poly', => it's a shape with corners,
+'velocity': (0, 0), => it doesn't move yet,
+'position': pos, => this is where it is,
+'angle': 0, => it's not turned,
+'angular_velocity': radians(0), => it doesn't spin,
+'ang_vel_limit': radians(0), => and it's not allowed to spin either.
+'col_shapes': [poly_shape] => This is the part that bumps.
+create_dict = { => Open the toy box. Now we put the components in:
+'poly_renderer': {'model_key': model_name}, => the shape to draw,
+'cymunk_physics': physics, => the shape to bump with,
+'rotate': radians(0), => and its angle.
+ent = gameworld.init_entity(create_dict, ['position', 'rotate', 'poly_renderer', 'cymunk_physics']) => Give the box to the game. In this order the helpers look at it.
+self.app.count += 1 => Count one more.
+systems_added=['poly_renderer'], => Which helpers may draw now? The one called `poly_renderer`.
+id: 'poly_renderer' => Its name in this file.

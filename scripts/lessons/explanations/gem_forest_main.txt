@@ -1,0 +1,116 @@
+# """Gem forest: a game made of classes""" => Get the tools | Look at the last two lines: here we fetch our own classes.
+"""Gem forest: a game made of classes""" => A note for people.
+from os.path import join => `join` puts the names of folders and files together.
+from kivy.properties import NumericProperty, StringProperty => One holds a number, the other holds words. When they change, the screen changes too.
+from forest import ASSETS, CELL, HEIGHT, WIDTH, Forest => Get our `Forest` from the file `forest.py`, and four numbers and names.
+from hero import Hero => Get our `Hero` from the file `hero.py`.
+KEYS = {273: (0, 1), 274: (0, -1), 275: (1, 0), 276: (-1, 0)} # the arrow keys => Every key has a number. These four are the arrow keys: up, down, right and left. Next to each one is the way to go.
+# class Team(GameSystem): => One helper for all our objects | This connects our classes with KivEnt. There is *one* helper, and it asks everybody to do their `update`. When the game is over, we let this one helper take a nap, and everybody stops.
+class Team(GameSystem): => The plan of our helper. It starts as an empty `GameSystem`.
+"""One helper that wakes up all our own objects.""" => A note for people.
+def update(self, dt): => KivEnt calls this job again and again, 60 times each second.
+game = self.gameworld.parent => The game world is in the game. So its `parent` is the game.
+game.hero.update(dt) => The hero does what she does.
+for ghost in game.forest.ghosts: => And then every ghost...
+ghost.update(dt) => ...does what it does.
+# Factory.register('Team', cls=Team) => Tell Kivy about our helper
+Factory.register('Team', cls=Team) => Tell Kivy the name of our helper. Now the kv file can use `Team`.
+# class Game(Widget): => The game begins
+class Game(Widget): => The plan of our game.
+gems = NumericProperty(0) => Your gems. You start with 0.
+lives = NumericProperty(3) => Your lives. You start with 3.
+message = StringProperty('') => The words in the middle of the screen. Empty at first.
+def on_kv_post(self, base_widget): => Kivy calls this job by itself, when the kv file has been read.
+self.gameworld = self.ids.gameworld => Find the thing called `gameworld` in the kv file, and remember it.
+self.keys = set() => An empty bag for the keys that you hold down.
+self.gameworld.init_gameworld( => Wake up the helpers:
+['position', 'animation', 'team', 'camera', 'ground', 'renderer'], => these are their names.
+callback=self.start) => When everybody is awake, do the job `start`.
+# def start(self): => When all is ready
+def start(self): => This is our to-do list. The jobs are done from top to bottom.
+self.load_pictures() => Get the pictures.
+sounds = self.gameworld.sound_manager => The sound manager looks after all the sounds.
+for name in ('gem', 'ouch'): => Do the next line for two sounds.
+sounds.load_sound(name, join(ASSETS, f'{name}.wav')) => Load the sound. We do it one time, here. A ghost must not load its own sound, or you load it 14 times!
+self.gameworld.add_state( => Make a new state:
+state_name='main', screenmanager_screen='main', => its name is `main`, and it shows the page `main`.
+systems_added=['ground', 'renderer'], => These two helpers may draw.
+systems_unpaused=['team', 'animation']) => And these two must wake up.
+state_name='game over', screenmanager_screen='main', => This one is called `game over`. It shows the same page.
+systems_paused=['team', 'animation']) => These two must take a nap. Now nobody moves.
+Window.bind(on_key_down=self.on_key_down, on_key_up=self.on_key_up) => "Window, tell me when somebody presses a key, and when they let it go."
+self.play() => Start the game.
+# def load_pictures(self): => Get the pictures
+def load_pictures(self): => The job that loads the pictures.
+world = self.gameworld => A short name for the game world.
+pictures = texture_manager.load_atlas( => Load a sheet of stickers. We get a list with their names.
+join(ASSETS, 'forest.atlas'), mag_filter='nearest') => This is the sheet. `nearest` keeps the little squares sharp when the picture is made bigger.
+for name, key in pictures.items(): => Do the lines below for every picture. `name` is its name, and `key` is its number.
+width, height = texture_manager.get_size(key) => How wide and how high is it?
+[L65] world.model_manager.load_textured_rectangle( => Make a rectangle for it to stand on:
+[L66] 'vertex_format_4f', width, height, name, name) => just as big, with this picture, and with the same name.
+if name.startswith(('side', 'ghost')): # look the other way => She only looks to the right in the pictures. The ghost too. So for these, we make a second rectangle.
+[L68] world.model_manager.load_textured_rectangle( => Make another rectangle:
+'vertex_format_4f', width, height, name, f'{name}_left') => with the same picture, but it has `_left` at the end of its name.
+model = world.model_manager.models[f'{name}_left'] => Get it back.
+model.flip_textured_rectangle_horizontally() => Flip it, like in a mirror! Now she looks to the left. We didn't need a new picture.
+# for animation, picture, count, side in ( => Make the animations
+for animation, picture, count, side in ( => Do the lines below for eight animations. We say its name, its picture, how many there are, and if it's flipped:
+('stand', 'down', 1, ''), ('down', 'down', 4, ''), ('up', 'up', 4, ''), => standing, walking down, walking up,
+('right', 'side', 4, ''), ('left', 'side', 4, '_left'), ('gem', 'gem', 7, ''), => walking right, walking left, the gem that shines,
+('ghost_right', 'ghost', 4, ''), ('ghost_left', 'ghost', 4, '_left')): => and the ghost to the right and to the left.
+world.animation_manager.load_animation(animation, count, [ => Make an animation, with this name and this many pictures:
+{'texture': f'{picture}{n}', 'model': f'{picture}{n}{side}', 'duration': 120} => this picture, on this rectangle, for 120 thousandths of a second.
+for n in range(1, count + 1)]) => `n` counts along: 1, 2, 3, up to the last picture.
+# def play(self): => Start to play
+def play(self): => The job that starts a new game. We use it the first time, and also when you play again.
+self.gameworld.clear_entities() => Throw all the old boxes away.
+self.gems, self.lives, self.message = 0, 3, '' => No gems, three lives, and no words.
+self.forest = Forest(self) => Make a new forest. This one line makes all the grass, trees, stones, gems and ghosts!
+self.hero = Hero(self, WIDTH * CELL / 2, HEIGHT * CELL / 2) => Make the hero, in the middle.
+self.ids.camera.entity_to_focus = self.hero.entity_id => Tell the camera to follow her.
+self.ids.camera.look_at((self.hero.x, self.hero.y)) => And to look at her right now.
+self.gameworld.state = 'main' => The game is now in the state `main`. Everybody wakes up.
+# def found_gem(self): => A gem!
+def found_gem(self): => The hero calls this job.
+self.gems += 1 => One more gem.
+self.gameworld.sound_manager.play('gem') => Play the sound.
+if not self.forest.gems: => Are there no gems left?
+self.stop('You found them all!') => Then you win!
+# def caught_by(self, ghost): => A ghost got you
+def caught_by(self, ghost): => The ghost calls this job.
+self.lives -= 1 => One life less.
+self.gameworld.sound_manager.play('ouch') => Play the sound.
+self.forest.ghosts = [other for other in self.forest.ghosts if other is not ghost] => Make a **new** list, with all the other ghosts. We don't take it out of the old list, because `Team` is still walking along that one right now.
+ghost.remove() => Take its picture away.
+if self.lives == 0: => Was that the last life?
+self.stop('The ghosts got you!') => Then the game is over.
+# def stop(self, message): => The end
+def stop(self, message): => The job for the end of the game.
+self.message = f'{message}\nTap to play again' => Show the words. `\n` means "go on in the next line".
+self.gameworld.state = 'game over' => Now the game is in the state `game over`. Everybody takes a nap.
+# def on_touch_down(self, touch): => When you tap
+def on_touch_down(self, touch): => Kivy calls this job when you tap.
+if self.message: => Are there words on the screen? Then the game is over.
+[on_touch_down] self.play() => Play again.
+[on_touch_down] else: => If not:
+self.on_touch_move(touch) => do the same as when your finger moves.
+def on_touch_move(self, touch): => Kivy calls this job when your finger moves.
+self.hero.go(touch.x - self.center_x, touch.y - self.center_y) => She is always in the middle of the screen. So the way from the middle to your finger is the way to go!
+def on_touch_up(self, touch): => Kivy calls this job when you let go.
+self.hero.go(0, 0) => Stand still.
+# def on_key_down(self, window, key, *more): => When you press a key
+def on_key_down(self, window, key, *more): => The window calls this job. `*more` catches things that we don't need.
+if key in KEYS: => Is it an arrow key?
+self.keys.add(key) => Put it in the bag of keys that you hold down.
+self.follow_keys() => And go that way.
+def on_key_up(self, window, key, *more): => The window calls this job when you let go of a key.
+self.keys.discard(key) => Take it out of the bag. If it's not in there, nothing happens.
+def follow_keys(self): => Which way do all the keys together say?
+arrows = [KEYS[key] for key in self.keys] => Get the way of every key that you hold down.
+self.hero.go(sum(x for x, y in arrows), sum(y for x, y in arrows)) => Add them all up. Up and right together is a slanted way!
+# class YourAppNameApp(App): => The app | The app is the program that you start. It opens the window, and puts the game in it.
+class YourAppNameApp(App): => The plan of our app. Kivy looks for the file `yourappname.kv`.
+def build(self): => Kivy calls this job when the app starts.
+Window.clearcolor = (.09, .31, .27, 1) => Paint the window dark green, like the forest.
+return Game() => Make our game, and hand it to Kivy.

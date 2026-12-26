@@ -1,4 +1,42 @@
 # cython: embedsignature=True
+'''
+The systems that draw.
+
+Every renderer draws the entities that have its component. They differ in what
+they read from other systems: Renderer uses only the position, RotateRenderer
+also the rotation, and so on for scale and color. Use the one that has just
+what you need, because it sends the least data to the graphics card.
+
+The renderers with Poly in their name draw colored shapes without a texture.
+The components of all of them are RenderComponent.
+
+What is inside:
+
+- **RenderComponent**: The component associated with various renderers
+  including: Renderer and RotateRenderer.
+- **Renderer**: Draws entities with a texture at their position.
+- **RotateRenderer**: Draws entities with a texture that can be rotated.
+- **RotateScaleRenderer**: Draws entities with a texture that can be rotated
+  and scaled.
+- **RotateColorRenderer**: Draws entities with a texture that can be rotated
+  and tinted with a color.
+- **RotateColorScaleRenderer**: Draws entities with a texture that can be
+  rotated, scaled and tinted with a color.
+- **ColorRenderer**: Draws entities with a texture that can be tinted with a
+  color.
+- **PolyRenderer**: Draws shapes without a texture, in the colors of their
+  vertices.
+- **RotatePolyRenderer**: Draws shapes without a texture that can be rotated.
+- **RotateColorScalePolyRenderer**: Draws shapes without a texture that can be
+  rotated, scaled and tinted with a color.
+- **ColorPolyRenderer**: Draws shapes without a texture that can be tinted with
+  a color.
+- **ScaledPolyRenderer**: Draws shapes without a texture that can be scaled and
+  tinted with a color.
+- **LerpScaledPolyRenderer**: Draws shapes without a texture that can be scaled
+  and tinted with a color, at a position between the last and the current one.
+'''
+
 from cpython cimport bool
 from kivy.properties import (
     BooleanProperty, StringProperty, NumericProperty, ListProperty
@@ -46,6 +84,10 @@ from functools import partial
 
 
 cdef float lerp(float v0, float v1, float t) noexcept:
+    '''
+    Returns the value between **v0** and **v1** at **t**, where 0 is v0 and 1
+    is v1.
+    '''
     return (1.-t)*v0 + t * v1
 
 cdef class RenderComponent(MemComponent):
@@ -54,48 +96,21 @@ cdef class RenderComponent(MemComponent):
     other types of models as well. If not using for sprites, ignore **width**,
     **height**, and **texture_key** properties as they are designed for
     convenience when working with textured quads. Prefer instead to modify the
-    properties of the **vert_mesh** directly.
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is
-        unattached.
-
-        **width** (float): The width of the sprite.
-
-        **height** (float): The height of the sprite.
-
-        **batch_id** (unsigned int): The batch the entity is assigned to. Read
-        Only. If the entity is not currently batched will be <unsigned int>-1.
-
-        **attribute_count** (unsigned int): The number of attributes in the
-        vertex format for the model.
-
-        **texture_key** (str): The name of the texture for this component. If
-        there is no texture None will be returned.
-
-        **render** (bool): Whether or not this entity should actually be
-        rendered.
-
-        **vertex_count** (unsigned int): The number of vertices in the current
-        model (the **vert_mesh**). You should not modify the number of vertices
-        while an entity is batched.
-
-        **index_count** (unsigned int): The number of indices in the current
-        model (the **vert_mesh**). You should not modify the number of indices
-        while an entity is batched.
-
-        **vert_mesh** (VertMesh): The actual VertMesh object containing the
-        model information for this component.
+    properties of the **model** directly.
     '''
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef RenderStruct* data = <RenderStruct*>self.pointer
         return data.entity_id
 
     @property
     def width(self):
+        '''float: The width of the sprite.'''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         cdef VertexModel model = <VertexModel>component_data.model
         return fabs(model[0].pos[0]*2.)
@@ -115,6 +130,7 @@ cdef class RenderComponent(MemComponent):
 
     @property
     def height(self):
+        '''float: The height of the sprite.'''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         cdef VertexModel model = <VertexModel>component_data.model
         return fabs(model[0].pos[1]*2.)
@@ -134,12 +150,20 @@ cdef class RenderComponent(MemComponent):
 
     @property
     def batch_id(self):
+        '''
+        unsigned int: The batch the entity is assigned to. Read Only. If the
+        entity is not currently batched will be <unsigned int>-1.
+        '''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         return component_data.batch_id
 
 
     @property
     def texture_key(self):
+        '''
+        str: The name of the texture for this component. If there is no texture
+        None will be returned.
+        '''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         if component_data.texkey == <unsigned int>-1:
             return None
@@ -178,6 +202,7 @@ cdef class RenderComponent(MemComponent):
 
     @property
     def render(self):
+        '''bool: Whether or not this entity should actually be rendered.'''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         return component_data.render
 
@@ -192,6 +217,10 @@ cdef class RenderComponent(MemComponent):
 
     @property
     def vertex_count(self):
+        '''
+        unsigned int: The number of vertices in the current model. You should
+        not modify the number of vertices while an entity is batched.
+        '''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         cdef VertexModel model = <VertexModel>component_data.model
         return model._vertex_count
@@ -208,6 +237,10 @@ cdef class RenderComponent(MemComponent):
 
     @property
     def index_count(self):
+        '''
+        unsigned int: The number of indices in the current model. You should
+        not modify the number of indices while an entity is batched.
+        '''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         cdef VertexModel model = <VertexModel>component_data.model
         return model._index_count
@@ -224,6 +257,10 @@ cdef class RenderComponent(MemComponent):
 
     @property
     def model(self):
+        '''
+        VertexModel: The model that is drawn. It can be shared with other
+        entities.
+        '''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         cdef VertexModel model = <VertexModel>component_data.model
         return model
@@ -245,6 +282,9 @@ cdef class RenderComponent(MemComponent):
 
 cdef class Renderer(StaticMemGameSystem):
     '''
+    Draws entities with a texture at their position. This is the base of all
+    renderers.
+
     Processing Depends On: PositionSystem2D, Renderer
 
     The basic KivEnt renderer draws with the VertexFormat4F:
@@ -255,105 +295,115 @@ cdef class Renderer(StaticMemGameSystem):
             GLfloat[2] pos
             GLfloat[2] uvs
 
-    Entities will be batched into groups of up to **maximum_vertices**, if
+    Entities will be batched into groups that fit in **size_of_batches**, if
     they can share the source of texture. This GameSystem is only
     dependent on its own component and the PositionComponent2D.
 
     If you want a static renderer, set **frame_count** to 1 and **updateable**
     to false.
-
-    **Attributes:**
-        **shader_source** (StringProperty): Path to the .glsl to be used, do
-        include '.glsl' in the name. You must ensure that your shader matches
-        your vertex format or you will have problems.
-
-        **maximum_vertices** (NumericProperty): The maximum number of vertices
-        that will be placed in a batch.
-
-        **attribute_count** (NumericProperty): The number of attributes each
-        vertex will contain. Computed automatically inside
-        calculate_vertex_format.
-
-        **vertex_format** (dict): describes format of data sent to shaders,
-        generated automatically based on do_rotate, do_scale, do_color
-
-        **blend_factor_source** (NumericProperty): Sets the Blend Source. for
-        a visual exploration of this concept visit :
-        http://www.andersriggelsen.dk/glblendfunc.php
-        Options Include:
-        GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR,
-        GL_ONE_MINUS_SRC_ALPHA, GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA,
-        GL_DST_COLOR, GL_ONE_MINUS_DST_COLOR
-
-        **blend_factor_dest** (NumericProperty): Sets the Blend Dest.
-        See blend_factor_sourc for more details.
-
-        **reset_blend_factor_source** (NumericProperty): The blend source
-        will be reset to this after drawing this canvas.
-        See blend_factor_source for more details.
-
-        **reset_blend_factor_dest** (NumericProperty): The blend dest
-        will be reset to this after drawing this canvas.
-        See blend_factor_source for more details.
-
-        **smallest_vertex_count** (NumericProperty, should be int): Used to
-        estimate the number of entities that can fit in each batch at max,
-        batch ComponentPointerAggregator will then be **size_of_batches** //
-        **smallest_vertex_count** * **vertex_format_size**.
-
-        **max_batches** (NumericProperty, should be int): The maximum number
-        of space to reserve for this renderer. Will be **max_batches** *
-        **frame_count** * **size_of_batches**.
-
-        **size_of_batches** (NumericProperty): Size in kibibytes of each batch.
-
-        **vertex_format_size** (NumericProperty): The size in bytes of the
-        vertex_format to be used. Will typically be the result of calling
-        sizeof on the struct being used.
-
-        **frame_count** (NumericProperty, should be int): The number of frames
-        to multibuffer.
-
-        **force_update** (BooleanProperty): Set force_update if you want to be
-        sure an Entity is drawn immediately upon being added instead of waiting
-        for the next update tick. Useful if you want to have a static renderer,
-        or if you are adding and removing an Entity every frame.
-
-        **static_rendering** (BooleanProperty): Set static_rendering to True,
-        if you do not want to redraw every Entity every frame. Usually used
-        in combination with force_update = True.
-
-        **update_trigger** (function): Invoke update_trigger if you want to
-        force the renderer to redraw a frame. force_update = True will call
-        update_trigger automatically on batching and unbatching of an Entity.
-
-    **Attributes: (Cython Access Only)**
-        **attribute_count** (unsigned int): The number of attributes in the
-        VertMesh format for this renderer. Defaults to 4 (x, y, u, v).
-
-        **batch_manager** (BatchManager): The BatchManager that is responsible
-        for actually submitting vertex data to the GPU.
-
     '''
     system_id = StringProperty('renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     renderable = BooleanProperty(True)
+    '''
+    If True, the GameWorld adds the canvas of this system to its **gameview**.
+    '''
+
     static_rendering = BooleanProperty(False)
+    '''
+    Set static_rendering to True, if you do not want to redraw every Entity
+    every frame. Usually used in combination with force_update = True.
+    '''
+
     force_update = BooleanProperty(False)
+    '''
+    Set force_update if you want to be sure an Entity is drawn immediately upon
+    being added instead of waiting for the next update tick. Useful if you want
+    to have a static renderer, or if you are adding and removing an Entity
+    every frame.
+    '''
+
     max_batches = NumericProperty(20)
+    '''
+    The maximum number of space to reserve for this renderer. Will be
+    **max_batches** * **frame_count** * **size_of_batches**.
+    '''
+
     size_of_batches = NumericProperty(256)
+    '''Size in kibibytes of each batch.'''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat4F))
+    '''
+    The size in bytes of the vertex_format to be used. Will typically be the
+    result of calling sizeof on the struct being used.
+    '''
+
     frame_count = NumericProperty(2)
+    '''The number of frames to multibuffer.'''
+
     smallest_vertex_count = NumericProperty(4)
+    '''
+    Used to estimate the number of entities that can fit in each batch at max,
+    batch ComponentPointerAggregator will then be **size_of_batches** //
+    **smallest_vertex_count** * **vertex_format_size**.
+    '''
+
     system_names = ListProperty(['renderer', 'position'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     shader_source = StringProperty('positionshader.glsl')
+    '''
+    Path to the .glsl to be used, do include '.glsl' in the name. You must
+    ensure that your shader matches your vertex format or you will have
+    problems.
+    '''
+
     model_format = StringProperty('vertex_format_4f')
+    '''
+    Name of the vertex format that models for this renderer have to be loaded
+    with.
+    '''
+
     blend_factor_source = NumericProperty(GL_SRC_ALPHA)
+    '''
+    Sets the Blend Source. for a visual exploration of this concept visit :
+    http://www.andersriggelsen.dk/glblendfunc.php Options Include:
+    GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR,
+    GL_ONE_MINUS_SRC_ALPHA, GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA, GL_DST_COLOR,
+    GL_ONE_MINUS_DST_COLOR
+    '''
+
     blend_factor_dest = NumericProperty(GL_ONE_MINUS_SRC_ALPHA)
+    '''Sets the Blend Dest. See blend_factor_source for more details.'''
+
     reset_blend_factor_source = NumericProperty(GL_SRC_ALPHA)
+    '''
+    The blend source will be reset to this after drawing this canvas. See
+    blend_factor_source for more details.
+    '''
+
     reset_blend_factor_dest = NumericProperty(GL_ONE_MINUS_SRC_ALPHA)
+    '''
+    The blend dest will be reset to this after drawing this canvas. See
+    blend_factor_source for more details.
+    '''
+
     type_size = NumericProperty(sizeof(RenderStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(RenderComponent)
+    '''Class of the Python objects that wrap the components.'''
 
     def __init__(self, **kwargs):
         self.canvas = RenderContext(use_parent_projection=True,
@@ -370,6 +420,11 @@ cdef class Renderer(StaticMemGameSystem):
 
     @property
     def update_trigger(self):
+        '''
+        function: Invoke update_trigger if you want to force the renderer to
+        redraw a frame. force_update = True will call update_trigger
+        automatically on batching and unbatching of an Entity.
+        '''
         return self.update_trigger
 
     def _set_blend_func(self, instruction):
@@ -408,6 +463,14 @@ cdef class Renderer(StaticMemGameSystem):
         self.canvas.shader.source = value
 
     def clear_component(self, unsigned int component_index):
+        '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef RenderStruct* pointer = <RenderStruct*>memory_zone.get_pointer(
             component_index)
@@ -436,13 +499,32 @@ cdef class Renderer(StaticMemGameSystem):
         return <void*>self.batch_manager
 
     def allocate(self, Buffer master_buffer, dict reserve_spec):
+        '''
+        Overrides StaticMemGameSystem's allocate to set up the batches as well.
+
+        Args:
+            master_buffer (Buffer): The buffer the memory is taken from.
+
+            reserve_spec (dict): Number of components for each zone.
+        '''
         super().allocate(master_buffer, reserve_spec)
         self.setup_batch_manager(master_buffer)
 
     def get_system_size(self):
+        '''
+        Returns the memory in bytes that is used by the components and the
+        batches.
+        '''
         return super().get_system_size() + self.batch_manager.get_size()
 
     def get_size_estimate(self, dict reserve_spec):
+        '''
+        Returns the memory in KiB that the components and the batches will
+        need.
+
+        Args:
+            reserve_spec (dict): Number of components for each zone.
+        '''
         cdef unsigned int total = super().get_size_estimate(
             reserve_spec)
         cdef unsigned int count = len(self.system_names)
@@ -461,6 +543,10 @@ cdef class Renderer(StaticMemGameSystem):
     cdef void* _init_component(self, unsigned int component_index,
         unsigned int entity_id, bool render, VertexModel model,
         unsigned int texkey) except NULL:
+        '''
+        Writes the values for a new component to its struct. Used by
+        **init_component**.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef RenderStruct* pointer = <RenderStruct*>memory_zone.get_pointer(
             component_index)
@@ -611,6 +697,14 @@ cdef class Renderer(StaticMemGameSystem):
                 mesh_instruction.flag_update()
 
     def remove_component(self, unsigned int component_index):
+        '''
+        Removes the component from the aggregator of this system before it is
+        cleared and its slot is made available again.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            removed.
+        '''
         cdef IndexedMemoryZone components = self.imz_components
         cdef RenderStruct* pointer = <RenderStruct*>components.get_pointer(
             component_index)
@@ -712,6 +806,8 @@ cdef class Renderer(StaticMemGameSystem):
 
 cdef class RotateRenderer(Renderer):
     '''
+    Draws entities with a texture that can be rotated.
+
     Processing Depends On: PositionSystem2D, RotateSystem2D, RotateRenderer
 
     The renderer draws with the VertexFormat7F:
@@ -731,10 +827,30 @@ cdef class RotateRenderer(Renderer):
     '''
     system_names = ListProperty(['rotate_renderer', 'position',
         'rotate'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('rotate_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat7F))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
 
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format of this renderer.
+        Called while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat7F), *vertex_format_7f)
         self.batch_manager = BatchManager(
@@ -746,6 +862,16 @@ cdef class RotateRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -815,6 +941,8 @@ cdef class RotateRenderer(Renderer):
 
 cdef class RotateScaleRenderer(RotateRenderer):
     '''
+    Draws entities with a texture that can be rotated and scaled.
+
     Processing Depends On: PositionSystem2D, RotateSystem2D, ScaleSystem2D, RotateScaleRenderer
 
     The renderer draws with the VertexFormat7F:
@@ -834,10 +962,30 @@ cdef class RotateScaleRenderer(RotateRenderer):
     '''
     system_names = ListProperty(['rotate_scale_renderer', 'position',
         'rotate', 'scale'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('rotate_scale_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
     
     
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -910,6 +1058,8 @@ cdef class RotateScaleRenderer(RotateRenderer):
 
 cdef class RotateColorRenderer(Renderer):
     '''
+    Draws entities with a texture that can be rotated and tinted with a color.
+
     Processing Depends On: PositionSystem2D, RotateSystem2D,
     ColorSystem, RotateColorRenderer
 
@@ -931,10 +1081,30 @@ cdef class RotateColorRenderer(Renderer):
     '''
     system_names = ListProperty(['rotate_color_renderer', 'position',
         'rotate', 'color'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('rotate_color_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat7F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
     
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format of this renderer.
+        Called while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat7F4UB), *vertex_format_7f4ub)
         self.batch_manager = BatchManager(
@@ -946,6 +1116,16 @@ cdef class RotateColorRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -1022,6 +1202,9 @@ cdef class RotateColorRenderer(Renderer):
 
 cdef class RotateColorScaleRenderer(RotateColorRenderer):
     '''
+    Draws entities with a texture that can be rotated, scaled and tinted with a
+    color.
+
     Processing Depends On: PositionSystem2D, RotateSystem2D,
     ColorSystem, ScaleSystem2D, RotateColorRenderer
 
@@ -1043,10 +1226,30 @@ cdef class RotateColorScaleRenderer(RotateColorRenderer):
     '''
     system_names = ListProperty(['rotate_color_scale_renderer', 'position',
         'rotate', 'color', 'scale'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('rotate_color_scale_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
     
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -1126,6 +1329,8 @@ cdef class RotateColorScaleRenderer(RotateColorRenderer):
 
 cdef class ColorRenderer(Renderer):
     '''
+    Draws entities with a texture that can be tinted with a color.
+
     Processing Depends On: PositionSystem2D, ColorSystem, ColorRenderer
 
     The renderer draws with the VertexFormat8F:
@@ -1140,10 +1345,30 @@ cdef class ColorRenderer(Renderer):
     '''
     system_names = ListProperty(['color_renderer', 'position',
         'color'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('color_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat4F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
 
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format of this renderer.
+        Called while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat4F4UB), *vertex_format_4f4ub)
         self.batch_manager = BatchManager(
@@ -1155,6 +1380,16 @@ cdef class ColorRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -1226,11 +1461,14 @@ cdef class ColorRenderer(Renderer):
 
 cdef unsigned char blend_integer_colors(unsigned char color1,
                                         unsigned char color2) noexcept:
+    '''Multiplies two color values, where 255 stands for 1.'''
     return <unsigned char>((<float>color1 / 255.) * (
                            <float>color2 / 255.) * 255)
 
 cdef class PolyRenderer(Renderer):
     '''
+    Draws shapes without a texture, in the colors of their vertices.
+
     Processing Depends On: PositionSystem2D, PolyRenderer
 
     The renderer draws with the VertexFormat2F4UB:
@@ -1243,11 +1481,36 @@ cdef class PolyRenderer(Renderer):
 
     '''
     system_names = ListProperty(['poly_renderer', 'position'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('poly_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     model_format = StringProperty('vertex_format_2f4ub')
+    '''
+    Name of the vertex format that models for this renderer have to be loaded
+    with.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat2F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
     
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format of this renderer.
+        Called while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat2F4UB), *vertex_format_2f4ub)
         self.batch_manager = BatchManager(
@@ -1259,6 +1522,16 @@ cdef class PolyRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -1326,6 +1599,8 @@ cdef class PolyRenderer(Renderer):
 
 cdef class RotatePolyRenderer(Renderer):
     '''
+    Draws shapes without a texture that can be rotated.
+
     Processing Depends On: PositionSystem2D, RotateSystem2D, RotatePolyRenderer
 
     The renderer draws with the VertexFormat5F:
@@ -1340,11 +1615,36 @@ cdef class RotatePolyRenderer(Renderer):
 
     '''
     system_names = ListProperty(['rotate_poly_renderer', 'position', 'rotate'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('rotate_poly_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     model_format = StringProperty('vertex_format_2f4ub')
+    '''
+    Name of the vertex format that models for this renderer have to be loaded
+    with.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat5F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
 
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format of this renderer.
+        Called while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat5F4UB), *vertex_format_5f4ub)
         self.batch_manager = BatchManager(
@@ -1356,6 +1656,16 @@ cdef class RotatePolyRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -1429,6 +1739,9 @@ cdef class RotatePolyRenderer(Renderer):
 
 cdef class RotateColorScalePolyRenderer(RotatePolyRenderer):
     '''
+    Draws shapes without a texture that can be rotated, scaled and tinted with
+    a color.
+
     Processing Depends On: PositionSystem2D, RotateSystem2D, ColorSystem,
     ScaleSystem2D, RotateColorScalePolyRenderer
 
@@ -1444,11 +1757,38 @@ cdef class RotateColorScalePolyRenderer(RotatePolyRenderer):
 
     '''
     system_names = ListProperty(['rotate_color_scale_poly_renderer', 'position', 'rotate', 'color', 'scale'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('rotate_color_scale_poly_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     model_format = StringProperty('vertex_format_2f4ub')
+    '''
+    Name of the vertex format that models for this renderer have to be loaded
+    with.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat5F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -1525,6 +1865,8 @@ cdef class RotateColorScalePolyRenderer(RotatePolyRenderer):
 
 cdef class ColorPolyRenderer(Renderer):
     '''
+    Draws shapes without a texture that can be tinted with a color.
+
     Processing Depends On: PositionSystem2D, ColorSystem, ColorPolyRenderer
 
     The renderer draws with the VertexFormat2F4UB:
@@ -1537,11 +1879,36 @@ cdef class ColorPolyRenderer(Renderer):
 
     '''
     system_names = ListProperty(['color_poly_renderer', 'position', 'color'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('color_poly_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     model_format = StringProperty('vertex_format_2f4ub')
+    '''
+    Name of the vertex format that models for this renderer have to be loaded
+    with.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat2F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
     
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format of this renderer.
+        Called while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat2F4UB), *vertex_format_2f4ub)
         self.batch_manager = BatchManager(
@@ -1553,6 +1920,16 @@ cdef class ColorPolyRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -1630,6 +2007,8 @@ cdef class ColorPolyRenderer(Renderer):
 
 cdef class ScaledPolyRenderer(Renderer):
     '''
+    Draws shapes without a texture that can be scaled and tinted with a color.
+
     Processing Depends On: PositionSystem2D, PolyRenderer
 
     The renderer draws with the VertexFormat2F4UB:
@@ -1642,11 +2021,36 @@ cdef class ScaledPolyRenderer(Renderer):
 
     '''
     system_names = ListProperty(['scaled_poly_renderer', 'position', 'scale', 'color'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('scaled_poly_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     model_format = StringProperty('vertex_format_2f4ub')
+    '''
+    Name of the vertex format that models for this renderer have to be loaded
+    with.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat2F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
     
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format of this renderer.
+        Called while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat2F4UB), *vertex_format_2f4ub)
         self.batch_manager = BatchManager(
@@ -1658,6 +2062,16 @@ cdef class ScaledPolyRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key
@@ -1741,6 +2155,12 @@ cdef class ScaledPolyRenderer(Renderer):
 
 cdef class LerpScaledPolyRenderer(Renderer):
     '''
+    Draws shapes without a texture that can be scaled and tinted with a color,
+    at a position between the last and the current one. This keeps movement
+    smooth when a frame falls between two updates. It needs a second
+    PositionSystem2D with the system_id last_position, which the game has to
+    keep up to date.
+
     Processing Depends On: PositionSystem2D, PolyRenderer
 
     The renderer draws with the VertexFormat2F4UB:
@@ -1754,11 +2174,36 @@ cdef class LerpScaledPolyRenderer(Renderer):
     '''
     system_names = ListProperty(['scaled_poly_renderer', 'position',
                                  'last_position', 'scale', 'color'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     system_id = StringProperty('scaled_poly_renderer')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     model_format = StringProperty('vertex_format_2f4ub')
+    '''
+    Name of the vertex format that models for this renderer have to be loaded
+    with.
+    '''
+
     vertex_format_size = NumericProperty(sizeof(VertexFormat2F4UB))
+    '''Size in bytes of one vertex in the vertex format of this renderer.'''
 
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
+        '''
+        Creates the BatchManager with the vertex format of this renderer.
+        Called while memory is being allocated.
+
+        Args:
+            master_buffer (Buffer): The buffer the batches are allocated
+            from.
+        '''
         cdef KEVertexFormat batch_vertex_format = KEVertexFormat(
             sizeof(VertexFormat2F4UB), *vertex_format_2f4ub)
         self.batch_manager = BatchManager(
@@ -1770,6 +2215,16 @@ cdef class LerpScaledPolyRenderer(Renderer):
 
 
     def update(self, force_update, dt):
+        '''
+        Writes the vertices and indices of every entity that is rendered into
+        the batches.
+
+        Args:
+            force_update (bool): Needed to redraw batches that are static
+            (**static_rendering**).
+
+            dt (float): Time since the last update in seconds.
+        '''
         cdef IndexedBatch batch
         cdef list batches
         cdef unsigned int batch_key

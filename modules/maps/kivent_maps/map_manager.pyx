@@ -1,3 +1,5 @@
+'''Loading and lookup of TileMap objects by name.'''
+
 from kivent_core.managers.resource_managers cimport ModelManager
 from kivent_core.managers.animation_manager cimport AnimationManager
 from kivent_core.managers.game_manager cimport GameManager
@@ -10,21 +12,6 @@ cdef class MapManager(GameManager):
     '''
     Manages memory allocation and assigment of map data like the TileStructs
     and ObjStructs.
-
-    **Attributes:**
-        **maps** (dict): A dictionary matching names of the map to TileMaps
-
-    **Attributes (Cython Access Only):**
-        **maps_block** (MemoryBlock): The memory block which stores the structs
-        for a TileMap.
-
-        **animation_manager** (AnimationManager): instance of the gameworld's
-        animation_manager to be used by TileMaps for obtaining animation info.
-
-        **model_manager** (ModelManager): instance of the gameworld's
-        model_manager for obtaining rendering info.
-
-        **allocation_size** (unsigned int): Size of maps_block
     '''
 
     def __init__(self, ModelManager model_manager,
@@ -35,6 +22,17 @@ cdef class MapManager(GameManager):
         self._maps = {}
 
     def allocate(self, master_buffer, gameworld):
+        '''
+        Overrides GameManager's allocate. Reserves the memory for all maps.
+
+        Args:
+            master_buffer (Buffer): The buffer the memory is taken from.
+
+            gameworld (GameWorld): The GameWorld the manager belongs to.
+
+        Return:
+            unsigned int: Number of bytes that were allocated.
+        '''
         cdef MemoryBlock maps_block = MemoryBlock(self.allocation_size, 1, 1)
         maps_block.allocate_memory_with_buffer(master_buffer)
         self.maps_block = maps_block
@@ -96,4 +94,5 @@ cdef class MapManager(GameManager):
 
     @property
     def maps(self):
+        '''dict: A dictionary matching names of the map to TileMaps'''
         return self._maps

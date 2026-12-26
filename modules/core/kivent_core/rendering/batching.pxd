@@ -10,13 +10,28 @@ from kivent_core.managers.resource_managers import texture_manager
 
 
 cdef class IndexedBatch:
+    #: List of FixedFrameData objects for this batch.
     cdef list frame_data
+    #: Every frame rendered (calling **draw_frame**) will increment this by 1.
     cdef unsigned int current_frame
+    #: Number of FixedFrameData objects in the **frame_data** list. The number
+    #: of buffers to use.
     cdef unsigned int frame_count
+    #: Identifier for the texture resource that will be used when drawing the
+    #: entities in this batch. All entities must share the same texture.
     cdef unsigned int tex_key
+    #: The identifier for this batch, will be set by the **BatchManager**
+    #: controlling this batch. Defaults to <unsigned int>-1.
     cdef unsigned int batch_id
+    #: The drawing mode for this batch. Will be one of GL_TRIANGLES, GL_LINES,
+    #: GL_POINTS, GL_TRIANGLE_FAN, GL_LINE_STRIP, GL_LINE_LOOP,
+    #: GL_TRIANGLE_STRIP.
     cdef GLuint mode
+    #: Reference to the actual instruction that will be added to the canvas of
+    #: the parent renderer.
     cdef object mesh_instruction
+    #: Helper object for retrieving pointers to the components of entities
+    #: added to this batch.
     cdef ComponentPointerAggregator entity_components
 
     cdef tuple add_entity(self, unsigned int entity_id, unsigned int num_verts,
@@ -37,24 +52,55 @@ cdef class IndexedBatch:
     cdef void clear_frames(self) except *
 
 cdef class BatchManager:
+    #: The MemoryBlock reserved for holding vertex data of the IndexedBatch.
     cdef MemoryBlock batch_block
+    #: The MemoryBlock reserved for holding indices data of the IndexedBatch.
     cdef MemoryBlock indices_block
+    #: A list containing the active IndexedBatch objects.
     cdef list batches
+    #: A list containing any currently unused batches waiting to be reused.
     cdef list free_batches
+    #: Grouping of batches that share the same texture.
     cdef dict batch_groups
+    #: Reference to the active gameworld, used when creating
+    #: ComponentPointerAggregator to make iterating an IndexedBatch easier when
+    #: rendering.
     cdef object gameworld
+    #: The number of active batches either in use or waiting in the free list
+    #: for reuse.
     cdef unsigned int batch_count
+    #: The maximum number of batches that can be used.
     cdef unsigned int max_batches
+    #: The number of frames that will be multibuffered for each IndexedBatch.
     cdef unsigned int frame_count
+    #: The number of vertices held in each IndexedBatch.
     cdef unsigned int slots_per_block
+    #: The number of indices held in each IndexedBatch. *Note: OpenGL ES2 have
+    #: a limit of 65,535*
     cdef unsigned int index_slots_per_block
+    #: The size of the batch VBO in kibibytes.
     cdef unsigned int vbo_size_in_kb
+    #: The human readable mode of the rendering. Can be 'triangles', 'points',
+    #: 'line_strip', 'line_loop', 'lines', 'triangle_strip', or 'triangle_fan'.
     cdef str mode_str
+    #: The GL translation of the **mode_str**. Will be either GL_TRIANGLES,
+    #: GL_POINTS, GL_LINE_STRIP, GL_LINE_LOOP, GL_LINES, GL_TRIANGLE_STRIP, or
+    #: GL_TRIANGLE_FAN.
     cdef GLuint mode
+    #: The KEVertexFormat containing information for binding the format of the
+    #: vertices during rendering.
     cdef KEVertexFormat vertex_format
+    #: The canvas of the parent GameSystem that all batches will be drawn to.
     cdef object canvas
+    #: List of the system_names that we should write pointers to in the
+    #: ComponentPointerAggregator for rendering.
     cdef list system_names
+    #: The Buffer from which all memory will be allocated.
     cdef Buffer master_buffer
+    #: An estimation of the number of entities that will fit in each batch. The
+    #: ComponentPointerAggregator will be this size per batch. Created during
+    #: initialization by dividing the **slots_per_block** by the
+    #: **smallest_vertex_count** init arg.
     cdef unsigned int ent_per_batch
 
     cdef void set_mode(self, str mode) except *

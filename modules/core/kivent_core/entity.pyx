@@ -1,16 +1,38 @@
 # cython: embedsignature=True
+'''
+The Entity, and the exceptions raised when a component can't be found.
+
+An entity has no data of its own. It is one row of unsigned ints: its
+entity_id, followed by the index of its component in every GameSystem, or
+<unsigned int>-1 where it has none. The Entity class wraps such a row, so that
+components can be accessed as attributes with the system_id of their system.
+
+What is inside:
+
+- **Entity**: Entity is a python object that will allow access to all of the
+  components attached to that particular entity.
+- Exceptions: NoSystemWithNameError, SystemHasNoComponentsError,
+  NoComponentActiveError.
+'''
+
 from kivent_core.systems.staticmemgamesystem cimport MemComponent
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
 
 class NoSystemWithNameError(Exception):
-    pass
+    '''
+    Raised when an entity is asked for a component of a system that doesn't
+    exist.
+    '''
 
 class SystemHasNoComponentsError(Exception):
-    pass
+    '''
+    Raised when an entity is asked for a component of a system that has none,
+    because its **do_components** is False.
+    '''
 
 class NoComponentActiveError(Exception):
-    pass
+    '''Raised when an entity is asked for a component that it doesn't have.'''
 
 cdef class Entity(MemComponent):
     '''Entity is a python object that will allow access to all of the components
@@ -19,20 +41,7 @@ cdef class Entity(MemComponent):
     modify an entity_id. You can access an active entity component by dot
     lookup: for instance entity.position would retrieve the component for
     GameSystem with system_id 'position'. If no component is active for that
-    GameSystem an IndexError will be raised.
-
-    **Attributes:**
-        **entity_id** (int): The entity_id will be assigned on creation by the
-        GameWorld. You will use this number to refer to the entity throughout
-        your Game.
-
-        **load_order** (list): The load order is the order in which GameSystem
-        components should be initialized. When GameWorld.remove_entity is called
-        components will be removed in the reverse of load_order.
-
-        **system_manager** (SystemManager): The SystemManager for the GameWorld.
-        Typically set during GameWorld.init_entity. Not accessible from Python,
-        used internally for retrieving the appropriate index of a GameSystem.
+    GameSystem a NoComponentActiveError will be raised.
     '''
     def __cinit__(self, MemoryBlock memory_block, unsigned int index,
             unsigned int offset):
@@ -40,6 +49,16 @@ cdef class Entity(MemComponent):
         self.system_manager = None
 
     def __getattr__(self, str name):
+        '''
+        Returns the component of this entity in the system with the system_id
+        **name**.
+
+        Raises NoSystemWithNameError if there is no such system,
+        SystemHasNoComponentsError if the system has no components, and
+        NoComponentActiveError if this entity has no component in it. These are
+        not AttributeErrors, so hasattr() raises them as well instead of
+        returning False.
+        '''
         system_manager = self.system_manager
         cdef unsigned int system_index = system_manager.get_system_index(name)
         if system_index == -1:
@@ -62,10 +81,19 @@ cdef class Entity(MemComponent):
 
     @property
     def entity_id(self):
+        '''
+        int: The entity_id will be assigned on creation by the GameWorld. You
+        will use this number to refer to the entity throughout your Game.
+        '''
         return self._id
 
     @property
     def load_order(self):
+        '''
+        list: The load order is the order in which GameSystem components should
+        be initialized. When GameWorld.remove_entity is called components will
+        be removed in the reverse of load_order.
+        '''
         return self._load_order
 
     @load_order.setter

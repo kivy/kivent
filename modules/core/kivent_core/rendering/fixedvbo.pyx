@@ -1,4 +1,17 @@
 # cython: embedsignature=True
+'''
+Vertex buffer objects with a fixed size.
+
+A FixedVBO uses memory that was already allocated, so no data has to be copied
+in Python before it is sent to the graphics card.
+
+What is inside:
+
+- **FixedVBO**: This is a VBO that has a fixed size for the amount of vertex
+  data.
+- Exceptions: VBOTargetException, VBOUsageException.
+'''
+
 from kivy.graphics.context cimport Context, get_context
 from kivy.graphics.cgl cimport (GL_ARRAY_BUFFER, GL_STREAM_DRAW,
     GL_ELEMENT_ARRAY_BUFFER, cgl)
@@ -11,10 +24,13 @@ cdef short V_NEEDUPLOAD = 1 << 1
 cdef short V_HAVEID = 1 << 2
 
 class VBOTargetException(Exception):
-    pass
+    '''
+    Raised when a FixedVBO is created with a target other than 'array' or
+    'elements'.
+    '''
 
 class VBOUsageException(Exception):
-    pass
+    '''Raised when a FixedVBO is created with a usage other than 'stream'.'''
 
 
 
@@ -25,34 +41,6 @@ cdef class FixedVBO:
     upload a different amount of data per-frame to GL. This allows us to render
     up to the maximum amount that will fill MemoryBlock without having to
     reallocate memory on the cpu side of things.
-
-    **Attributes: (Cython Access Only)**
-        **memory_block** (MemoryBlock): MemoryBlock holding the data for this
-        VBO.
-
-        **usage** (int): The usage hint for this VBO, currently only
-        GL_STREAM_DRAW is supported. Pass in 'stream' when initializing.
-        Any other argument will raise VBOUsageException.
-
-        **target** (int): The target of the buffer when binding. Can be either
-        GL_ARRAY_BUFFER or GL_ELEMENT_ARRAY_BUFFER at the moment. When
-        initializing pass in either 'array' or 'elements' respectively. Any
-        other argument with raise a VBOTargetException
-
-        **flags** (short): State used by Kivy during rendering.
-
-        **id** (GLuint): The id assigned by GL for this buffer. Returned from
-        glGenBuffers.
-
-        **size_last_frame** (unsigned int): The number of elements rendered
-        during the last frame. Used to determine whether we should
-        glBufferData or glBufferSubData when updating the vbo.
-
-        **data_size** (unsigned int): The amount of data to be rendered next
-        frame.
-
-        **vertex_format** (KEVertexFormat): The object containing data about
-        the vertex format for this VBO.
     '''
 
     def __cinit__(self, KEVertexFormat vertex_format, MemoryBlock memory_block,

@@ -1,4 +1,23 @@
 # cython: embedsignature=True
+'''
+The register of all GameSystem in a GameWorld.
+
+The SystemManager translates a system_id to the index of the system, and stores
+the order in which systems are updated and how many components each needs in
+each zone. SystemConfig holds these numbers for one system.
+
+What is inside:
+
+- **ZoneConfig**: Stores the configuration information for a zone in the
+  GameWorld's GameSystems.
+- **SystemConfig**: Organizes the ZoneConfigs for a GameWorld.
+- **SystemManager**: Manages the GameSystems attached to the GameWorld as well
+  as the zone configuration for systems which use the IndexedMemoryZone for
+  holding entity data.
+- Exceptions: ZoneAlreadyAddedError, SystemAlreadyAddedError,
+  TooManySystemsError.
+'''
+
 from kivent_core.managers.game_manager cimport GameManager
 '''
 GameWorld uses these system management classes to keep track of the GameSystems
@@ -11,14 +30,6 @@ cdef unsigned int DEFAULT_COUNT = 10000
 cdef class ZoneConfig:
     '''Stores the configuration information for a zone in the GameWorld's
     GameSystems.
-
-    **Attributes: (Cython Access Only)**
-        **count** (unsigned int): Number of entities in this zone.
-
-        **zone_name** (str): Name of the zone.
-
-        **systems** (list): List of the names of the GameSystem that will
-        reserve space for this zone.
     '''
 
     def __cinit__(self, str name, unsigned int count):
@@ -37,18 +48,16 @@ cdef class ZoneConfig:
         self.systems = []
 
 class ZoneAlreadyAddedError(Exception):
-    pass
+    '''Raised when a zone is added that already exists.'''
 
 class SystemAlreadyAddedError(Exception):
-    pass
+    '''
+    Raised when a system is added with a system_id that is already in use.
+    '''
 
 cdef class SystemConfig:
     '''Organizes the ZoneConfigs for a GameWorld. Responsible for adding
     new zones to the GameWorld and adding systems to those zones.
-
-    **Attributes: (Cython Access Only)**
-        **zone_configs** (dict): Hashmap of ZoneConfig objects stored by
-        keys of the zone_name (str).
     '''
 
     def __cinit__(self):
@@ -109,7 +118,10 @@ cdef class SystemConfig:
 
 
 class TooManySystemsError(Exception):
-    pass
+    '''
+    Raised when there are more systems than **system_count** of the GameWorld
+    allows.
+    '''
 
 cdef class SystemManager(GameManager):
     '''Manages the GameSystems attached to the GameWorld as well as the zone
@@ -125,45 +137,21 @@ cdef class SystemManager(GameManager):
     will take up the first N spaces in the systems list, with non-component
     systems appearing afterwards. There is no limit to the number of
     non-component GameSystem.
-
-    **Attributes: (Cython Acces Only)**
-        **systems** (list): List of the currently active systems, unused
-        slots will have a value of None.
-
-        **system_index** (dict): Maps the name of the systems to their index
-        in the systems list, which corresponds to the component index in the
-        gameworld.entities IndexedMemoryZone.
-
-        **system_config** (SystemConfig): Manages the zone counts for each
-        GameSystem that makes use of the IndexedMemoryZone.
-
-        **system_count** (unsigned int): The number of component systems
-        with space reserved in the gameworld.entities IndexedMemoryZone.
-
-        **current_count** (unsigned int): The number of component systems
-        currently in use.
-
-        **free_indices** (list): List used internally to track component system
-        slots that have had their system removed and are available for reuse.
-
-        **first_non_component_index** (unsigned int): Start of the non-component
-        systems in the systems list.
-
-        **free_non_component_indices** (list): List used internally to track
-        slots for systems that have been removed that do not use components.
-
-        **update_order** (list): *Accessible from Python*. Provides a list of
-        indices that dictate the order the GameWorld should update the systems
-        in. When setting provide the system_name and internally the appropriate
-        index will be found. From cython you can work directly with the
-        **_update_order** attribute.
     '''
 
     def __getitem__(self, str name):
+        '''Returns the GameSystem with the system_id **name**.'''
         return self.systems[self.get_system_index(name)]
 
     @property
     def update_order(self):
+        '''
+        list: *Accessible from Python*. Provides a list of indices that dictate
+        the order the GameWorld should update the systems in. When setting
+        provide the system_name and internally the appropriate index will be
+        found. From cython you can work directly with the **_update_order**
+        attribute.
+        '''
         return self._update_order
 
     @update_order.setter

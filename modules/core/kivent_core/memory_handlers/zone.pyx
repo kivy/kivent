@@ -1,3 +1,10 @@
+'''
+The MemoryZone, which has one MemoryPool for every zone.
+
+Zones keep entities of the same kind next to each other in memory, and limit
+how many there can be of each kind.
+'''
+
 from kivent_core.memory_handlers.membuffer cimport Buffer
 from kivent_core.memory_handlers.pool cimport MemoryPool
 from kivent_core.memory_handlers.block cimport MemoryBlock
@@ -8,29 +15,6 @@ cdef class MemoryZone:
     ensure all objects with one processing pattern are stored together. Like
     MemoryPool data storage will appear contiguous, however internally there
     may be some space in between each zone's MemoryPool.
-
-    **Attributes: (Cython Access Only)**
-        **block_size_in_kb** (unsigned int): The size of each MemoryBlock that
-        makes up the pools.
-
-        **memory_pools** (dict): dict storing the MemoryPool for each zone.
-        key is the index of the MemoryPool (the order in which it was
-        initialized).
-
-        **reserved_ranges** (list): list of tuples representing the start
-        and ending indices of each individual MemoryPool.
-
-        **count** (unsigned int): The total number of slots available across
-        all MemoryPool.
-
-        **reserved_names** (list): List storing the name of each pool, ordered
-        by index of pool.
-
-        **reserved_count** (unsigned int): The total number of MemoryPool
-        reserved.
-
-        **master_buffer** (Buffer):  The Buffer from which all MemoryPool will
-        be allocated.
     '''
     def __cinit__(self, unsigned int block_size_in_kb, Buffer master_buffer,
         unsigned int type_size, dict desired_counts):

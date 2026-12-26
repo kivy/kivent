@@ -1,3 +1,11 @@
+'''
+Loading of SVG files as models.
+
+The SVG class reads the elements of a file and turns them into triangles. The
+result is a list of SVGModelInfo objects, which the ModelManager can load as
+VertexModel. Based on the SVG support of Kivy.
+'''
+
 __all__ = ("Svg", )
 
 include "common.pxi"

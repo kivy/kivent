@@ -32,10 +32,12 @@ ctypedef struct ProjectileWeapon:
 
 
 cdef class Weapon:
+    #: Pointer to the ProjectileWeapon struct.
     cdef ProjectileWeapon *weapon_pointer
 
 
 cdef class WeaponTemplate:
+    #: The struct that is copied to the component of an entity.
     cdef ProjectileWeapon weapon_data
     cdef Weapon weapon
 
@@ -54,7 +56,9 @@ cdef class ProjectileWeaponComponent(MemComponent):
 
 cdef class ProjectileWeaponSystem(StaticMemGameSystem):
     cdef dict weapon_templates
+    #: Display names of the weapons by display_name_id.
     cdef list weapon_display_names
+    #: Number of templates, used as the next display_name_id.
     cdef int weapon_count
     cdef void copy_template_to_weapon(self, str template_name, 
         ProjectileWeapon *weapon) except *

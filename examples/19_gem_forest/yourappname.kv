@@ -1,0 +1,58 @@
+#:import join os.path.join
+#:import ASSETS forest.ASSETS
+
+<Game>:
+    GameWorld:
+        id: gameworld
+        gamescreenmanager: screens
+        size_of_gameworld: 100 * 1024
+        zones: {'general': 1000}
+        PositionSystem2D:
+            gameworld: gameworld
+            zones: ['general']
+        AnimationSystem:
+            gameworld: gameworld
+            zones: ['general']
+        Team:
+            system_id: 'team'
+            gameworld: gameworld
+            updateable: True
+            do_components: False
+        GameView:
+            id: camera
+            system_id: 'camera'
+            gameworld: gameworld
+            size: root.size
+            window_size: root.size
+            camera_scale: 600 / max(1, root.height)
+            camera_speed_multiplier: 5
+            do_scroll_lock: False
+            render_system_order: ['renderer', 'ground']
+        Renderer:
+            system_id: 'ground'
+            system_names: ['ground', 'position']
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            shader_source: join(ASSETS, '..', '..', 'assets', 'glsl', 'positionshader.glsl')
+        Renderer:
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            shader_source: join(ASSETS, '..', '..', 'assets', 'glsl', 'positionshader.glsl')
+    GameScreenManager:
+        id: screens
+        size: root.size
+        gameworld: gameworld
+        GameScreen:
+            name: 'main'
+    Label:
+        text: f'Gems {root.gems}     Lives {root.lives}'
+        font_size: '24sp'
+        size: self.texture_size
+        pos: 20, root.height - self.height - 10
+    Label:
+        text: root.message
+        font_size: '32sp'
+        halign: 'center'
+        center: root.center

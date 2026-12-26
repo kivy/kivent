@@ -94,10 +94,17 @@ jobs:
           retention-days: 7
 
   app:
-    name: Test app in emulator
+    name: Test app in emulator${{ matrix.kivy == '3' && ' (Kivy 3)' || '' }}
     needs: wheels
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Kivy 3 isn't released yet, so its result doesn't fail the workflow.
+    continue-on-error: ${{ matrix.kivy == '3' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both apps use the same KivEnt wheels, which are built with Kivy 2.
+        kivy: ['2', '3']
     env:
       NDK_VERSION: 27.3.13750724
     steps:
@@ -124,6 +131,16 @@ jobs:
             "ndk;$NDK_VERSION" "cmake;3.22.1" "platforms;android-35" \
             "build-tools;35.0.0" > /dev/null
 
+      - name: Switch the app to Kivy 3
+        if: matrix.kivy == '3'
+        working-directory: .github/android
+        run: |
+          mv kivy3-requirements.txt kivy-requirements.txt
+          version=$(grep -o '^kivy==[^ ]*' kivy-requirements.txt)
+          sed -i "s/\"kivy==[^\"]*\"/\"$version\"/
+                  s/^kivy_generation = 2/kivy_generation = 3/" pyproject.toml
+          grep -E '"kivy==3|^kivy_generation = 3' pyproject.toml
+
       - name: Build the app
         working-directory: .github/android
         env:
@@ -147,7 +164,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: android-test-app
+          name: android-test-app${{ matrix.kivy == '3' && '-kivy3' || '' }}
           path: .github/android/kivent-test.apk
           retention-days: 7
 
@@ -171,7 +188,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: android-test-results
+          name: android-test-results${{ matrix.kivy == '3' && '-kivy3' || '' }}
           path: |
             logcat.txt
             screenshot.png

@@ -41,6 +41,12 @@ cdef class Entity(MemComponent):
 
     def __getattr__(self, str name):
         system_manager = self.system_manager
+        # It is set by GameWorld.init_entity
+        if system_manager is None:
+            raise NoComponentActiveError(
+                'Entity {ent_id} has no component active for {system_name}, '
+                'because it was never created'.format(
+                    ent_id=str(self._id), system_name=name))
         cdef unsigned int system_index = system_manager.get_system_index(name)
         if system_index == -1:
             raise NoSystemWithNameError(
@@ -91,8 +97,11 @@ cdef class Entity(MemComponent):
             component for.
         Return:
             component_index (unsigned int): The index of the component
-            for the GameSystem with system_id name.
+            for the GameSystem with system_id name. Will be <unsigned int>-1
+            if there is none.
         '''
+        if self.system_manager is None:
+            return <unsigned int>-1
         cdef unsigned int system_index = self.system_manager.get_system_index(
             name)
         cdef unsigned int* pointer = <unsigned int*>self.pointer

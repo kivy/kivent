@@ -467,13 +467,18 @@ class GameWorld(Widget):
 
         This function immediately removes an entity from the gameworld. The
         entity will have components removed in the reverse order from
-        its load_order.
+        its load_order. Removing an entity that is already removed does
+        nothing.
         '''
 
         cdef Entity entity = self.entities[entity_id]
         cdef EntityManager entity_manager = self.entity_manager
         cdef SystemManager system_manager = self.system_manager
         cdef GameSystem system
+        # The first slot is <unsigned int>-1 if the entity is not active.
+        # Freeing it again would give the same entity_id to two new entities.
+        if (<unsigned int*>entity.pointer)[0] == <unsigned int>-1:
+            return
         entity._load_order.reverse()
         load_order = entity._load_order
         for system_name in load_order:

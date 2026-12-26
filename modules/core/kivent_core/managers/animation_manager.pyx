@@ -1,3 +1,11 @@
+'''
+Loading and lookup of animations.
+
+An animation is a list of frames, each with a texture, a model and a duration.
+The AnimationManager stores them by name as FrameList objects, where the
+AnimationSystem finds them.
+'''
+
 from kivent_core.managers.resource_managers cimport ModelManager
 from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.memory_handlers.block cimport MemoryBlock
@@ -21,9 +29,6 @@ cdef class AnimationManager(GameManager):
         'model' : model name for animation,
         'duration' : time 
     }
-
-    Attributes:
-        animations: Dictionary of loaded animations, keyed by name
     '''
 
     def __init__(self, allocation_size=1024*10):
@@ -105,4 +110,5 @@ cdef class AnimationManager(GameManager):
 
     @property
     def animations(self):
+        '''Dictionary of loaded animations, keyed by name'''
         return self._animations

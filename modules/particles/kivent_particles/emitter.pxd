@@ -14,6 +14,7 @@ cdef class ParticleEmitter:
     cdef float[2] _pos_offset
     cdef float _life_span
     cdef bint _paused
+    #: entity_id of every particle of this emitter that is alive.
     cdef set active_particles
     cdef int _emitter_type
     cdef int _number_of_particles
@@ -60,6 +61,7 @@ cdef class EmitterComponent(MemComponent):
 
 cdef class EmitterSystem(StaticMemGameSystem):
     cdef dict _emitter_prototypes
+    #: Names of the settings that are written by **flatten_effect_to_dict**.
     cdef list attributes_to_save
     cdef dict editor_fields
     cdef str subobject_field

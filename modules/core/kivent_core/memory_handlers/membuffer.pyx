@@ -1,3 +1,5 @@
+'''The Buffer, the piece of memory that everything else is taken from.'''
+
 from cpython cimport bool
 from libc.stdlib cimport malloc, free
 
@@ -15,35 +17,6 @@ cdef class Buffer:
     You must call **allocate_memory** on a Buffer in order to actually acquire
     the memory. In KivEnt, this will nearly always be done as part of the
     GameWorld.allocate.
-
-    **Attributes: (Cython Access Only)**
-        **size** (unsigned int): The number of blocks (**real_size** /
-        **type_size**) that will fit in the Buffer.
-
-        **data** (void*): Pointer to the beginning of the data array.
-
-        **used_count** (unsigned int): The number of blocks currently in use,
-        use is either actively storing memory or in the free list waiting for
-        reuse.
-
-        **free_blocks** (list): A list of previously used blocks or a
-        contiguous collection of blocks, each entrant is a tuple of block_index,
-        block_count.
-
-        **free_block_count** (unsigned int): The number of entrants in the
-        **free_blocks** list, a single entrant could actually be comprised of
-        multiple blocks, held contiguously.
-
-        **data_in_free** (unsigned int): The actual number of blocks held in
-        the **free_blocks** list.
-
-        **type_size** (unsigned int): The size of a single block in bytes.
-
-        **real_size** (unsigned int): The size in bytes of the entire Buffer.
-
-        **size_in_blocks** (unsigned int): The number of blocks allocated from
-        the parent buffer. Unused in the basic Buffer, but used by subclasses
-        such as MemoryBlock.
     '''
 
     def __cinit__(self, unsigned int size_in_blocks, unsigned int type_size,
@@ -183,6 +156,7 @@ cdef class Buffer:
         return &data[block_index*self.type_size]
 
     cdef unsigned int get_offset(self, unsigned int block_index) noexcept:
+        '''Returns the offset in bytes of the block number **block_index**.'''
         return block_index*self.type_size
 
     cdef unsigned int get_largest_free_block(self) except? -1:

@@ -1,0 +1,31 @@
+# """15_camera_rotate => What is this? | Three quotes start a long note for people. Python skips it.
+"""15_camera_rotate => The name of the example.
+This example shows off the ability to rotate the camera. => It shows that the camera can turn.
+To do this, simply start the example and use the scroll => And how do you do it?
+wheel to rotate the camera. => With the wheel of your mouse.
+"""Test Game to show off camera rotation functionality.""" => A note for people: what is this game for?
+self.gameview = self.gameworld.system_manager['camera1'] => Find the camera, and remember it.
+x, y = int(-self.gameview.camera_pos[0]), int(-self.gameview.camera_pos[1]) => Where is the camera looking? `x` and `y` are the left and the bottom of what you see. The camera counts the other way around, so we need the `-`.
+w, h = int(self.gameview.size[0] + x), int(self.gameview.size[1] + y) => And `w` and `h` are the right and the top of what you see.
+rows_cols = (4, 5) => Two numbers that nobody uses. You can delete this line.
+rows = 5 => 5 places from left to right...
+cols = 4 => ...and 4 from the bottom to the top. That makes 20 asteroids.
+rows_offset = w * 1 / rows / 2 => Half of one place. So the asteroid sits in the middle of its place, not at the edge.
+cols_offset = h * 1 / cols / 2 => The same, but for up and down.
+for i in range(rows): => For every place from left to right...
+for j in range(cols): => ...and for every place from the bottom to the top:
+ent_id = create_asteroid( => make an asteroid.
+( => Where? These are two numbers:
+x + w*i/rows + rows_offset, => how far to the right,
+y + h*j/cols + cols_offset => and how far up.
+self.app.count += 100 => Count 100 more. (That's not right: there are only 20 new ones! Can you fix it?)
+'velocity': (x_vel,y_vel), => How fast it goes: the two numbers from above.
+# def on_touch_down(self, arg): => Turn the wheel, turn the world | Kivy thinks that the mouse wheel is a kind of tap.
+def on_touch_down(self, arg): => Kivy calls this job when you tap, or turn the wheel. `arg` knows what you did.
+"""Implement scrollwheel camera rotation.""" => A note for people: what does this job do?
+if arg.button == 'scrollup': => Did you turn the wheel one way?
+self.gameview.camera_rotate -= radians(3) => Turn the camera a tiny bit: 3 degrees. A full turn is 360.
+if arg.button == 'scrolldown': => Did you turn it the other way?
+self.gameview.camera_rotate += radians(3) => Then turn the camera back 3 degrees.
+super().on_touch_down(arg) => Now let the others feel the tap too. That's why you can still grab asteroids.
+from kivy.logger import Logger => A tool that writes messages.

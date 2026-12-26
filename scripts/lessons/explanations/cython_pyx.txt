@@ -1,0 +1,72 @@
+# cdef class VelocityComponent2D(MemComponent): => The component | The numbers are in the computer's memory. Python can't look there by itself. This part is a little window: Python can read the numbers through it, and change them.
+cdef class VelocityComponent2D(MemComponent): => The plan of our component.
+@property => The next job looks like a number from the outside. You write `component.vx`, not `component.vx()`.
+def entity_id(self): => Which toy box is it in?
+cdef VelocityStruct2D* data = <VelocityStruct2D*>self.pointer => Find our form in the memory. A **pointer** (with a `*`) is an arrow that says: "it's over there".
+return data.entity_id => Read the number of the box, and give it back.
+def vx(self): => How fast does it go sideways?
+return data.vx => Read it, and give it back.
+@vx.setter => The next job is done when you *change* `vx`.
+def vx(self, float value): => `value` is the new number.
+data.vx = value => Write it down.
+def vy(self): => How fast does it go up?
+return data.vy => Read it, and give it back.
+@vy.setter => The next job is done when you *change* `vy`.
+def vy(self, float value): => `value` is the new number.
+data.vy = value => Write it down.
+def vel(self): => Both speeds at the same time.
+return (data.vx, data.vy) => Read both, and give them back.
+@vel.setter => The next job is done when you *change* `vel`.
+def vel(self, tuple new_vel): => `new_vel` is two numbers.
+data.vx = new_vel[0] => Write down the first one...
+data.vy = new_vel[1] => ...and the second one.
+# cdef class VelocitySystem2D(StaticMemGameSystem): => The helper: what does it need?
+cdef class VelocitySystem2D(StaticMemGameSystem): => The plan of our helper.
+system_id = StringProperty('velocity') => Its name is `velocity`.
+processor = BooleanProperty(True) => "I look after many things in one go."
+type_size = NumericProperty(sizeof(VelocityStruct2D)) => How big is one form? `sizeof` measures it.
+component_type = ObjectProperty(VelocityComponent2D) => This is the little window that belongs to it.
+system_names = ListProperty(['velocity','position']) => It needs two things from each box: the speed and the place.
+# def init_component(self, unsigned int component_index, => A new thing comes in
+def init_component(self, unsigned int component_index, => KivEnt calls this job when somebody makes a new box with a speed. We get the number of an empty form...
+unsigned int entity_id, str zone, args): => ...the number of the box, the name of the room, and the two speeds.
+cdef float vx = args[0] => The first number is the speed sideways.
+cdef float vy = args[1] => The second one is the speed up.
+cdef MemoryZone memory_zone = self.imz_components.memory_zone => Where do all our forms live?
+cdef VelocityStruct2D* component = <VelocityStruct2D*>( => Find the empty form...
+memory_zone.get_pointer(component_index)) => ...with this number.
+component.entity_id = entity_id => Fill it in: the box,
+component.vx = vx => the speed sideways,
+component.vy = vy => and the speed up.
+return self.entity_components.add_entity(entity_id, zone) => Put it on the list of things that we look after.
+# def clear_component(self, unsigned int component_index): => Make a form empty
+def clear_component(self, unsigned int component_index): => KivEnt calls this job to clean a form.
+cdef VelocityStruct2D* pointer = <VelocityStruct2D*>( => Find the form...
+pointer.entity_id = -1 => It belongs to nobody now. (-1 becomes the biggest number there is, and that means "nobody".)
+pointer.vx = 0. => No speed sideways...
+pointer.vy = 0. => ...and no speed up.
+# def remove_component(self, unsigned int component_index): => A thing goes away
+def remove_component(self, unsigned int component_index): => KivEnt calls this job when a box is thrown away.
+cdef VelocityComponent2D component = self.components[component_index] => Get the component with this number.
+self.entity_components.remove_entity(component.entity_id) => Take it off our list.
+super().remove_component(component_index) => And let `StaticMemGameSystem` do its own cleaning.
+# def update(self, dt): => Push! | This is the same as in the Python helper, but very fast.
+def update(self, dt): => This job is done again and again, many times each second.
+gameworld = self.gameworld => A short name. This job doesn't use it.
+cdef void** component_data = <void**>( => Get the list with arrows to all the forms...
+self.entity_components.memory_block.data) => ...it's here, in the memory.
+cdef unsigned int component_count = self.entity_components.count => How many arrows belong to one thing? Two: its speed and its place.
+cdef unsigned int count = self.entity_components.memory_block.count => How many things can be in the list?
+cdef unsigned int i, real_index => Two empty places for counting.
+cdef PositionStruct2D* pos_comp => An empty arrow for the place...
+cdef VelocityStruct2D* vel_comp => ...and one for the speed.
+for i in range(count): => Look at all the things, one by one.
+real_index = i*component_count => Where do its two arrows start?
+if component_data[real_index] == NULL: => `NULL` is an arrow that goes nowhere. Is this place empty?
+continue => Then go on with the next one.
+vel_comp = <VelocityStruct2D*>component_data[real_index] => The first arrow goes to its speed.
+pos_comp = <PositionStruct2D*>component_data[real_index+1] => The second one goes to its place.
+pos_comp.x += vel_comp.vx * dt => Push it a tiny bit sideways...
+pos_comp.y += vel_comp.vy * dt => ...and a tiny bit up.
+# Factory.register('VelocitySystem2D', cls=VelocitySystem2D) => Tell Kivy its name
+% ---- setup.py

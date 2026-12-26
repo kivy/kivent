@@ -1,4 +1,9 @@
 # cython: embedsignature=True
+'''
+The MemoryBlock, a part of a Buffer that is divided into slots of the same
+size.
+'''
+
 from kivent_core.memory_handlers.membuffer cimport Buffer
 
 cdef class MemoryBlock(Buffer):
@@ -25,15 +30,6 @@ cdef class MemoryBlock(Buffer):
 
     You must allocate with the function **allocate_memory_with_buffer** instead
     of **allocate_memory**. Deallocation is handled with **remove_from_buffer**.
-
-    **Attributes: (Cython Access Only)**
-        **master_buffer** (Buffer): The Buffer from which memory has been
-        allocated. Defaults to None, will be set after
-        **allocate_memory_with_buffer** has been called.
-
-        **master_index** (unsigned int): The location the data has been
-        allocated at in the master_buffer. Defaults to 0, will be set after
-        **allocate_memory_with_buffer** has been called.
     '''
 
     def __cinit__(self, unsigned int size_in_blocks, unsigned int type_size,

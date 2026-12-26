@@ -1,3 +1,5 @@
+'''The MemoryPool, a group of MemoryBlock objects with a list of free slots.'''
+
 from kivent_core.memory_handlers.membuffer cimport Buffer
 from kivent_core.memory_handlers.block cimport MemoryBlock
 
@@ -18,41 +20,6 @@ cdef class MemoryPool:
     The actual amount of slots allocated will be higher than the number the
     pool is initialized with to account for matching the desired size of each
     block.
-
-    **Attributes: (Cython Access Only)**
-        **count** (unsigned int): The number of total slots in the pool.
-        Equivalent to **slots_per_block** * **block_count**.
-
-        **memory_blocks** (list): A list of the MemoryBlock objects. Position
-        in this list determines which indices a MemoryBlock holds:
-        start = **slots_per_block** * index in memory_blocks
-        end = (**slots_per_block** * (index in memory_blocks + 1)) - 1
-
-        **blocks_with_free_space** (list): A list of the MemoryBlock that have
-        open slots.
-
-        **used** (unsigned int): Total number of used slots, will include both
-        active slots and slots sitting in the free list of their respective
-        MemoryBlock.
-
-        **free_count** (unsigned int): Total number of slots current in the
-        free list.
-
-        **master_buffer** (Buffer): The Buffer passed in on initialization that
-        we will allocate the **master_block** from.
-
-        **type_size** (unsigned int): The size in bytes of a single slot in the
-        pool.
-
-        **master_block** (MemoryBlock): The large MemoryBlock from which we will
-        allocate the individual blocks in the pool.
-
-        **block_count** (unsigned int): The number of MemoryBlock this pool will
-        have. Will be calculated on initialization using the desired_count arg:
-        (desired_count // slots_per_block) + 1.
-
-        **slots_per_block** (unsigned int): The number of slots of **type_size**
-        that will fit in each MemoryBlock in the pool.
     '''
 
     def __cinit__(self, unsigned int block_size_in_kb, Buffer master_buffer,

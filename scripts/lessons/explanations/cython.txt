@@ -1,0 +1,26 @@
+% ---- main_with_cython.py
+from velocity_module.velocity import VelocitySystem2D => Get our fast helper. It's in the folder `velocity_module`.
+for x in range(10000): => Do the lines below 10000 times. That's five times as many stars!
+'velocity': (randint(-75, 75), randint(-75, 75)), => its speed. The fast helper wants only the two numbers, without names,
+class CythonVelApp(App): => The plan of our app. Kivy looks for the file `cythonvel.kv`. It's almost the same as `yourappname.kv`.
+CythonVelApp().run() => Make the app and run it. The window opens!
+# class CythonVelApp(App): => The app | The app is the program that you start. It opens the window, and puts the game in it.
+% ---- pxd
+# from kivent_core.systems.staticmemgamesystem cimport (StaticMemGameSystem, => Get the tools | `cimport` is like `import`, but for Cython.
+from kivent_core.systems.staticmemgamesystem cimport (StaticMemGameSystem, => `StaticMemGameSystem` is an empty helper, but a fast one.
+MemComponent) => `MemComponent` is an empty component.
+# ctypedef struct VelocityStruct2D: => What do we write down? | Python puts every number in its own little box, all over the place. That's slow. Here we say: put these three next to each other.
+ctypedef struct VelocityStruct2D: => Make a form with three empty places. It's called `VelocityStruct2D`.
+unsigned int entity_id => The number of the toy box. `unsigned int` is a whole number that's never less than 0.
+float vx => The speed sideways. `float` is a number with a dot in it, like 2.5.
+float vy => The speed up and down.
+# cdef class VelocityComponent2D(MemComponent): => Say what is coming | This is like the list at the front of a book.
+cdef class VelocityComponent2D(MemComponent): => There will be a component with this name. `cdef` means: "made by Cython, so it's fast".
+cdef class VelocitySystem2D(StaticMemGameSystem): => There will be a helper with this name.
+pass => More about it in the other file.
+% ---- pyx
+from kivent_core.memory_handlers.zone cimport MemoryZone => A `MemoryZone` is one of our rooms.
+from kivy.factory import Factory => The list of names, so the kv file can find our helper.
+from kivy.properties import (ObjectProperty, NumericProperty, ListProperty, => Things that Kivy can look at: anything, a number, a list...
+BooleanProperty, StringProperty) => ...yes or no, and words.
+from kivent_core.systems.position_systems cimport PositionStruct2D => The form of the place. It has an `x` and a `y`.

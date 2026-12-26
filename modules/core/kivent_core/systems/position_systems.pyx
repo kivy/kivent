@@ -1,4 +1,18 @@
 # cython: embedsignature=True
+'''
+Positions: the component that holds x and y, and its system.
+
+What is inside:
+
+- **PositionComponent2D**: The component associated with PositionSystem2D.
+  Holds where an entity is.
+- **PositionSystem2D**: PositionSystem2D abstracts 2 dimensional position data
+  out into its own system so that all other GameSystem can interact with the
+  position of an Entity without having to know specifically about dependent
+  systems such as the CymunkPhysics system or any other method of determining
+  the actual position.
+'''
+
 from kivent_core.systems.staticmemgamesystem cimport StaticMemGameSystem, MemComponent
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
@@ -8,27 +22,22 @@ from kivy.properties import ObjectProperty, NumericProperty, StringProperty
 
 
 cdef class PositionComponent2D(MemComponent):
-    '''The component associated with PositionSystem2D.
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is
-        unattached.
-
-        **x** (float): The x position of the center of the entity.
-
-        **y** (float): The y position of the center of the entity.
-
-        **pos** (tuple): A tuple of the (x, y) position.
+    '''
+    The component associated with PositionSystem2D. Holds where an entity is.
     '''
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
         return data.entity_id
 
     @property
     def x(self):
+        '''float: The x position of the center of the entity.'''
         cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
         return data.x
 
@@ -39,6 +48,7 @@ cdef class PositionComponent2D(MemComponent):
 
     @property
     def y(self):
+        '''float: The y position of the center of the entity.'''
         cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
         return data.y
 
@@ -49,6 +59,7 @@ cdef class PositionComponent2D(MemComponent):
 
     @property
     def pos(self):
+        '''tuple: A tuple of the (x, y) position.'''
         cdef PositionStruct2D* data = <PositionStruct2D*>self.pointer
         return (data.x, data.y)
 
@@ -68,8 +79,17 @@ cdef class PositionSystem2D(StaticMemGameSystem):
     position. This GameSystem does no processing of its own, just holding data.
     '''
     type_size = NumericProperty(sizeof(PositionStruct2D))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(PositionComponent2D)
+    '''Class of the Python objects that wrap the components.'''
+
     system_id = StringProperty('position')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
 
     def init_component(self, unsigned int component_index,
         unsigned int entity_id, str zone, args):
@@ -85,6 +105,14 @@ cdef class PositionSystem2D(StaticMemGameSystem):
         component.y = y
 
     def clear_component(self, unsigned int component_index):
+        '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef PositionStruct2D* pointer = <PositionStruct2D*>(
             memory_zone.get_pointer(component_index))

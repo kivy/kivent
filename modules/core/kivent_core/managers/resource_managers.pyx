@@ -1,4 +1,20 @@
 # cython: embedsignature=True
+'''
+Loading and lookup of models and textures.
+
+The ModelManager makes and stores VertexModel objects, including textured
+rectangles and shapes from SVG files. The TextureManager loads images and
+atlases. The module also has **texture_manager**, the TextureManager that all
+of KivEnt shares: import this one instead of making your own.
+
+What is inside:
+
+- **ModelManager**: The ModelManager is responsible for managing all
+  VertexModel that will be used during your game's rendering.
+- **TextureManager**: The TextureManager handles the loading of all image
+  resources into our game engine.
+'''
+
 import json
 from os import path
 from kivy.core.image import Image as CoreImage
@@ -35,31 +51,6 @@ cdef class ModelManager(GameManager):
     of that vertex data and modifying ones model will modify all. There is
     copying functionality built into the loading functions in case you want to
     create unique models per entity.
-
-    **Attributes:**
-        **models** (dict): A dict of all the loaded models, keyed by name.
-
-        **key_counts** (dict): The count of the number of copies made of a
-        certain model. Used internally if we are constructing a copy of an
-        already loaded model.
-
-        **model_register** (dict): Used to keep track of the entities actively
-        using this model. Keyed by model_name will be dicts of key = entity_id,
-        value = system_id of renderer for that entity. If you want to modify
-        a model attached to many entities, use the model_register to find out
-        which entities are actively using that model.
-
-    **Attributes: (Cython Access Only)**
-        **allocation_size** (unsigned int): Set during initalization of the
-        ModelManager, this is the amount of space to be reserved for each
-        vertex format if an empty formats_to_allocate dict is provided to
-        **allocate**. The space will be split 75/25 for vertices/indices.
-
-        **memory_blocks** (dict): A dict of dicts. Each format that gets
-        allocated will have an entry here, that is a dict containing keys:
-        'vertices_block' and 'indices_block'. Models for that format will be
-        allocated inside these MemoryBlock.
-
     '''
 
     def __init__(self, allocation_size=100 * 1024):
@@ -73,18 +64,35 @@ cdef class ModelManager(GameManager):
 
     @property
     def svg_index(self):
+        '''
+        dict: Data of the SVG files that were loaded, by svg_name. Each value
+        is a dict with the keys 'model_info', 'svg_name', 'svg_object' and
+        'models'.
+        '''
         return self._svg_index
 
     @property
     def models(self):
+        '''dict: A dict of all the loaded models, keyed by name.'''
         return self._models
 
     @property
     def key_counts(self):
+        '''
+        dict: The count of the number of copies made of a certain model. Used
+        internally if we are constructing a copy of an already loaded model.
+        '''
         return self._key_counts
 
     @property
     def model_register(self):
+        '''
+        dict: Used to keep track of the entities actively using this model.
+        Keyed by model_name will be dicts of key = entity_id, value = system_id
+        of renderer for that entity. If you want to modify a model attached to
+        many entities, use the model_register to find out which entities are
+        actively using that model.
+        '''
         return self._model_register
 
     def register_entity_with_model(self, unsigned int entity_id, str system_id,
@@ -348,6 +356,12 @@ cdef class ModelManager(GameManager):
                 'bbox': (left, bot, right, top)}
 
     def unload_models_for_svg(self, str svg_name):
+        '''
+        Unloads all models that were loaded from an SVG file.
+
+        Args:
+            svg_name (str): The name the SVG file was loaded with.
+        '''
         models = self._svg_index[svg_name]['models']
         for key in models:
             self.unload_model(models[key])
@@ -459,6 +473,12 @@ cdef class ModelManager(GameManager):
         return name
 
     def clear_format_memory(self, format_name):
+        '''
+        Unloads every model with this vertex format and clears its memory.
+
+        Args:
+            format_name (str): Name of the vertex format.
+        '''
         previous_models = self._models_by_format.get(format_name, {})
         for key in previous_models:
             self.unload_model(key)
@@ -577,9 +597,28 @@ cdef class TextureManager(GameManager):
 
     @property
     def loaded_textures(self):
+        '''
+        list: Names of all textures, including the images inside of atlases.
+        '''
         return [key for key in self._keys]
 
     def load_image(self, source, mag_filter='linear'):
+        '''
+        Loads an image file. Its name will be the file name without the
+        extension.
+
+        Args:
+            source (str): Path of the image.
+
+        Kwargs:
+            mag_filter (str): Filter used when the image is enlarged. Use
+            'nearest' to keep pixel art sharp. Defaults to 'linear'.
+
+        Return:
+            int: The texkey of the new texture.
+
+        Raises a KeyError if the name is already in use.
+        '''
         texture = CoreImage(source, nocache=True).texture
         texture.mag_filter = mag_filter
         name = path.splitext(path.basename(source))[0]
@@ -600,6 +639,19 @@ cdef class TextureManager(GameManager):
         return key_count
 
     def load_texture(self, name, texture):
+        '''
+        Adds a texture that already exists.
+
+        Args:
+            name (str): Name for the texture.
+
+            texture (Texture): The Kivy texture.
+
+        Return:
+            int: The texkey of the texture.
+
+        Raises a KeyError if the name is already in use.
+        '''
         name = str(name)
         if name in self._keys:
             raise KeyError()
@@ -617,6 +669,15 @@ cdef class TextureManager(GameManager):
         return key_count
 
     def unload_texture(self, name):
+        '''
+        Removes a texture, together with all other images of the same atlas.
+
+        Args:
+            name (str): Name of the texture. For an atlas, this is the name
+            of the image file.
+
+        Raises a KeyError if there is no such texture.
+        '''
         if name not in self._keys:
             raise KeyError()
         else:
@@ -633,30 +694,55 @@ cdef class TextureManager(GameManager):
             del self._textures[key_index]
 
     def get_texkey_from_name(self, name):
+        '''Returns the texkey (int) of the texture called **name**.'''
         return self._keys[name]
 
     def get_uvs(self, tex_key):
+        '''
+        Returns the texture coordinates of **tex_key** as a list of 4 floats.
+        '''
         return self._uvs[tex_key]
 
     def get_size(self, tex_key):
+        '''Returns the size of **tex_key** in pixels as (width, height).'''
         return self._sizes[tex_key]
 
     def get_size_by_name(self, name):
+        '''
+        Returns the size of the texture called **name** in pixels as (width,
+        height).
+        '''
         return self._sizes[self._keys[name]]
 
     def get_texture(self, tex_key):
+        '''
+        Returns the Kivy texture of **tex_key**, or None for <unsigned int>-1,
+        which means no texture.
+
+        For an image inside of an atlas, use the key from
+        **get_groupkey_from_texkey**, because only the atlas has a texture.
+        '''
         #handles if batch has no texture
         if tex_key == <unsigned int> -1:
             return None
         return self._textures[tex_key]
 
     def get_texture_by_name(self, name):
+        '''
+        Returns the Kivy texture called **name**. Works for image files, but
+        not for the images inside of an atlas.
+        '''
         tex_key = self._keys[name]
         if tex_key == <unsigned int> -1:
             return None
         return self._textures[tex_key]
 
     def get_groupkey_from_texkey(self, tex_key):
+        '''
+        Returns the key of the texture that **tex_key** is a part of. For an
+        image inside of an atlas this is the key of the atlas, for others it is
+        the same key.
+        '''
         #handles if entity has no texture
         if tex_key == <unsigned int> -1:
             return tex_key
@@ -664,12 +750,35 @@ cdef class TextureManager(GameManager):
             return self._texkey_index[tex_key]
 
     def get_texname_from_texkey(self, tex_key):
+        '''Returns the name (str) of **tex_key**.'''
         return self._key_index[tex_key]
 
     def get_texkey_in_group(self, tex_key, group_key):
+        '''
+        Returns True if **tex_key** is a part of the texture **group_key**.
+        '''
         return tex_key in self._groups[group_key]
 
     def load_atlas(self, source, datatype='json', dirname=None, mag_filter='linear'):
+        '''
+        Loads the images of an atlas.
+
+        Args:
+            source (str or dict): Path of the .atlas file, or its content
+            if datatype is 'dict'.
+
+        Kwargs:
+            datatype (str): 'json' to load a file, 'dict' to use a dict.
+            Defaults to 'json'.
+
+            dirname (str): Folder of the images if datatype is 'dict'.
+
+            mag_filter (str): Filter used when the images are enlarged. Use
+            'nearest' to keep pixel art sharp. Defaults to 'linear'.
+
+        Return:
+            dict: The texkey of every image by name.
+        '''
         if datatype == 'json':
             dirname = path.dirname(source)
             with open(source, 'r') as data:

@@ -1,4 +1,12 @@
 # cython: embedsignature=True
+'''
+The memory behind every entity.
+
+The EntityManager hands out entity ids, and stores for every entity which
+component belongs to it in which GameSystem. It is used by the GameWorld; a
+game rarely needs to work with it directly.
+'''
+
 from kivent_core.memory_handlers.membuffer cimport Buffer
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
@@ -23,17 +31,6 @@ cdef class EntityManager(GameManager):
     will also be hopelessly overwhelmed.
 
     EntityManager is typically allocated as part of your GameWorld.allocate.
-
-    **Attributes: (Cython Access Only):
-
-        **memory_index** (IndexedMemoryZone): Zoned memory for storing the
-        Entity indices.
-
-        **system_count** (unsigned int): The number of slots reserved per
-        Entitywill be one more than the initialization system_count arg as the
-        first entry is used internally to determine whether an entity is
-        active.
-
     '''
     def __cinit__(self):
         '''
@@ -41,6 +38,17 @@ cdef class EntityManager(GameManager):
         pass
 
     def allocate(self, master_buffer, gameworld):
+        '''
+        Overrides GameManager's allocate. Reserves the memory for all entities.
+
+        Args:
+            master_buffer (Buffer): The buffer the memory is taken from.
+
+            reserve_counts (dict): Number of entities for each zone.
+
+        Return:
+            unsigned int: Number of bytes that were allocated.
+        '''
         cdef dict zones_dict = {}
         zones = gameworld.zones
         system_manager = gameworld.managers['system_manager']

@@ -1,0 +1,142 @@
+site_name: KivEnt
+site_description: A fast 2D game engine for Python and Kivy
+# Link previews need the full address: SITE_URL=https://... mkdocs build
+site_url: !ENV [SITE_URL, '']
+repo_url: https://github.com/kivy/kivent
+repo_name: kivy/kivent
+docs_dir: docs
+exclude_docs: |
+  requirements.txt
+  code/
+strict: true
+
+hooks:
+  - .github/scripts/reference.py
+  - .github/scripts/page_words.py
+
+theme:
+  name: material
+  custom_dir: overrides
+  logo: images/icon.png
+  favicon: images/icon.png
+  font: {text: Roboto, code: Roboto Mono}
+  icon: {repo: fontawesome/brands/github}
+  features:
+    - navigation.tabs
+    - navigation.indexes
+    - navigation.footer
+    - navigation.top
+    - content.code.copy
+    - content.tabs.link
+    - search.suggest
+  palette:
+    # Light looks like kivy.org, and dark like kivent.org. See css/theme.css.
+    - media: "(prefers-color-scheme: light)"
+      scheme: kivy
+      toggle: {icon: material/weather-night, name: Dark}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/weather-sunny, name: Light}
+
+extra_css: [css/theme.css]
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: {permalink: true, toc_depth: 3}
+  - pymdownx.details
+  - pymdownx.keys
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets: {base_path: [docs/code, examples], check_paths: true}
+  - pymdownx.tabbed: {alternate_style: true}
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+validation:
+  links: {not_found: warn, anchors: warn, absolute_links: warn}
+  omitted_files: warn
+
+nav:
+  - Home: index.md
+  - Install: install.md
+  - Tutorial:
+      - tutorial/index.md
+      - How to read code: tutorial/reading_code.md
+      - 1. Your first game: tutorial/first_game.md
+      - Start from nothing: tutorial/empty.md
+      - 2. A sky full of stars: tutorial/stars.md
+      - 3. Make the stars move: tutorial/moving.md
+      - "4. Bump!": tutorial/bumping.md
+      - "5. Grab it!": tutorial/grabbing.md
+      - 6. Look around: tutorial/looking.md
+      - 7. Stars that fade: tutorial/fading.md
+      - 8. Two pictures, one star: tutorial/blinking.md
+      - 9. Twinkle, twinkle: tutorial/twinkling.md
+      - 10. Sparkles: tutorial/sparkles.md
+      - "11. Hello, tiger!": tutorial/tiger.md
+      - 12. Draw shapes: tutorial/shapes.md
+      - 13. A floor of tiles: tutorial/tiles.md
+      - 14. Draw your own map: tutorial/maps.md
+      - 15. Turn the world: tutorial/spinning.md
+      - 16. Drawings that bump: tutorial/bumpy_drawings.md
+      - "17. Hold on tight!": tutorial/holding.md
+      - A faster helper: tutorial/cython.md
+      - The haunted forest:
+          - tutorial/forest/index.md
+          - 1. The forest: tutorial/forest/trees.md
+          - 2. Make it move: tutorial/forest/move.md
+          - 3. The heroine: tutorial/forest/heroine.md
+          - 4. The monsters: tutorial/forest/monsters.md
+          - 5. The sword: tutorial/forest/sword.md
+          - Make the sounds: tutorial/forest/sounds.md
+      - The gem forest:
+          - tutorial/objects/index.md
+          - 1. The sprite: tutorial/objects/sprite.md
+          - 2. The hero and the ghosts: tutorial/objects/people.md
+          - 3. The forest: tutorial/objects/forest.md
+          - 4. The game: tutorial/objects/game.md
+          - "5. Is it fast?": tutorial/objects/fast.md
+  - Guides:
+      - guides/index.md
+      - init_entity: guides/init_entity.md
+      - Game systems: guides/game_systems.md
+      - Make your own system: guides/own_system.md
+      - Drawing: guides/drawing.md
+      - Camera: guides/camera.md
+      - States and screens: guides/states.md
+      - Pictures, animations and sounds: guides/managers.md
+      - Bumping with Cymunk: guides/cymunk.md
+      - Smoke and fire: guides/particles.md
+      - Maps: guides/maps.md
+      - Weapons and bullets: guides/projectiles.md
+      - Memory and zones: guides/memory.md
+      - Fast Python: guides/fast_python.md
+  - Examples: examples.md
+  - Phones: phones.md
+  - Reference:
+      - reference/index.md
+      - GameWorld: reference/gameworld.md
+      - Entity: reference/entity.md
+      - GameSystem: reference/gamesystem.md
+      - Position, rotation, scale, color, lifespan: reference/data.md
+      - Renderers: reference/renderers.md
+      - Camera and map: reference/camera.md
+      - Animation: reference/animation.md
+      - Pictures and models: reference/pictures.md
+      - Sound: reference/sound.md
+      - Screens: reference/screens.md
+      - Managers: reference/managers.md
+      - Physics (kivent_cymunk): reference/cymunk.md
+      - Particles (kivent_particles): reference/particles.md
+      - Maps (kivent_maps): reference/maps.md
+      - Projectiles (kivent_projectiles): reference/projectiles.md
+      - Inside the drawing: reference/drawing.md
+      - Inside the memory: reference/memory.md
+  - Help: help.md

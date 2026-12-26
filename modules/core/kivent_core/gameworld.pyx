@@ -1,4 +1,19 @@
 # cython: embedsignature=True
+'''
+The GameWorld, the widget that every KivEnt game is built around.
+
+The GameWorld owns the master buffer, the managers and all GameSystem. It
+allocates their memory at startup, creates and removes entities, updates the
+systems in order, and switches between the states of the game.
+
+What is inside:
+
+- **GameWorld**: GameWorld is the manager of all Entities and GameSystems in
+  your Game.
+- Exceptions: GameWorldOutOfSpaceError, GameManagerAlreadyRegistered,
+  GameManagerNotRegistered.
+'''
+
 from kivy.uix.widget import Widget, WidgetException
 from kivy.properties import (StringProperty, ListProperty, NumericProperty,
 DictProperty, BooleanProperty, ObjectProperty)
@@ -25,6 +40,10 @@ from kivy.logger import Logger
 debug = False
 
 def test_gameworld():
+    '''
+    Creates a GameWorld with a PositionSystem2D and 150 entities, and writes
+    them to the log.
+    '''
 
     gameworld = GameWorld()
     gameworld.zones = {'test': 1000, 'general': 1000, 'test2': 1000}
@@ -46,115 +65,146 @@ def test_gameworld():
 
 
 class GameWorldOutOfSpaceError(Exception):
-    pass
+    '''
+    Raised when **size_of_gameworld** is too small for the managers and
+    systems.
+    '''
 
 class GameManagerAlreadyRegistered(Exception):
-    pass
+    '''
+    Raised when a manager is registered with a name that is already in use.
+    '''
 
 class GameManagerNotRegistered(Exception):
-    pass
+    '''Raised when a manager is unregistered that has not been registered.'''
 
 
 class GameWorld(Widget):
     '''GameWorld is the manager of all Entities and GameSystems in your Game.
     It will be responsible for initializing and removing entities, as well as
     managing which GameSystems are added, removed, and paused.
-
-    **Attributes:**
-        **state** (StringProperty): State is a string property that corresponds
-        to the current state for your application in the states dict. It will
-        control the current screen of the gamescreenmanager, as well as which
-        systems are currently added or removed from canvas or paused.
-
-        **gamescreenmanager** (ObjectProperty): Reference to the
-        GameScreenManager your game will use for UI screens.
-
-        **entities** (list): entities is a list of all entity objects,
-        entity_id corresponds to position in this list.
-
-        **states** (dict): states is a dict of lists of system_ids with keys
-        'systems_added','systems_removed', 'systems_paused', 'systems_unpaused'
-
-        **entities_to_remove** (list): list of entity_ids that will be cleaned
-        up in the next cleanup update tick
-
-        **system_manager** (SystemManager): Registers all the GameSystem added
-        to the GameWorld and contains information for allocation and use of
-        those GameSystem.
-
-        **master_buffer** (object): Typically a Buffer, the base memory from
-        which all other static allocating memory objects will allocate from.
-
-        **system_count** (NumericProperty): The number of systems that will
-        have memory allocated for them in the entities array.
-
-        **update_time** (NumericProperty): The update interval.
-
-        **max_catch_up** (NumericProperty): The longest time in seconds that
-        one frame can move the game forward, 0.05 by default. After a slow
-        frame, systems update several times to catch up. If the updates
-        themselves are too slow, that makes every frame slower than the one
-        before. With this limit the game runs in slow motion instead, until
-        the updates are fast enough again. It is never less than 2 times
-        **update_time**. Set it to 0 to always catch up completely.
-
-        **size_of_entity_block** (NumericProperty): The size in kibibytes of
-        the Entity MemoryBlocks.
-
-        **size_of_gameworld** (NumericProperty): The size in kibibytes of the
-        entire GameWorld's static allocation.
-
-        **zones** (DictProperty): The zone name and count pairings for static
-        allocation. Dict is zones[zone_name] = entity_count (int).
-
-        **model_manager** (ModelManager): Handles the loading of VertexModels.
-        You should only load model data using this ModelManager. Do not
-        instantiate your own.
-
-        **managers** (dict): Map of all game manageres registered with this
-        GameWorld. Will contain 'texture_manager', 'model_manager',
-        'sound_manager', and 'system_manager' by default. Other GameSystems
-        may register managers or remove them with the *register_mnanager*
-        and *unregister_manager* fucntions.
-
     '''
     state = StringProperty('initial')
+    '''
+    State is a string property that corresponds to the current state for your
+    application in the states dict. It will control the current screen of the
+    gamescreenmanager, as well as which systems are currently added or removed
+    from canvas or paused.
+    '''
+
     gamescreenmanager = ObjectProperty(None)
+    '''Reference to the GameScreenManager your game will use for UI screens.'''
+
     zones = DictProperty({})
+    '''
+    The zone name and count pairings for static allocation. Dict is
+    zones[zone_name] = entity_count (int).
+    '''
+
     size_of_gameworld = NumericProperty(1024)
+    '''The size in kibibytes of the entire GameWorld's static allocation.'''
+
     size_of_entity_block = NumericProperty(16)
+    '''The size in kibibytes of the Entity MemoryBlocks.'''
+
     update_time = NumericProperty(1./60.)
+    '''The update interval.'''
+
     max_catch_up = NumericProperty(.05)
+    '''
+    The longest time in seconds that one frame can move the game forward. After
+    a slow frame, systems update several times to catch up. If the updates
+    themselves are too slow, that makes every frame slower than the one before.
+    With this limit the game runs in slow motion instead, until the updates are
+    fast enough again. It is never less than 2 times **update_time**. Set it to
+    0 to always catch up completely.
+    '''
+
     system_count = NumericProperty(DEFAULT_SYSTEM_COUNT)
+    '''
+    The number of systems that will have memory allocated for them in the
+    entities array.
+    '''
+
     model_format_allocations = DictProperty({})
+    '''
+    Space for models that systems ask for, by the name of the vertex format.
+    Used when the ModelManager is allocated.
+    '''
 
 
     def __init__(self, **kwargs):
         self.canvas = RenderContext(use_parent_projection=True,
             use_parent_modelview=True)
         self.systems_to_add = []
+        '''list: Systems that were added before the memory was allocated.'''
         super().__init__(**kwargs)
         self.states = {}
+        '''
+        dict: states is a dict of lists of system_ids with keys
+        'systems_added','systems_removed', 'systems_paused', 'systems_unpaused'
+        '''
         self.state_callbacks = {}
+        '''
+        dict: The function to call for each state when it becomes the current
+        one.
+        '''
         self.managers = {}
+        '''
+        dict: Map of all game managers registered with this GameWorld. Will
+        contain 'texture_manager', 'model_manager', 'sound_manager', and
+        'system_manager' by default. Other GameSystems may register managers or
+        remove them with the *register_manager* and *unregister_manager*
+        functions.
+        '''
         self.entity_manager = None
+        '''
+        EntityManager: Hands out entity ids and stores which components belong
+        to an entity.
+        '''
         self.entities = None
+        '''
+        list: entities is a list of all entity objects, entity_id corresponds
+        to position in this list.
+        '''
         self._last_state = 'initial'
         self._system_count = DEFAULT_SYSTEM_COUNT
         self.entities_to_remove = []
+        '''
+        list: List of entity_ids that will be cleaned up in the next cleanup
+        update tick
+        '''
         self.system_manager = SystemManager()
+        '''
+        SystemManager: Registers all the GameSystem added to the GameWorld and
+        contains information for allocation and use of those GameSystem.
+        '''
         self.manager_order = []
+        '''list: Names of the managers in the order they are allocated in.'''
         self.register_manager("system_manager", self.system_manager)
         self.entity_manager = EntityManager()
         self.register_manager("entity_manager", self.entity_manager)
         self.sound_manager = SoundManager()
+        '''SoundManager: Loads and plays sounds and music.'''
         self.register_manager("sound_manager", self.sound_manager)
         self.master_buffer = None
+        '''
+        object: Typically a Buffer, the base memory from which all other static
+        allocating memory objects will allocate from.
+        '''
         self.model_manager = ModelManager()
+        '''
+        ModelManager: Handles the loading of VertexModels. You should only load
+        model data using this ModelManager. Do not instantiate your own.
+        '''
         self.register_manager("model_manager", self.model_manager)
         self.register_manager("texture_manager", texture_manager)
         self.texture_manager = texture_manager
+        '''
+        TextureManager: The texture_manager that is shared by all of KivEnt.
+        '''
         self.animation_manager = AnimationManager()
+        '''AnimationManager: Loads and stores animations.'''
         self.register_manager("animation_manager", self.animation_manager)
 
 

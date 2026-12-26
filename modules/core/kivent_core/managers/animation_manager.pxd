@@ -5,7 +5,10 @@ from kivent_core.managers.game_manager cimport GameManager
 
 
 cdef class AnimationManager(GameManager):
+    #: Block the frames of all animations are allocated from.
     cdef MemoryBlock memory_block
+    #: ModelManager used to find the models of the frames.
     cdef ModelManager model_manager
+    #: Size in bytes of memory_block.
     cdef unsigned int allocation_size
     cdef dict _animations

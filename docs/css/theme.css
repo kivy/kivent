@@ -1,0 +1,82 @@
+/* Light: the colors of kivy.org */
+[data-md-color-scheme="kivy"] {
+  --md-primary-fg-color: #202326;
+  --md-primary-bg-color: #fff;
+  --md-accent-fg-color: #c026d3;
+  --md-typeset-a-color: #0369a1;
+  --md-footer-bg-color: #202326;
+  --md-footer-bg-color--dark: #17191b;
+}
+
+/* Dark: the colors of kivent.org */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #000;
+  --md-default-fg-color: #eaeaea;
+  --md-code-bg-color: #14181a;
+  --md-primary-fg-color: #000;
+  --md-primary-bg-color: #fff;
+  --md-accent-fg-color: #63c0f5;
+  --md-typeset-a-color: #0cf;
+  --md-footer-bg-color: #0a0c0d;
+  --md-footer-bg-color--dark: #000;
+}
+[data-md-color-scheme="slate"] .md-typeset :is(h1, h2, h3) { color: #0cf; }
+[data-md-color-scheme="slate"] .md-typeset a:not(.md-button, .headerlink) { color: #0cf; }
+[data-md-color-scheme="slate"] .md-tabs { border-bottom: 1px dashed #0cf; }
+
+.md-typeset h1 { font-weight: 800; color: inherit; }
+.md-typeset :is(h2, h3) { font-weight: 700; }
+
+/* The colored line of kivy.org */
+.md-header::after {
+  content: "";
+  display: block;
+  height: 4px;
+  background: linear-gradient(to right, #0ea5e9, #d946ef);
+}
+
+.md-typeset .md-button--primary {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(to right, #0284c7, #c026d3);
+}
+.md-typeset .md-button--primary:is(:hover, :focus) { color: #fff; filter: brightness(1.12); }
+
+.hero {
+  margin-bottom: 1.5rem;
+  padding: 2rem 1rem;
+  border-radius: .5rem;
+  text-align: center;
+  color: #fff;
+  background: #000;
+}
+.hero img { width: 22rem; }
+.hero p { font-size: 1rem; }
+
+.md-typeset .game {
+  display: block;
+  margin: 1rem auto;
+  border: 2px solid #0ea5e9;
+  border-radius: .4rem;
+}
+
+/* The drawings in the guides */
+.md-typeset figure.drawing { width: 100%; max-width: 760px; margin: 1.5rem auto; overflow-x: auto; }
+.drawing svg { display: block; width: 100%; min-width: 34rem; height: auto; }
+.drawing text { font: 15px var(--md-text-font-family, sans-serif); fill: var(--md-default-fg-color); }
+.drawing .c text { font-family: var(--md-code-font-family, monospace); }
+.drawing .m text { text-anchor: middle; }
+.drawing .b, .drawing .b text { font-weight: 700; }
+.drawing .s, .drawing .s text { font-size: 12.5px; }
+.drawing .sys rect { fill: #0ea5e922; stroke: #0ea5e9; stroke-width: 1.5; }
+.drawing .cell rect { fill: var(--md-code-bg-color); stroke: #888; }
+.drawing .cell .hot { fill: #d946ef33; stroke: #d946ef; stroke-width: 1.5; }
+.drawing .line path { fill: none; stroke: #0ea5e9; stroke-width: 2; }
+.drawing .dot circle { fill: #c026d3; }
+.drawing .w text { fill: #fff; }
+
+.md-typeset td:first-child code { white-space: nowrap; word-break: normal; }
+
+/* The reference: keep the name, the kind and the words of a member together */
+.md-typeset h4:has(> code) { margin: 1.6em 0 .2em; }
+.md-typeset h4:has(> code) + p:has(> small:only-child) { margin: 0 0 .3em; }

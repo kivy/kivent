@@ -1,0 +1,140 @@
+from math import pi, cos, sin => Tools for circles. You will see them below.
+from kivy.properties import NumericProperty => A tool that holds a number.
+# def get_triangle_data(side_length): => A triangle | A shape is a list of corners. This job writes that list for a triangle.
+def get_triangle_data(side_length): => `side_length` says how big it must be.
+[get_triangle_data] return { => Give back a list with names:
+'vertices': {0: {'pos': (-side_length/2., -side_length/2.), => Corner 0 is on the left, at the bottom. The middle of the triangle is 0, so left and down are less than 0.
+[get_triangle_data] 'v_color': (255, 0, 0, 255)}, => It is red. The numbers are red, green, blue, and how solid it is. They go from 0 to 255.
+1: {'pos': (side_length/2., -side_length/2.), => Corner 1 is on the right, at the bottom.
+2: {'pos': (0., side_length/2.), => Corner 2 is in the middle, at the top.
+[get_triangle_data] 'v_color': (0, 0, 255, 255)}, => It is blue.
+'v_color': (0, 255, 0, 255)}, => It is green.
+'indices': [0, 1, 2], => Join the corners like in a dot-to-dot book: 0, 1, 2.
+'vertex_count': 3, => How many corners? 3.
+'index_count': 3, => How many numbers are in the dot-to-dot list? 3.
+# def get_rectangle_data(height, width): => A rectangle | A rectangle has four corners. It's made of **two** triangles.
+def get_rectangle_data(height, width): => Tell it how high and how wide.
+[get_rectangle_data] return { => Give back a list with names:
+'vertices': {0: {'pos': (-width/2., -height/2.), => Corner 0: left, at the bottom.
+[get_rectangle_data] 'v_color': (255, 0, 0, 255)}, => It is red.
+1: {'pos': (-width/2., height/2.), => Corner 1: left, at the top.
+2: {'pos': (width/2., height/2.), => Corner 2: right, at the top.
+[get_rectangle_data] 'v_color': (0, 0, 255, 255)}, => It is blue.
+3: {'pos': (width/2., -height/2.), => Corner 3: right, at the bottom.
+'v_color': (255, 0, 255, 255)} => It is pink: red and blue together.
+'indices': [0, 1, 2, 2, 3, 0], => Two triangles! The first one is 0, 1, 2. The second one is 2, 3, 0.
+'vertex_count': 4, => How many corners? 4.
+'index_count': 6, => How many numbers are in the dot-to-dot list? 6.
+# def get_regular_polygon(sides, r, middle_color, edge_color, pos=(0., 0.)): => A circle | Think of a pizza. :pizza: Every slice is a thin triangle. All the slices together make a circle.
+def get_regular_polygon(sides, r, middle_color, edge_color, pos=(0., 0.)): => How many slices, how big, which color in the middle, which color at the edge, and where is the middle? If you don't say where, it's `(0., 0.)`.
+x, y = pos => `x` and `y` are the middle of the pizza.
+angle = 2 * pi / sides => How wide is one slice? `2 * pi` is a full turn, and we share it between all the slices.
+all_verts = {} => An empty list for the corners.
+all_verts[0] = {'pos': pos, 'v_color': middle_color} => Corner 0 is the middle of the pizza.
+i = 0 => A counter. This job doesn't use it.
+indices = [] => An empty dot-to-dot list.
+vert_count = 1 => We have 1 corner now.
+ind_count = 0 => And no numbers in the dot-to-dot list yet.
+ind_ext = indices.extend => `extend` adds a few numbers to a list. We give it a short name.
+c = 1 => Which corner are we at? Number 1.
+for s in range(sides): => Go around the edge, one slice at a time.
+new_pos = [x + (r * sin(s * angle)), y + (r * cos(s * angle))] => Where is the next corner on the edge? `sin` and `cos` do the hard sum: they turn an angle into left-right and up-down.
+all_verts[vert_count] = {'pos': new_pos, 'v_color': edge_color} => Write down that corner, with the color of the edge.
+vert_count += 1 => One more corner.
+if c < sides: => Is this *not* the last slice?
+ind_ext((c, 0, c+1)) => Then make a slice: this corner, the middle, and the next corner.
+[get_regular_polygon] else: => Is it the last one?
+ind_ext((c, 0, 1)) => Then join it to corner 1, where we began. The pizza is round!
+ind_count += 3 => Three more numbers in the dot-to-dot list.
+c += 1 => Go to the next corner.
+return {'indices': indices, 'vertices': all_verts, => Give back the dot-to-dot list and the corners...
+'vertex_count': vert_count, 'index_count': ind_count} => ...and how many there are of both.
+# def get_layered_regular_polygon(levels, sides, middle_color, => A circle with rings | This is the hardest part of all the lessons. It's fine to skip it! It makes a pizza, and then puts **rings** around it. We use it to give the circle a soft edge.
+def get_layered_regular_polygon(levels, sides, middle_color, => How many rings, how many slices, which color in the middle...
+radius_color_dict, pos=(0., 0.)): => ...how wide is every ring and which color does it have, and where is the middle?
+[get_layered_regular_polygon] ''' => A note for people starts and ends with three quotes.
+radius_color_dict = {level#: (r, (r,g,b,a))} => The note says how to write the rings: the number of the ring, how wide it is, and its color.
+r_total = 0 => How far from the middle are we? 0, we are just starting.
+[get_layered_regular_polygon] i = 0 => Which ring are we at?
+for count in range(levels): => Do the lines below for every ring.
+level = i + 1 => People count rings from 1, not from 0.
+r, color = radius_color_dict[level] => How wide is this ring, and which color does it have?
+new_pos = list((x + (r + r_total) * sin(s * angle), => Where is the next corner? The same sum as for the pizza, but further from the middle: left-right...
+y + (r + r_total) * cos(s * angle))) => ...and up-down.
+all_verts[vert_count] = {'pos': new_pos, 'v_color': color} => Write down that corner, with the color of this ring.
+r_total += r => The next ring starts where this one ends.
+c = 1 #side number we are on in loop => Start again at corner 1 of this ring.
+if level == 1: => Is this the first ring? Then it's a normal pizza.
+for each in range(sides): => Go around, one slice at a time.
+[L93] else: => Is it the last slice?
+[L97] else: => If it is not the first ring, it goes *around* the pizza.
+[L103] else: => Is it the last piece of this ring?
+offset = sides*(i-1) => Where in the list do the corners of the ring before this one start?
+ind_ext((c+sides+offset, c+sides+1+offset, c+offset)) => A piece of a ring has four corners, so it needs two triangles. This is the first: two corners outside, one inside.
+ind_ext((c+offset, c+1+offset, c+sides+1+offset)) => And this is the second: two corners inside, one outside.
+ind_ext((c+sides+offset, sides+1+offset, sides+offset)) => The last piece joins the first one. Triangle one...
+ind_ext((sides+offset, 1+offset, sides+1+offset)) => ...and triangle two.
+ind_count += 6 => Six more numbers in the dot-to-dot list.
+i += 1 => Go to the next ring.
+entity_id = NumericProperty(None) => A place for a number. This example doesn't use it.
+self.shapes = {} => An empty list for our shapes. We look them up by their name.
+['position', 'poly_renderer'], => The names of the helpers. `poly_renderer` draws shapes that are made of triangles.
+self.load_shapes() => Make the four shapes.
+# def create_shape(self, pos, shape_name): => Put a shape on the page | Another toy box!
+def create_shape(self, pos, shape_name): => The job needs a place, and the name of a shape.
+create_dict = { => Open the box. Now we put the components in:
+'poly_renderer': {'model_key': self.shapes[shape_name]}, => and its shape.
+return self.gameworld.init_entity(create_dict, => Give the box to the game, and give back its number.
+['position', 'poly_renderer']) => In this order the helpers look at it.
+# def on_touch_down(self, touch): => When you tap
+def on_touch_down(self, touch): => Kivy calls this job when you tap. `touch` knows where your finger is.
+super(TestGame, self).on_touch_down(touch) => First let the buttons feel the tap.
+if not self.ids.button_tray.collide_point(touch.x, touch.y): => Did you tap somewhere that is *not* on the buttons?
+shape = self.get_chosen_shape() => Which button is pressed?
+if shape is not None: => Is there one?
+self.create_shape(touch.pos, shape) => Then put that shape under your finger.
+# def get_chosen_shape(self): => Which button is pressed?
+def get_chosen_shape(self): => The job that finds out.
+for button in self.ids.button_tray.children: => Look at all the buttons, one by one.
+# Kivy 3 has activated instead of state => A note for people: Kivy 2 and Kivy 3 have different words for "pressed".
+if getattr(button, 'activated', False) or ( => Is it pressed? This is the word in Kivy 3...
+getattr(button, 'state', None) == 'down'): => ...and this is the word in Kivy 2.
+return getattr(button, 'shape', None) => Then give back its shape. The button `Clear` has no shape, so that gives `None`: nothing.
+# def clear(self): => Clean the page
+def clear(self): => The job for the button `Clear`.
+self.gameworld.clear_entities() => Throw all the boxes away.
+# def load_shapes(self): => Make the four shapes | Now we use the jobs from the top of the file. We do the same thing four times: write the list, make the shape, and remember it.
+def load_shapes(self): => The job that makes all the shapes.
+init_entity = self.gameworld.init_entity => A short name. This job doesn't use it.
+triangle_data = get_triangle_data(150.) => Write the list for a triangle of 150.
+~(\w+)_model = model_manager\.load_model\( => Make the real shape. It needs six things:
+'vertex_format_2f4ub', => what we know about each corner: two numbers for its place, and four for its color,
+~\w+\['vertex_count'\], => how many corners,
+~\w+\['index_count'\], => how many numbers in the dot-to-dot list,
+~'(triangle|rectangle|circle|layered_circle)', => the name of the shape,
+~indices=\w+\['indices'\],? => the dot-to-dot list,
+~vertices=\w+\['vertices'\],? => and the corners.
+~self\.shapes\['(\w+)'\] = \w+ => Remember it, under the name `\1`.
+rectangle_data = get_rectangle_data(100., 150.) => Write the list for a rectangle: 100 high and 150 wide.
+circle_data = get_regular_polygon(32, 150., (255, 255, 0, 255), => Write the list for a circle: 32 slices, 150 from the middle to the edge, yellow in the middle...
+(45, 0, 125, 255)) => ...and purple at the edge.
+layered_circle_data = get_layered_regular_polygon( => Write the list for the circle with rings:
+2, 32, => 2 rings, 32 slices,
+(255, 0, 255, 255), => pink in the middle,
+{1: (75., (255, 0, 0, 255)), => ring 1 is 75 wide, and red,
+2: (5., (255, 255, 255, 0))} => ring 2 is only 5 wide, and its last number is 0: you can't see it. So the red slowly goes away, and the edge is soft.
+# GameScreen: => The page with the buttons
+# BoxLayout: => The page with the buttons
+BoxLayout: => A box that puts things in a row.
+id: button_tray => Its name in this file. Python uses it to find the buttons.
+orientation: 'vertical' => Put them under each other.
+size_hint: (.15, .8) => It is 0.15 of the page wide, and 0.8 high.
+pos_hint: {'y': .1} => It starts at 0.1 of the page from the bottom.
+ToggleButton: => A button that stays down when you press it.
+[Button] text: 'Clear' => The words on the button.
+~text: '(.+)' => The words on the button: `\1`.
+~shape: '(\w+)' => Our own word. It says which shape belongs to this button.
+group: 'shape_buttons' => These buttons are one team. Only one of them can be down.
+Button: => A normal button.
+on_release: root.clear() => When you let go of it, clean the page.
+% ---- lesson 13

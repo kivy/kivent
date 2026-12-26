@@ -1,4 +1,19 @@
 # cython: embedsignature=True
+'''
+Models, the shapes that entities are drawn with.
+
+A VertexModel holds the vertices and indices of a shape. A Vertex gives access
+to one of its vertices from Python.
+
+What is inside:
+
+- **Vertex**: The Vertex class allows you to interface with the underlying C
+  structs representing a VertexModel's vertices from Python.
+- **VertexModel**: A VertexModel allows you to interact with arbitrary structs
+  with GL types.
+- Exceptions: AttributeCountError.
+'''
+
 cdef extern from "string.h":
     void *memcpy(void *dest, void *src, size_t n)
 from kivent_core.rendering.vertex_formats cimport VertexFormat4F, FormatConfig
@@ -9,6 +24,7 @@ from kivent_core.memory_handlers.membuffer cimport Buffer
 from kivent_core.memory_handlers.block cimport MemoryBlock
 
 def get_test_model():
+    '''Returns a VertexModel with 4 vertices and 6 indices for tests.'''
     cdef Buffer index_buffer = Buffer(1024*10, 1, 1)
     index_buffer.allocate_memory()
     cdef Buffer vertex_buffer = Buffer(1024*10, 1, 1)
@@ -30,7 +46,10 @@ def get_test_model():
 #     return vertex
 
 class AttributeCountError(Exception):
-    pass
+    '''
+    Raised when a list with the wrong number of values is assigned to an
+    attribute of a Vertex.
+    '''
 
 cdef class Vertex:
     '''
@@ -63,6 +82,10 @@ cdef class Vertex:
         self.vertex_format = format
 
     def __getattr__(self, name):
+        '''
+        Returns the value of the vertex attribute **name**. Raises an
+        AttributeError if it is not in the vertex format.
+        '''
         cdef int count
         cdef unsigned int offset
         cdef bytes attr_type
@@ -112,6 +135,11 @@ cdef class Vertex:
             raise AttributeError()
 
     def __setattr__(self, name, value):
+        '''
+        Sets the vertex attribute **name**. **value** is a number, or a list or
+        tuple with as many numbers as the attribute has. Raises an
+        AttributeCountError if the length is wrong.
+        '''
         cdef int count
         cdef unsigned int offset
         cdef bytes attr_type
@@ -212,60 +240,6 @@ cdef class VertexModel:
     this.
 
     [Add Note about model entity tracking when implemented]
-
-    **Attributes:**
-
-    **Attributes: (Cython Access Only)**
-        **vertices_block** (MemoryBlock): The MemoryBlock holding the vertex
-        data for this model.
-
-        **indices_block** (MemoryBlock): The MemoryBlock holding the indices
-        data for this model.
-
-        **index_buffer** (Buffer):  The Buffer from which we will actually
-        allocate the **indices_block**. Used when **index_count** changes.
-
-        **vertex_buffer** (Buffer):  The Buffer from which we will actually
-        allocate the **vertices_block**. Used when **vertex_count** changes.
-
-    **Attributes:**
-        **index_count** (unsigned int): The number of indices in your model.
-        Unbatch any active entities before setting and rebatch afterwards.
-
-        **vertex_count** (unsigned int): The number of vertices in your model.
-        Unbatch any active entities before setting and rebatch afterwards.
-
-        **name** (str): The name of this model, as kept track of by the
-        ModelManager.
-
-        **format_config** (FormatConfig): The vertex format for this model.
-        Will be set on creation and should not be changed.
-
-        **vertices** (list): Returns a list of Vertex objects for every vertex
-        in the model. Be careful about keeping the results around. You need to
-        retrieve a new copy of the list if you for instance change
-        **vertex_count**. You can supply a dict of key: index of vertex, value
-        dict of attribute, value pairs in order to set all vertices at once.
-
-        For instance:
-
-            .. code-block:: python
-
-                model.vertices = {
-                    1: {'pos': (-5., -5.), uvs: (0., 0.)},
-                    2: {'pos': (-5., 5.), uvs: (0., 1.)},
-                    3: {'pos': (5., 5.), uvs: (1., 1.)},
-                    4: {'pos': (5., -5.), uvs: (1., 0.)},
-                }
-
-        **indices** (list): Returns a list of unsigned shorts specifying the
-        indices for this model. This is a copy of the actual data, do not
-        manipulate the returned list directly instead:
-
-            .. code-block:: python
-
-                vertex_model.indices = [new index data]
-
     '''
 
     def __cinit__(self, unsigned int vert_count, unsigned int index_count,
@@ -298,6 +272,10 @@ cdef class VertexModel:
         self._format_config = None
 
     def __getitem__(self, unsigned int index):
+        '''
+        Returns the Vertex number **index**. Raises an IndexError if there is
+        no such vertex.
+        '''
         cdef int vert_count = self._vertex_count
         if not index < vert_count:
             raise IndexError()
@@ -307,6 +285,10 @@ cdef class VertexModel:
 
     @property
     def index_count(self):
+        '''
+        unsigned int: The number of indices in your model. Unbatch any active
+        entities before setting and rebatch afterwards.
+        '''
         return self._index_count
 
     @index_count.setter
@@ -327,10 +309,17 @@ cdef class VertexModel:
 
     @property
     def name(self):
+        '''
+        str: The name of this model, as kept track of by the ModelManager.
+        '''
         return self._name
 
     @property
     def vertex_count(self):
+        '''
+        unsigned int: The number of vertices in your model. Unbatch any active
+        entities before setting and rebatch afterwards.
+        '''
         return self._vertex_count
 
     @vertex_count.setter
@@ -589,6 +578,24 @@ cdef class VertexModel:
 
     @property
     def vertices(self):
+        '''
+        list: Returns a list of Vertex objects for every vertex in the model.
+        Be careful about keeping the results around. You need to retrieve a new
+        copy of the list if you for instance change **vertex_count**. You can
+        supply a dict of key: index of vertex, value dict of attribute, value
+        pairs in order to set all vertices at once.
+
+        For instance:
+
+            .. code-block:: python
+
+                model.vertices = {
+                    1: {'pos': (-5., -5.), uvs: (0., 0.)},
+                    2: {'pos': (-5., 5.), uvs: (0., 1.)},
+                    3: {'pos': (5., 5.), uvs: (1., 1.)},
+                    4: {'pos': (5., -5.), uvs: (1., 0.)},
+                }
+        '''
         return_list = []
         cdef int i
         r_append = return_list.append
@@ -611,10 +618,23 @@ cdef class VertexModel:
 
     @property
     def format_config(self):
+        '''
+        FormatConfig: The vertex format for this model. Will be set on creation
+        and should not be changed.
+        '''
         return self._format_config
 
     @property
     def indices(self):
+        '''
+        list: Returns a list of unsigned shorts specifying the indices for this
+        model. This is a copy of the actual data, do not manipulate the
+        returned list directly instead:
+
+            .. code-block:: python
+
+                vertex_model.indices = [new index data]
+        '''
         cdef GLushort* indices = <GLushort*>self.indices_block.data
         cdef list return_list = []
         cdef int index_count = self._index_count

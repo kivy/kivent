@@ -1,3 +1,26 @@
+'''
+The data of a map in memory.
+
+A TileMap holds the tiles of all layers and the objects that are placed freely.
+Tile is one place of the grid, and LayerTile is what one layer shows there. The
+subclasses of TileMap calculate positions for staggered, hexagonal and
+isometric maps.
+
+What is inside:
+
+- **LayerTile**: A LayerTile represents data for one layer of a Tile.
+- **Tile**: A Tile is a collection of LayerTiles for one grid position on the
+  map.
+- **LayerObject**: LayerObject is a non-tile object on the map.
+- **TileMap**: A TileMap holds all tile data for each location of the map grid
+  for each layer, and a list of arbitrarily positioned LayerObjects.
+- **StaggeredTileMap**: StaggeredTileMap is a subclass of TileMap which is used
+  for isometric staggered tile maps.
+- **HexagonalTileMap**: HexagonalTileMap is for hexagonal tiles.
+- **IsometricTileMap**: IsometricTileMap is used to display isometric tiles in
+  the isometric projection layout.
+'''
+
 from kivent_core.rendering.model cimport VertexModel
 from kivent_core.rendering.vertex_formats cimport VertexFormat2F4UB
 from kivent_core.rendering.animation cimport FrameList
@@ -10,27 +33,6 @@ cdef class LayerTile:
     '''
     A LayerTile represents data for one layer of a Tile. It stores informtion
     required to render this layer of the tile.
-
-    **Attributes**:
-        **model** (str): Name of the model used by this LayerTile
-
-        **texture** (str): Name of the texture used by this LayerTile
-
-        **animation** (str): Name of the animation used by this LayerTile or
-        None if this LayerTile is not animated.
-
-        **layer** (unsigned int): layer index of this LayerTile.
-
-    **Attributes: (Cython Access Only)**
-        **tile_pointer** (TileStruct*): Pointer to a TileStruct which stores
-        data required by the attributes.
-
-        **model_manager** (ModelManager): Instance of the gameworld's
-        ModelManager to get vertex model pointer from model name.
-
-        **animation_manager** (AnimationManager): Instance of the gameworld's
-        AnimationManager to get animation data pointer from animation name.
-
     '''
 
     def __cinit__(self,
@@ -43,6 +45,7 @@ cdef class LayerTile:
 
     @property
     def model(self):
+        '''str: Name of the model used by this LayerTile'''
         cdef VertexModel model = <VertexModel> self.tile_pointer.model
         return model.name
 
@@ -52,6 +55,7 @@ cdef class LayerTile:
 
     @property
     def texture(self):
+        '''str: Name of the texture used by this LayerTile'''
         return texture_manager.get_texname_from_texkey(self.tile_pointer.texkey)
 
     @texture.setter
@@ -60,6 +64,10 @@ cdef class LayerTile:
 
     @property
     def animation(self):
+        '''
+        str: Name of the animation used by this LayerTile or None if this
+        LayerTile is not animated.
+        '''
         cdef FrameList animation
         if self.tile_pointer.animation != NULL:
             animation = <FrameList> self.tile_pointer.animation
@@ -76,6 +84,7 @@ cdef class LayerTile:
 
     @property
     def layer(self):
+        '''unsigned int: Layer index of this LayerTile.'''
         return self.layer
 
 cdef class Tile:
@@ -83,25 +92,6 @@ cdef class Tile:
     A Tile is a collection of LayerTiles for one grid position on the map.
     The LayerTiles hold data for idividual layers and collectively form one
     Tile. Multiple Tiles arranged on the grid form the TileMap.
-
-    **Attributes: (Cython Access Only)**
-       **model_manager** (ModelManager): Gameworld's ModelManager instance to
-       pass to LayerTiles while initialising them.
-
-       **animation_manager** (AnimationManager): Gameworld's AnimationManager
-       instance to pass to LayerTiles while initialising them.
-
-       **layer_count** (unsigned int): The maximum number of layers this Tile
-       can hold i.e. the size of the TileStruct array.
-
-       **_layers** (TileStruct*): Pointer to TileStruct array which holds data
-       for each layer of this tile. Size of this array is given by layer_count.
-
-    **Attributes:**
-        **layers** (list): List of LayerTiles contained in this tile. The list
-        only contains a LayerTile for the non-empty layers so the list size may
-        be less than layer_count.
-
     '''
 
     def __cinit__(self, ModelManager model_manager,
@@ -127,6 +117,11 @@ cdef class Tile:
 
     @property
     def layers(self):
+        '''
+        list: List of LayerTiles contained in this tile. The list only contains
+        a LayerTile for the non-empty layers so the list size may be less than
+        layer_count.
+        '''
         l = []
         cdef LayerTile tile
 
@@ -145,24 +140,6 @@ cdef class LayerObject:
     LayerObject is a non-tile object on the map. The types of LayerObject are
     polygons, ellipses and images. To render a LayerObject we require the
     render data (model and color/texture) and position.
-
-    **Attributes:**
-        **model** (VertexModel): The vertex model to render for this object.
-        If it is a polygon/ellipse this model will contain the vertices data
-        for those shapes.
-
-        **texture** (str): Name of the texture used. This will be set only if
-        the LayerObject is an image else will be None.
-
-        **position** (tuple): Position as (x,y) of the first vertex inside this
-        Object's VertexModel, x being distance from left-edge and y being
-        distance from top-edge.
-
-        **layer** (unsigned int): Layer in which the object is.
-
-        **color** (tuple): Color of the Object if it is a shape. This color
-        data is taken from the first vertex of its VertexModel.
-
     '''
 
     def __cinit__(self, ModelManager model_manager, AnimationManager animation_manager):
@@ -171,6 +148,11 @@ cdef class LayerObject:
 
     @property
     def model(self):
+        '''
+        VertexModel: The vertex model to render for this object. If it is a
+        polygon/ellipse this model will contain the vertices data for those
+        shapes.
+        '''
         cdef VertexModel model = <VertexModel> self.obj_pointer.model
         return model.name
 
@@ -180,6 +162,10 @@ cdef class LayerObject:
 
     @property
     def texture(self):
+        '''
+        str: Name of the texture used. This will be set only if the LayerObject
+        is an image else will be None.
+        '''
         if self.obj_pointer.texkey > 0:
             return texture_manager.get_texname_from_texkey(self.obj_pointer.texkey)
         else:
@@ -191,6 +177,7 @@ cdef class LayerObject:
 
     @property
     def animation(self):
+        '''str: Name of the animation, or None.'''
         cdef FrameList animation
         if self.obj_pointer.animation != NULL:
             animation = <FrameList> self.obj_pointer.animation
@@ -207,6 +194,11 @@ cdef class LayerObject:
 
     @property
     def position(self):
+        '''
+        tuple: Position as (x,y) of the first vertex inside this Object's
+        VertexModel, x being distance from left-edge and y being distance from
+        top-edge.
+        '''
         return (self.obj_pointer.x, self.obj_pointer.y)
 
     @position.setter
@@ -216,10 +208,15 @@ cdef class LayerObject:
 
     @property
     def layer(self):
+        '''unsigned int: Layer in which the object is.'''
         return self.layer
 
     @property
     def color(self):
+        '''
+        tuple: Color of the Object if it is a shape. This color data is taken
+        from the first vertex of its VertexModel.
+        '''
         cdef VertexModel model = <VertexModel> self.obj_pointer.model
         cdef VertexFormat2F4UB * vertex = \
             <VertexFormat2F4UB *> model.vertices_block.data
@@ -237,58 +234,6 @@ cdef class TileMap:
     are [M][N][L]. Each location (i,j) has a 1D array of size [L] which can be
     interfaced using Tile object. Each TileStruct inside that 1D array is
     interfaced using LayerTile.
-
-    **Attributes:**
-        **tiles** (list): 2D list of Tile objects representing every grid
-        grid location on the map. The outer list is a list of columns, and
-        every column is a list of layer dicts as shown below.
-
-        To set the tile data provide it a 2D list of dicts in the below format,
-        where 'i' is the column and 'j' is the row.
-
-        .. code-block:: python
-
-            tiles[i][j] = \
-                    [{
-                        'model': 'model-name',
-                        'texture': 'texture-name',
-                        'layer': 1,
-                    },
-                    {
-                        'animation': 'animation-name',
-                        'layer': 2,
-                    }]
-
-        The 'layer' is zero indexed and layers for which there is no dict in
-        this list are left empty.
-
-        **objects** (list): 2D list of LayerObjects on the map, separated
-        by layer. To set data for these pass a 2D list of dicts of the format
-
-        .. code-block:: python
-
-            objects[layer] = \
-                    [{
-                        'model': 'model-name',
-                        'texture': texture-name',
-                        'position': (x, y)
-                    }]
-
-        **z_index_map** (list): List of ints which maps layer index of tiles
-        and objects to z index i.e. render order for that layer. While
-        initialising entities from this TileMap use this z_index_map to
-        get which system to add the entity to given the layer index.
-        Values till tile_layer_count correspond to tile layers and after that
-        to object layers.
-
-        **size** (tuple): Size of the grid i.e. (rows, cols)
-
-        **size_on_screen** (tuple): Size in pixels when displayed on the screen
-
-        **tile_size** (tuple): Size in pixels of one tile image
-
-        **name** (str): Name of this TileMap
-
     '''
 
     def __cinit__(self, unsigned int size_x, unsigned int size_y,
@@ -391,6 +336,10 @@ cdef class TileMap:
         return obj
 
     def free_memory(self):
+        '''
+        Gives the memory of the tiles and objects back. The map can't be used
+        afterwards.
+        '''
         if self.tiles_block is not None:
             self.tiles_block.remove_from_buffer()
             self.tiles_block = None
@@ -438,6 +387,30 @@ cdef class TileMap:
 
     @property
     def tiles(self):
+        '''
+        list: 2D list of Tile objects representing every grid grid location on
+        the map. The outer list is a list of columns, and every column is a
+        list of layer dicts as shown below.
+
+        To set the tile data provide it a 2D list of dicts in the below format,
+        where 'i' is the column and 'j' is the row.
+
+        .. code-block:: python
+
+            tiles[i][j] = \
+                    [{
+                        'model': 'model-name',
+                        'texture': 'texture-name',
+                        'layer': 1,
+                    },
+                    {
+                        'animation': 'animation-name',
+                        'layer': 2,
+                    }]
+
+        The 'layer' is zero indexed and layers for which there is no dict in
+        this list are left empty.
+        '''
         tile_list = []
         for i in range(self.size_x):
             tile_col = []
@@ -478,6 +451,19 @@ cdef class TileMap:
 
     @property
     def objects(self):
+        '''
+        list: 2D list of LayerObjects on the map, separated by layer. To set
+        data for these pass a 2D list of dicts of the format
+
+        .. code-block:: python
+
+            objects[layer] = \
+                    [{
+                        'model': 'model-name',
+                        'texture': texture-name',
+                        'position': (x, y)
+                    }]
+        '''
         cdef unsigned int layer_size
         cdef unsigned int pos
         cdef LayerObject obj
@@ -531,6 +517,13 @@ cdef class TileMap:
 
     @property
     def z_index_map(self):
+        '''
+        list: List of ints which maps layer index of tiles and objects to z
+        index i.e. render order for that layer. While initialising entities
+        from this TileMap use this z_index_map to get which system to add the
+        entity to given the layer index. Values till tile_layer_count
+        correspond to tile layers and after that to object layers.
+        '''
         return self._z_index_map
 
     @z_index_map.setter
@@ -539,10 +532,12 @@ cdef class TileMap:
 
     @property
     def size(self):
+        '''tuple: Size of the grid i.e. (rows, cols)'''
         return (self.size_x, self.size_y)
 
     @property
     def size_on_screen(self):
+        '''tuple: Size in pixels when displayed on the screen'''
         sx, sy = self.size_x, self.size_y
         tw, th = self.tile_size_x, self.tile_size_y
 
@@ -550,6 +545,7 @@ cdef class TileMap:
 
     @property
     def tile_size(self):
+        '''tuple: Size in pixels of one tile image'''
         return (self.tile_size_x, self.tile_size_y)
 
     @tile_size.setter
@@ -559,6 +555,7 @@ cdef class TileMap:
 
     @property
     def name(self):
+        '''str: Name of this TileMap'''
         return self.name
 
 cdef class StaggeredTileMap(TileMap):
@@ -585,17 +582,9 @@ cdef class StaggeredTileMap(TileMap):
         |||||||
         |||||||
          | | |
-
-
-    **Attributes:**
-        **stagger_index** (str): indicates whether to shift even or odd
-        tiles while staggering. Can take value 'even' or 'odd.
-
-        **stagger_axis** (boolean): Whether to stagger along x or y axis.
-        Can take values 'x' and 'y'.
-
     '''
     def get_tile_position(self, i, j):
+        '''Overrides TileMap's get_tile_position for staggered tiles.'''
         w, h = self.size_on_screen
         tw, th = self.tile_size
         sa = self._stagger_axis
@@ -625,6 +614,7 @@ cdef class StaggeredTileMap(TileMap):
         return x, y
 
     def get_tile_index(self, pixel_x, pixel_y):
+        '''Overrides TileMap's get_tile_index for staggered tiles.'''
         w, h = self.size_on_screen
         tw, th = self.tile_size
         sa = self._stagger_axis
@@ -672,6 +662,10 @@ cdef class StaggeredTileMap(TileMap):
 
     @property
     def size_on_screen(self):
+        '''
+        (unsigned int, unsigned int): Size in pixels of the whole map. Includes
+        the half tile by which every other row or column is shifted.
+        '''
         sx, sy = self.size_x, self.size_y
         tw, th = self.tile_size_x, self.tile_size_y
         sa = self._stagger_axis
@@ -685,6 +679,10 @@ cdef class StaggeredTileMap(TileMap):
 
     @property
     def stagger_index(self):
+        '''
+        str: Indicates whether to shift even or odd tiles while staggering. Can
+        take value 'even' or 'odd.
+        '''
         return 'even' if self._stagger_index else 'odd'
 
     @stagger_index.setter
@@ -693,6 +691,10 @@ cdef class StaggeredTileMap(TileMap):
 
     @property
     def stagger_axis(self):
+        '''
+        boolean: Whether to stagger along x or y axis. Can take values 'x' and
+        'y'.
+        '''
         return 'x' if self._stagger_axis else 'y'
 
     @stagger_axis.setter
@@ -704,15 +706,9 @@ cdef class HexagonalTileMap(StaggeredTileMap):
     HexagonalTileMap is for hexagonal tiles. Hexagonal tiles are like isometric
     tiles but with an extra flat length along width or height. They are also
     arranged in the staggered format.
-
-    **Attributes:**
-        **hex_side_length** (unsigned int): The side length of the hexagon in
-        the tile. This turns out to be the same as considering an isometric
-        tile lengthened along width/height. The extra length makes one side of
-        the hexagon.
-
     '''
     def get_tile_position(self, i, j):
+        '''Overrides TileMap's get_tile_position for hexagonal tiles.'''
         w, h = self.size_on_screen
         tw, th = self.tile_size
         sa = self._stagger_axis
@@ -735,6 +731,7 @@ cdef class HexagonalTileMap(StaggeredTileMap):
         return x, y
 
     def get_tile_index(self, pixel_x, pixel_y):
+        '''Overrides TileMap's get_tile_index for hexagonal tiles.'''
         w, h = self.size_on_screen
         tw, th = self.tile_size
         sa = self._stagger_axis
@@ -807,6 +804,10 @@ cdef class HexagonalTileMap(StaggeredTileMap):
 
     @property
     def size_on_screen(self):
+        '''
+        (unsigned int, unsigned int): Size in pixels of the whole map, for
+        hexagonal tiles.
+        '''
         sx, sy = self.size_x, self.size_y
         tw, th = self.tile_size_x, self.tile_size_y
         sa = self._stagger_axis
@@ -821,6 +822,11 @@ cdef class HexagonalTileMap(StaggeredTileMap):
 
     @property
     def hex_side_length(self):
+        '''
+        unsigned int: The side length of the hexagon in the tile. This turns
+        out to be the same as considering an isometric tile lengthened along
+        width/height. The extra length makes one side of the hexagon.
+        '''
         return self.hex_side_length
 
     @hex_side_length.setter
@@ -834,6 +840,7 @@ cdef class IsometricTileMap(TileMap):
     get_tile_position and size_on_screen.
     '''
     def get_tile_position(self, i, j):
+        '''Overrides TileMap's get_tile_position for isometric tiles.'''
         w, h = self.size_on_screen
         tw, th = self.tile_size
 
@@ -846,6 +853,7 @@ cdef class IsometricTileMap(TileMap):
         return x, y
 
     def get_tile_index(self, pixel_x, pixel_y):
+        '''Overrides TileMap's get_tile_index for isometric tiles.'''
         w, h = self.size_on_screen
         tw, th = self.tile_size
 
@@ -869,6 +877,10 @@ cdef class IsometricTileMap(TileMap):
 
     @property
     def size_on_screen(self):
+        '''
+        (unsigned int, unsigned int): Size in pixels of the whole map, for
+        isometric tiles.
+        '''
         s = max(self.size_x, self.size_y)
         tw, th = self.tile_size_x, self.tile_size_y
 

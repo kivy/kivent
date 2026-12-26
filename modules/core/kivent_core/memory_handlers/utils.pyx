@@ -1,4 +1,19 @@
 # cython: embedsignature=True
+'''
+Iteration over the components of an IndexedMemoryZone.
+
+**memrange** is a range for components: it goes through the slots of a zone and
+skips those that are not in use.
+
+What is inside:
+
+- **memrange**: Use memrange to iterate a IndexedMemoryZone object and return
+  the active game entities' python objects , an active memory object is one
+  that currently does not have the first attribute of its struct set to
+  <unsigned int>-1.
+- **memrange_iter**: Iterator for **memrange**.
+'''
+
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone, ZoneIndex
 from kivent_core.memory_handlers.zone cimport MemoryZone
 
@@ -43,9 +58,14 @@ cdef class memrange:
         self.end = end
 
     def __iter__(self):
+        '''Returns a **memrange_iter** for the components.'''
         return memrange_iter(self.memory_index, self.start, self.end)
 
 cdef class memrange_iter:
+    '''
+    Iterator for **memrange**. Skips slots whose entity_id is <unsigned int>-1,
+    as these are not in use.
+    '''
 
     def __init__(self, IndexedMemoryZone memory_index, int start,
         int end):
@@ -54,9 +74,11 @@ cdef class memrange_iter:
         self.end = end
 
     def __iter__(self):
+        '''Returns itself.'''
         return self
 
     def __next__(self):
+        '''Returns the next component that is in use.'''
 
         cdef IndexedMemoryZone memory_index = self.memory_index
         cdef MemoryZone memory_zone = memory_index.memory_zone

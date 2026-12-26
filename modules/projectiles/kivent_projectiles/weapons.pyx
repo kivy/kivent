@@ -1,3 +1,21 @@
+'''
+Weapons that shoot projectiles.
+
+A WeaponTemplate describes one kind of weapon. The component of an entity holds
+copies of templates as Weapon objects, and ProjectileWeaponSystem takes care of
+shooting, waiting and reloading.
+
+What is inside:
+
+- **WeaponTemplate**: Settings of one kind of weapon.
+- **Weapon**: Gives access to one weapon of a ProjectileWeaponComponent, or to
+  that of a WeaponTemplate.
+- **ProjectileWeaponComponent**: The component associated with
+  ProjectileWeaponSystem.
+- **ProjectileWeaponSystem**: Fires the weapons of entities.
+- Exceptions: TooManyWeapons.
+'''
+
 from kivent_core.systems.staticmemgamesystem cimport (
     StaticMemGameSystem, MemComponent
     )
@@ -24,6 +42,10 @@ from kivent_core.managers.sound_manager cimport SoundManager
 
 
 cdef class WeaponTemplate:
+    '''
+    Settings of one kind of weapon. Created by
+    ProjectileWeaponSystem.register_weapon_template.
+    '''
     
     def __init__(self, float reload_time, int projectile_type, int ammo_count,
         float rate_of_fire, int clip_size, list barrel_offsets, 
@@ -59,20 +81,27 @@ cdef class WeaponTemplate:
 
     @property
     def weapon(self):
+        '''Weapon: Access to the settings from Python.'''
         return self.weapon
 
 
 cdef class Weapon:
+    '''
+    Gives access to one weapon of a ProjectileWeaponComponent, or to that of a
+    WeaponTemplate.
+    '''
 
     def __cinit__(self):
         self.weapon_pointer = NULL
 
     @property
     def display_name_id(self):
+        '''int: Index of the display name in the ProjectileWeaponSystem.'''
         return self.weapon_pointer.display_name_id
 
     @property
     def reload_time(self):
+        '''float: Time in seconds that reloading takes.'''
         return self.weapon_pointer.reload_time
 
     @reload_time.setter
@@ -81,6 +110,7 @@ cdef class Weapon:
 
     @property
     def projectile_width(self):
+        '''float: Width of a projectile, used to calculate where it starts.'''
         return self.weapon_pointer.projectile_width
 
     @projectile_width.setter
@@ -89,6 +119,7 @@ cdef class Weapon:
 
     @property
     def projectile_height(self):
+        '''float: Height of a projectile.'''
         return self.weapon_pointer.projectile_height
 
     @projectile_height.setter
@@ -97,6 +128,10 @@ cdef class Weapon:
 
     @property
     def accel(self):
+        '''
+        float: Strength of the impulse, or of the force for missiles, that is
+        applied to a projectile.
+        '''
         return self.weapon_pointer.accel
 
     @accel.setter
@@ -105,6 +140,7 @@ cdef class Weapon:
 
     @property
     def projectile_type(self):
+        '''int: Kind of projectile, see projectile_config.pxi.'''
         return self.weapon_pointer.projectile_type
 
     @projectile_type.setter
@@ -113,6 +149,10 @@ cdef class Weapon:
 
     @property
     def in_clip(self):
+        '''
+        int: Number of projectiles that are left before the weapon has to be
+        reloaded.
+        '''
         return self.weapon_pointer.in_clip
 
     @in_clip.setter
@@ -121,6 +161,7 @@ cdef class Weapon:
 
     @property
     def ammo_count(self):
+        '''int: Number of projectiles that are left for reloading.'''
         return self.weapon_pointer.ammo_count
 
     @ammo_count.setter
@@ -129,6 +170,7 @@ cdef class Weapon:
 
     @property
     def clip_size(self):
+        '''int: Number of projectiles that are loaded at once.'''
         return self.weapon_pointer.clip_size
 
     @clip_size.setter
@@ -137,6 +179,7 @@ cdef class Weapon:
 
     @property
     def rate_of_fire(self):
+        '''float: Time in seconds between two shots.'''
         return self.weapon_pointer.rate_of_fire
 
     @rate_of_fire.setter
@@ -145,6 +188,7 @@ cdef class Weapon:
 
     @property
     def ammo_type(self):
+        '''int: Index of the ProjectileTemplate.'''
         return self.weapon_pointer.ammo_type
 
     @ammo_type.setter
@@ -153,6 +197,10 @@ cdef class Weapon:
 
     @property
     def barrel_count(self):
+        '''
+        int: Number of barrels, which all fire at once. The limit is
+        MAX_BARRELS in projectile_config.pxi.
+        '''
         return self.weapon_pointer.barrel_count
 
     @barrel_count.setter
@@ -161,6 +209,7 @@ cdef class Weapon:
 
     @property
     def barrel_offsets(self):
+        '''list: Position (x, y) of every barrel relative to the entity.'''
         cdef float* barrel_offsets = self.weapon_pointer.barrel_offsets
         return [
             (barrel_offsets[2*x], barrel_offsets[2*x+1]) for x in range(
@@ -178,9 +227,17 @@ cdef class Weapon:
 
 
 cdef class ProjectileWeaponComponent(MemComponent):
+    '''
+    The component associated with ProjectileWeaponSystem. Holds the weapons of
+    an entity and what it is doing with them.
+    '''
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity this component belongs to, or <unsigned int>-1
+        if it is not in use.
+        '''
         cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
             self.pointer
             )
@@ -188,6 +245,7 @@ cdef class ProjectileWeaponComponent(MemComponent):
 
     @property
     def current_weapon(self):
+        '''int: Index of the weapon that is in use.'''
         cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
             self.pointer
             )
@@ -202,6 +260,7 @@ cdef class ProjectileWeaponComponent(MemComponent):
 
     @property
     def equipped_weapon(self):
+        '''Weapon: The weapon that is in use.'''
         cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
             self.pointer
             )
@@ -213,6 +272,10 @@ cdef class ProjectileWeaponComponent(MemComponent):
 
     @property
     def weapons(self):
+        '''
+        list: All weapons, including empty places, which have the
+        projectile_type 0.
+        '''
         cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
             self.pointer
             )
@@ -228,6 +291,7 @@ cdef class ProjectileWeaponComponent(MemComponent):
 
     @property
     def firing(self):
+        '''bool: Set it to True to fire the weapon.'''
         cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
             self.pointer
             )
@@ -242,6 +306,7 @@ cdef class ProjectileWeaponComponent(MemComponent):
 
     @property
     def reloading(self):
+        '''bool: True while the weapon is reloaded.'''
         cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
             self.pointer
             )
@@ -256,6 +321,7 @@ cdef class ProjectileWeaponComponent(MemComponent):
 
     @property
     def cooldown(self):
+        '''float: Time in seconds until the weapon can be used again.'''
         cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
             self.pointer
             )
@@ -270,25 +336,79 @@ cdef class ProjectileWeaponComponent(MemComponent):
 
 
 class TooManyWeapons(Exception):
-    pass
+    '''
+    Raised when an entity gets more weapons than MAX_WEAPONS in
+    projectile_config.pxi allows.
+    '''
 
 
 cdef cpVect get_rotated_vector(float angle, float x, float y) noexcept:
+        '''
+        Returns the position of a barrel relative to the entity.
+
+        Args:
+            angle (float): Angle of the entity in radians.
+
+            x (float): Offset to the side.
+
+            y (float): Offset to the front.
+        '''
         return cpv((y * cos(angle)) - (x * sin(angle)), 
             (x * cos(angle)) + (y * sin(angle)))
 
 
 cdef class ProjectileWeaponSystem(StaticMemGameSystem):
+    '''
+    Processing Depends On: ProjectileWeaponSystem, CymunkPhysics
+
+    Fires the weapons of entities. It looks after the time between shots, the
+    ammunition, reloading and the sounds, and creates the projectiles with the
+    **projectile_system**.
+    '''
+
     system_id = StringProperty('projectile_weapons')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     processor = BooleanProperty(True)
+    '''
+    If True, this system processes components of several systems together,
+    which are listed in system_names.
+    '''
+
     type_size = NumericProperty(sizeof(ProjectileWeaponStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(ProjectileWeaponComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     system_names = ListProperty(['projectile_weapons','cymunk_physics'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     projectile_system = ObjectProperty(None)
+    '''The ProjectileSystem that creates the projectiles.'''
+
     player_entity = NumericProperty(None, allownone=True)
+    '''The entity_id of the player.'''
+
     player_system = ObjectProperty(None)
+    '''
+    An object with a method get_distance_from_player_scalar(position,
+    max_distance=...) that returns the volume for a sound at this position.
+    KivEnt has no such class, the game has to provide it.
+    '''
+
     sound_distance = NumericProperty(1250.)
+    '''Distance from which a shot can still be heard.'''
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -299,6 +419,14 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
 
     cdef void copy_template_to_weapon(self, str template_name, 
         ProjectileWeapon *weapon) except *:
+        '''
+        Copies the settings of a template.
+
+        Args:
+            template_name (str): Name of the template.
+
+            weapon (ProjectileWeapon*): Where they are copied to.
+        '''
         cdef WeaponTemplate template = self.weapon_templates[template_name]
         memcpy(<char *>weapon, &template.weapon_data, sizeof(ProjectileWeapon))
 
@@ -323,6 +451,56 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
         int shot_count=1,
         float time_between_shots=0.,
         float spread=0.):
+        '''
+        Adds a kind of weapon.
+
+        Args:
+            template_name (str): Name of the template.
+
+            display_name (str): Name to show to the player.
+
+        Kwargs:
+            reload_time (float): Time in seconds that reloading takes.
+
+            projectile_type (int): Kind of projectile, see
+            projectile_config.pxi. With the default of 0 the weapon doesn't
+            fire.
+
+            ammo_count (int): Number of projectiles for reloading.
+
+            rate_of_fire (float): Time in seconds between two shots.
+
+            clip_size (int): Number of projectiles that are loaded at once.
+
+            barrel_offsets (list): Position (x, y) of every barrel relative
+            to the entity.
+
+            barrel_count (int): Number of barrels. Has to match
+            barrel_offsets.
+
+            ammo_type (int): Index of the ProjectileTemplate.
+
+            projectile_width (float): Width of a projectile.
+
+            projectile_height (float): Height of a projectile.
+
+            accel (float): Strength of the impulse or force.
+
+            reload_begin_sound (int): Index of a sound, or -1 for none.
+
+            reload_end_sound (int): Index of a sound, or -1 for none.
+
+            fire_sound (int): Index of a sound, or -1 for none.
+
+            shot_count (int): Number of shots each time the weapon is
+            fired.
+
+            time_between_shots (float): Time in seconds between these
+            shots. Only used for MULTISHOT.
+
+            spread (float): How far the start of a projectile can differ
+            from the angle of the entity, in radians.
+        '''
         display_name_id = self.weapon_count
         self.weapon_display_names.append(display_name)
         self.weapon_count += 1
@@ -337,6 +515,16 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
 
     def set_weapon_at_position(self, unsigned int entity_id, str weapon_name,
         int index):
+        '''
+        Replaces a weapon of an entity.
+
+        Args:
+            entity_id (unsigned int): The entity.
+
+            weapon_name (str): Name of the template.
+
+            index (int): Place of the weapon, less than MAX_WEAPONS.
+        '''
         entity = self.gameworld.entities[entity_id]
         cdef ProjectileWeaponComponent weapon_comp = entity.projectile_weapons
         cdef ProjectileWeaponStruct* data = <ProjectileWeaponStruct*>(
@@ -345,6 +533,9 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
         self.copy_template_to_weapon(weapon_name, &data.weapons[index])
 
     def get_current_weapon_name(self, unsigned int entity_id):
+        '''
+        Returns the display name (str) of the weapon that the entity uses.
+        '''
         entity = self.gameworld.entities[entity_id]
         weapon_comp = entity.projectile_weapons
         weapon = weapon_comp.equipped_weapon
@@ -354,6 +545,9 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
     def init_component(self, unsigned int component_index, 
         unsigned int entity_id, str zone_name, dict args):
         '''
+        Args:
+            args (dict): Can have the key 'weapons' (list), the names of
+            the templates for the weapons of this entity.
         '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef ProjectileWeaponStruct* component = <ProjectileWeaponStruct*>(
@@ -383,6 +577,12 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
 
     def clear_component(self, unsigned int component_index):
         '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
         '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef ProjectileWeaponStruct* component = <ProjectileWeaponStruct*>(
@@ -395,12 +595,28 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
 
 
     def remove_component(self, unsigned int component_index):
+        '''
+        Removes the component from the aggregator of this system before it is
+        cleared and its slot is made available again.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            removed.
+        '''
         cdef ProjectileWeaponComponent component = (
             self.components[component_index])
         self.entity_components.remove_entity(component.entity_id)
         super().remove_component(component_index)
 
     cdef void fire_projectile(self, unsigned int entity_id, float accel) except *:
+        '''
+        Applies an impulse to a projectile, in the direction it points to.
+
+        Args:
+            entity_id (unsigned int): The projectile.
+
+            accel (float): Strength of the impulse.
+        '''
         entities = self.gameworld.entities
         bullet = entities[entity_id]
         physics_data = bullet.cymunk_physics
@@ -411,6 +627,15 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
         bullet_body.apply_impulse(force, force_offset)
 
     cdef void fire_missle(self, unsigned int entity_id, float accel) except *:
+        '''
+        Applies a constant force to a projectile, so that it gets faster over
+        time.
+
+        Args:
+            entity_id (unsigned int): The projectile.
+
+            accel (float): Strength of the force.
+        '''
         entities = self.gameworld.entities
         bullet = entities[entity_id]
         physics_data = bullet.cymunk_physics
@@ -424,6 +649,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
         float dt) except *:
+        '''Fires a weapon of the type MISSLE.'''
 
         cdef cpBody* body
         cdef float x_offset, y_offset
@@ -462,6 +688,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
         float dt) except *:
+        '''Fires a weapon of the type SINGLESHOT.'''
 
         cdef cpBody* body
         cdef float x_offset, y_offset
@@ -501,6 +728,10 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
         ProjectileWeapon* weapon, PhysicsStruct* physics_comp, 
         SoundManager sound_manager, ProjectileSystem projectile_system,
         float dt) except *:
+        '''
+        Fires a weapon of the type MULTISHOT. It is called in every update
+        until all shots have been fired.
+        '''
 
         cdef cpBody* body
         cdef float x_offset, y_offset
@@ -540,6 +771,12 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
                 weapon.in_clip -= weapon.barrel_count
 
     def update(self, float dt):
+        '''
+        Reloads and fires the weapons that are due.
+
+        Args:
+            dt (float): Time since the last update in seconds.
+        '''
         cdef ProjectileWeaponStruct* system_comp
         cdef PhysicsStruct* physics_comp
         cdef ProjectileWeapon* weapon
@@ -607,6 +844,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
 
     @property
     def weapon_templates(self):
+        '''dict: The WeaponTemplate objects by name.'''
         return self.weapon_templates
         
 Factory.register('ProjectileWeaponSystem', cls=ProjectileWeaponSystem)

@@ -1,6 +1,12 @@
+'''The base class of all managers.'''
+
 from kivy._event cimport EventDispatcher
 
 cdef class GameManager(EventDispatcher):
+    '''
+    Base class of all managers. Subclass it in Cython and override **allocate**
+    to add a manager of your own with GameWorld.register_manager.
+    '''
     
     def allocate(self, master_buffer, gameworld):
         """

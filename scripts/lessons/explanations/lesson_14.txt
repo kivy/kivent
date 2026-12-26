@@ -1,0 +1,45 @@
+from kivy.core.window import Window => `Window` is the window of the game.
+# Window.system_size = (640, 640) => How big is the window?
+Window.system_size = (640, 640) => Make the window 640 wide and 640 high.
+"""Testgame to show off kivent_maps functionality.""" => A note for people: what is this game for?
+map_render_args = { => A list with wishes for the helpers that will draw the map:
+'zones': ['general'], => work in the room `general`,
+'frame_count': 2, => use 2 copies of the drawing list, so it stays smooth,
+'gameview': 'camera1', => look through the camera `camera1`,
+'shader_source': get_asset_path('positionshader.glsl', 'assets/glsl') => and use this shader, the little program for the graphics card.
+map_anim_args = { => Wishes for the helpers that make tiles move, like water:
+map_poly_args = { => Wishes for the helpers that draw shapes, like the triangle on the map:
+'shader_source': 'poscolorshader.glsl' => and use this shader. It draws colors, not pictures.
+self.map_layers, self.map_layer_animators = \ => We get two lists back: who draws, and who moves. (The `\` means: "this goes on in the next line".)
+map_utils.load_map_systems(4, self.gameworld, => Make all those helpers for us! The map has 4 layers, like 4 sheets of glass on top of each other...
+map_render_args, map_anim_args, map_poly_args) => ...and these are our wishes.
+self.camera1.render_system_order = reversed(self.map_layers) => Which layer is drawn first? The ground, and then the things on top of it. The camera wants to know it the other way around, so we use `reversed`.
+self.gameworld.init_gameworld( => Now wake up all the helpers.
+['position', 'color', 'camera1', 'tile_map'] => First these four...
++ self.map_layers => ...then all the helpers that draw the layers...
++ self.map_layer_animators, => ...and all the helpers that make them move.
+# def setup_tile_map(self): => Read the map | Somebody drew this map in the app **Tiled**. We only have to read it.
+def setup_tile_map(self): => The job that reads the map.
+self.setup_tile_map() => Read the map.
+filename = get_asset_path('orthogonal.tmx','assets/maps') => This is the file with the map.
+map_manager = self.gameworld.managers['map_manager'] => The map manager looks after all the maps. We give it a short name.
+map_name = map_utils.parse_tmx(filename, self.gameworld) => Read the file. This one line also gets all the pictures! We get the name of the map back.
+map_utils.init_entities_from_map(map_manager.maps[map_name], => Make one toy box for every tile on the map...
+self.gameworld.init_entity) => ...with this job.
+self.tilemap = map_manager.maps[map_name] => Remember the map. We need it when you tap.
+Logger.info('timemap set') => Write a message: the map is ready. You can read it in the window where you typed `python main.py`.
+systems_added=self.map_layers, => Which helpers may draw now? All the layers.
+systems_unpaused=self.map_layer_animators + self.map_layers) => Which helpers must be awake? All of them.
+# def screen_touched(self,event): => Which tile did you tap?
+def screen_touched(self,event): => The kv file calls this job when you tap.
+x,y = event.pos => Where is your finger?
+cx,cy = self.camera1.camera_pos => Where is the camera?
+x -= self.pos[0] + cx => The camera may have moved. So we work out where your finger is on the *map*: sideways...
+y -= self.pos[1] + cy => ...and up.
+Logger.info('Tile %d,%d clicked' % self.tilemap.get_tile_index(x,y)) => Write down which tile it is. Tap, and look at the window where you typed `python main.py`!
+[YourAppNameApp] pass => Nothing more to do. The kv file does the rest.
+#:set map_layers ['map_layer%d' % i for i in range(4)] => Make a list of four names, from `map_layer0` to `map_layer3`. This file doesn't use it further down.
+on_touch_down: self.screen_touched(args[1]) => When you tap, do the job `screen_touched`. `args[1]` is the tap.
+camera1: camera1 => A shortcut. Python can now say `self.camera1`.
+zones: {'general': 100000} => A **zone** is a room. We make one room called `general`, with place for 100000 things.
+% ---- lesson 15

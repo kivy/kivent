@@ -1,0 +1,30 @@
+# """Somebody who can walk.""" => Somebody who can walk | The hero walks, and the ghosts walk too. So we write walking only one time, here.
+"""Somebody who can walk.""" => A note for people.
+from math import hypot => `hypot` tells how long an arrow is.
+from sprite import Sprite => Get our `Sprite` from the file `sprite.py`.
+class Character(Sprite): => The plan of a character. `Sprite` in the brackets means: "I can do everything that a sprite can do, and more".
+__slots__ = ('go_x', 'go_y', 'speed') => It remembers three more things: which way it goes, and how fast.
+def __init__(self, game, picture, x, y, speed, animation): => This job runs when you make a character.
+super().__init__(game, picture, x, y, animation=animation) => First do everything that a `Sprite` does. `super()` means "the plan that I'm built on".
+self.go_x = self.go_y = 0 => It stands still.
+self.speed = speed => How far does it walk in one second?
+# def go(self, x, y): => Which way?
+def go(self, x, y): => Tell the character which way to go.
+"""Walk this way. How long the arrow is does not matter.""" => A note for people.
+length = hypot(x, y) or 1 => How long is the arrow? `or 1` is there for an arrow of 0, because you can't share something among 0 friends.
+self.go_x, self.go_y = x / length, y / length => Make the arrow exactly 1 long. Then you're not faster when you walk to a corner.
+# def can_be_at(self, x, y): => May I be here?
+def can_be_at(self, x, y): => Can it stand at this place?
+return True => Yes, always! So ghosts fly right through the trees. The hero has her own answer to this question.
+# def walk(self, dt): => Walk! | Trees stop you. But you don't get stuck: you slide along them. That's why we try sideways and up one after the other.
+def walk(self, dt): => `dt` is the time since the last time, like 0.02 seconds.
+if not (self.go_x or self.go_y): => Doesn't it go anywhere?
+return False # standing still is free => Then stop here, and say "I didn't move". No sums, no questions about trees.
+step = self.speed * dt => How far does it go in this tiny bit of time?
+x, y = self.x + self.go_x * step, self.y + self.go_y * step => Where will it be?
+if not self.can_be_at(x, self.y): => Is there a tree sideways?
+x = self.x => Then don't go sideways.
+if not self.can_be_at(x, y): => Is there a tree above or below?
+y = self.y => Then don't go up or down.
+self.move_to(x, y) => Go there. This job comes from `Sprite`.
+[walk] return True => Say "I moved!".

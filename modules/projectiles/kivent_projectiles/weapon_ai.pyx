@@ -1,3 +1,13 @@
+'''
+Entities that shoot by themselves when their target is in sight.
+
+What is inside:
+
+- **WeaponAIComponent**: The component associated with WeaponAISystem.
+- **WeaponAISystem**: Fires the weapon of an entity when its target is in
+  sight.
+'''
+
 from kivent_core.systems.staticmemgamesystem cimport (StaticMemGameSystem,
                                                      MemComponent)
 from cymunk.cymunk cimport (
@@ -20,14 +30,23 @@ from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
 from math import radians
 
 cdef class WeaponAIComponent: 
+    '''
+    The component associated with WeaponAISystem. Holds which entity to shoot
+    at, and how far this one can see.
+    '''
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity this component belongs to, or <unsigned int>-1
+        if it is not in use.
+        '''
         cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
         return data.entity_id
 
     @property
     def target_id(self):
+        '''unsigned int: The entity to shoot at.'''
         cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
         return data.target_id
 
@@ -38,6 +57,7 @@ cdef class WeaponAIComponent:
 
     @property
     def line_of_sight(self):
+        '''float: How far the entity can see.'''
         cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
         return data.line_of_sight
 
@@ -48,6 +68,7 @@ cdef class WeaponAIComponent:
 
     @property
     def cone_size(self):
+        '''float: Angle in degrees that the entity can see to each side.'''
         cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
         return data.cone_size
 
@@ -58,17 +79,64 @@ cdef class WeaponAIComponent:
 
 
 cdef class WeaponAISystem(StaticMemGameSystem):
+    '''
+    Processing Depends On: WeaponAISystem, CymunkPhysics,
+    ProjectileWeaponSystem
+
+    Fires the weapon of an entity when its target is in sight. It looks along
+    three lines: straight ahead, and at **cone_size** to each side.
+    '''
+
     system_id = StringProperty('weapon_ai')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     processor = BooleanProperty(True)
+    '''
+    If True, this system processes components of several systems together,
+    which are listed in system_names.
+    '''
+
     type_size = NumericProperty(sizeof(WeaponAIStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(WeaponAIComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     system_names = ListProperty(['weapon_ai','cymunk_physics', 
                                 'projectile_weapons'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     physics_system = ObjectProperty(None)
+    '''
+    The CymunkPhysics system, which is used to find what is in sight. It has to
+    be the system itself, not a proxy such as an id in a kv file.
+    '''
 
     def init_component(self, unsigned int component_index, 
                        unsigned int entity_id, str zone, dict args):
+        '''
+        Args:
+            args (dict): Has to contain 'target_id' (unsigned int), the
+            entity to shoot at. The other keys are optional:
+
+            'line_of_sight' (float): Defaults to 1000.
+
+            'cone_size' (float): In degrees. Defaults to 10.
+
+            'active' (bool): Defaults to True.
+
+            'team' (int): Defaults to -1.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef WeaponAIStruct* component = <WeaponAIStruct*>(
             memory_zone.get_pointer(component_index))
@@ -82,6 +150,13 @@ cdef class WeaponAISystem(StaticMemGameSystem):
 
 
     def update(self, dt):
+        '''
+        Sets **firing** of the weapon component for every entity that sees its
+        target.
+
+        Args:
+            dt (float): Time since the last update in seconds.
+        '''
         gameworld = self.gameworld
         cdef IndexedMemoryZone entities = gameworld.entities
         cdef WeaponAIStruct* ai_component 
@@ -155,6 +230,14 @@ cdef class WeaponAISystem(StaticMemGameSystem):
 
 
     def remove_component(self, unsigned int component_index):
+        '''
+        Removes the component from the aggregator of this system before it is
+        cleared and its slot is made available again.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            removed.
+        '''
         cdef WeaponAIComponent py_component = self.components[
             component_index]
         self.entity_components.remove_entity(py_component.entity_id)

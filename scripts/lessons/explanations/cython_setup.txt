@@ -1,0 +1,65 @@
+# from os import environ, remove => Get the tools
+from os import environ, remove => `environ` knows the settings of your computer, and `remove` deletes a file.
+from os.path import dirname, join, isfile => Tools for files. We only need `isfile`: "is there a file with this name?"
+from setuptools import Extension, setup => Tools that build things for Python.
+try: => Try this:
+from Cython.Build import cythonize => get the tool that turns Cython into C, a very fast language,
+from Cython.Distutils import build_ext => and another tool. (A job with the same name takes its place below.)
+have_cython = True => It worked! We have Cython.
+except ImportError: => Didn't it work?
+have_cython = False => Then remember that we don't have Cython.
+import sys => A tool that knows about your computer.
+# platform = sys.platform => Which computer is this?
+platform = sys.platform => Is it Windows, a Mac or Linux?
+if platform == 'win32': => Is it Windows?
+cstdarg = '-std=gnu99' => Then use this kind of C.
+else: => If not...
+cstdarg = '-std=c99' => ...use this kind.
+# do_clear_existing = True => What do we build?
+do_clear_existing = True => Yes, throw the old files away first.
+velocity_modules = { => The list of what we build:
+'velocity_module.velocity': ['velocity_module/velocity.pyx',], => our helper, from the Cython file.
+velocity_modules_c = { => The same list, for when you don't have Cython:
+'velocity_module.velocity': ['velocity_module/velocity.c',], => our helper, from the C file.
+check_for_removal = ['velocity_module/velocity.c',] => This old file must go away first.
+# def build_ext(ext_name, files, include_dirs=[]): => Describe one thing to build
+def build_ext(ext_name, files, include_dirs=[]): => The job needs a name, and the files.
+return Extension(ext_name, files, include_dirs, => Give back a card that says what to build...
+extra_compile_args=[cstdarg, '-ffast-math',]) => ...and how: with this kind of C, and with fast sums.
+extensions = [] => An empty list. Nobody uses it.
+velocity_extensions = [] => An empty list for the cards.
+cmdclass = {} => An empty list for extra commands. We have none.
+# def build_extensions_for_modules_cython(ext_list, modules): => With Cython
+def build_extensions_for_modules_cython(ext_list, modules): => The job for when you have Cython.
+ext_a = ext_list.append => `append` puts something at the end of a list. We give it a short name.
+for module_name in modules: => Do this for everything in our list. There is only one.
+ext = build_ext(module_name, modules[module_name]) => Make the card.
+if environ.get('READTHEDOCS', None) == 'True': => Is this the computer of the website Read the Docs? Yours isn't, so the next line is skipped.
+ext.pyrex_directives = {'embedsignature': True} => It would add some extra text for the website.
+ext_a(ext) => Put the card in the list.
+return cythonize(ext_list, compiler_directives={'language_level': '3'}) => Turn the Cython files into C. `3` means: they are written like Python 3.
+# def build_extensions_for_modules(ext_list, modules): => Without Cython
+def build_extensions_for_modules(ext_list, modules): => The same job, for when you don't have Cython.
+return ext_list => Give the list back. Here, there is nothing to turn into C.
+# if have_cython: => Now do it
+if have_cython: => Do we have Cython?
+if do_clear_existing: => Must the old files go?
+for file_name in check_for_removal: => Then look at each of them...
+if isfile(file_name): => ...is it there?
+remove(file_name) => Delete it.
+velocity_extensions = build_extensions_for_modules_cython( => Use the job "with Cython"...
+velocity_extensions, velocity_modules) => ...on our list.
+velocity_extensions = build_extensions_for_modules(velocity_extensions, => Use the job "without Cython"...
+velocity_modules_c) => ...on the other list.
+# setup( => Build it!
+setup( => Python, please build this:
+name='KivEnt Velocity Module', => its name,
+description='''A game engine for the Kivy Framework. => what it is,
+https://github.com/Kovak/KivEnt for more info.''', => where you can read more,
+author='Jacob Kovac', => who made it,
+author_email='kovac1066@gmail.com', => and how to write to them.
+ext_modules=velocity_extensions, => These are the cards of what to build.
+cmdclass=cmdclass, => Extra commands: none.
+packages=[ => These folders belong to it:
+'velocity_module', => only one,
+package_dir={'velocity_module': 'velocity_module'}) => and this is where it is.

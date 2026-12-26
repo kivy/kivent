@@ -1,4 +1,18 @@
 # cython: embedsignature=True
+'''
+The particles themselves.
+
+Every particle is an entity with a position, a rotation, a scale and a color.
+ParticleSystem changes these over time, and removes the particle when its life
+is over.
+
+What is inside:
+
+- **ParticleComponent**: The component associated with ParticleSystem
+- **ParticleSystem**: The ParticleSystem class handles creation, removal, and
+  updating of individual particles created by an EmitterSystem.
+'''
+
 from xml.dom.minidom import parse as parse_xml
 import json
 from libc.math cimport trunc, sin, cos, fmin, fmax
@@ -19,67 +33,19 @@ include "particle_config.pxi"
     
 
 cdef class ParticleComponent(MemComponent):
-    '''The component associated with ParticleSystem
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is 
-        unattached.
-
-        **current_time** (float): The current time of this particle.
-
-        **total_time** (float): The total time for this particle, when 
-        current_time exceeds total_time the particle entity will be removed.
-
-        **start_pos** (tuple): The starting position of this particle. This 
-        property returns a copy of the data, not the data itself. Do not modify
-        returned values directly, instead set start_pos again.
-
-        **start_x** (float): The x component of start_pos.
-
-        **start_y** (float): The y component of start_pos.
-        
-        **velocity** (tuple): The velocity of this particle. This 
-        property returns a copy of the data, not the data itself. Do not modify
-        returned values directly, instead set velocity again.
-
-        **velocity_x** (float): The x component of velocity.
-
-        **velocity_y** (float): The y component of velocity.
-
-        **radial_acceleration** (float): The radial acceleration for this 
-        particle.
-
-        **tangential_acceleration** (float): The tangential acceleration 
-        for this particle.
-
-        **emit_radius** (float): The current location on the radius of this 
-        particle, used for emitter_type 1 emitters (Radial behavior).
-
-        **emit_radius_delta** (float): The rate of change for the emit_radius
-        property.
-
-        **rotation_delta** (float): The rate of change for the rotation of 
-        this particle.
-
-        **scale_delta** (float): The rate of change for the scale of this 
-        particle.
-
-        **emitter** (ParticleEmitter): The emitter that this particle was 
-        created by.
-
-        **color_delta** (list): The rate of change for the color of this 
-        particle. Do not modify returned values directly, instead set velocity
-        again.
-
-    '''
+    '''The component associated with ParticleSystem'''
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.entity_id
 
     @property
     def current_time(self):
+        '''float: The current time of this particle.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.current_time
 
@@ -90,6 +56,10 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def total_time(self):
+        '''
+        float: The total time for this particle, when current_time exceeds
+        total_time the particle entity will be removed.
+        '''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.total_time
 
@@ -100,6 +70,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def start_x(self):
+        '''float: The x component of start_pos.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.start_pos[0]
 
@@ -110,6 +81,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def start_y(self):
+        '''float: The y component of start_pos.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.start_pos[1]
 
@@ -120,6 +92,11 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def start_pos(self):
+        '''
+        tuple: The starting position of this particle. This property returns a
+        copy of the data, not the data itself. Do not modify returned values
+        directly, instead set start_pos again.
+        '''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return [data.start_pos[i] for i in range(2)]
 
@@ -131,6 +108,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def velocity_x(self):
+        '''float: The x component of velocity.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.velocity[0]
 
@@ -141,6 +119,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def velocity_y(self):
+        '''float: The y component of velocity.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.velocity[1]
 
@@ -151,6 +130,11 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def velocity(self):
+        '''
+        tuple: The velocity of this particle. This property returns a copy of
+        the data, not the data itself. Do not modify returned values directly,
+        instead set velocity again.
+        '''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return [data.velocity[i] for i in range(2)]
 
@@ -162,6 +146,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def radial_acceleration(self):
+        '''float: The radial acceleration for this particle.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.radial_acceleration
 
@@ -172,6 +157,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def tangential_acceleration(self):
+        '''float: The tangential acceleration for this particle.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.tangential_acceleration
 
@@ -182,6 +168,10 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def emit_radius(self):
+        '''
+        float: The current location on the radius of this particle, used for
+        emitter_type 1 emitters (Radial behavior).
+        '''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.emit_radius
 
@@ -192,6 +182,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def emit_radius_delta(self):
+        '''float: The rate of change for the emit_radius property.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.emit_radius_delta
 
@@ -202,6 +193,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def rotation_delta(self):
+        '''float: The rate of change for the rotation of this particle.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.rotation_delta
 
@@ -212,6 +204,7 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def scale_delta(self):
+        '''float: The rate of change for the scale of this particle.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return data.scale_delta
 
@@ -222,11 +215,16 @@ cdef class ParticleComponent(MemComponent):
 
     @property
     def emitter(self):
+        '''ParticleEmitter: The emitter that this particle was created by.'''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return <ParticleEmitter>data.emitter
 
     @property
     def color_delta(self):
+        '''
+        list: The rate of change for the color of this particle. Do not modify
+        returned values directly, instead set velocity again.
+        '''
         cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         return [data.color_delta[i] for i in range(4)]
 
@@ -250,31 +248,55 @@ cdef class ParticleSystem(StaticMemGameSystem):
 
     You will typically not create an entity using ParticleSystem directly,
     instead an EmitterSystem will create the particle entities for you.
-
-    **Attributes:**
-
-        **renderer_name** (StringProperty): The system_id of the
-        PartclesRenderer the particles will use.
-
-        **particle_zone** (StringProperty): The zone in memory particles will
-        be created in.
-
     '''
     system_id = StringProperty('particles')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     type_size = NumericProperty(sizeof(ParticleStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(ParticleComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     processor = BooleanProperty(True)
+    '''
+    If True, this system processes components of several systems together,
+    which are listed in system_names.
+    '''
+
     system_names = ListProperty(['particles','position', 'rotate', 'scale',
         'color'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     renderer_name = StringProperty('particle_renderer')
+    '''The system_id of the PartclesRenderer the particles will use.'''
+
     particle_zone = StringProperty('particles')
+    '''The zone in memory particles will be created in.'''
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self._system_names = [x for x in self.system_names]
 
     cdef unsigned int create_particle(self, ParticleEmitter emitter) except -1:
+        '''
+        Creates the entity for a new particle in **particle_zone** and returns
+        its entity_id.
+
+        Args:
+            emitter (ParticleEmitter): The emitter the particle is coming
+            from.
+        '''
         cdef list system_names = self._system_names
         cdef str renderer_name = self.renderer_name
         create_dict = {
@@ -291,6 +313,10 @@ cdef class ParticleSystem(StaticMemGameSystem):
             zone=self.particle_zone)
 
     def on_system_names(self, instance, value):
+        '''
+        Keeps a copy of **system_names** as a plain list, which is faster to
+        use.
+        '''
         self._system_names = [x for x in value]
 
     def init_component(self, unsigned int component_index, 
@@ -389,6 +415,14 @@ cdef class ParticleSystem(StaticMemGameSystem):
             color_comp.color[i] = start_color[i]
 
     def remove_component(self, unsigned int component_index):
+        '''
+        Removes the component from the aggregator of this system before it is
+        cleared and its slot is made available again.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            removed.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef ParticleStruct* pointer = <ParticleStruct*>memory_zone.get_pointer(
             component_index)
@@ -396,6 +430,14 @@ cdef class ParticleSystem(StaticMemGameSystem):
         super().remove_component(component_index)
 
     def clear_component(self, unsigned int component_index):
+        '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef ParticleStruct* pointer = <ParticleStruct*>memory_zone.get_pointer(
             component_index)
@@ -420,6 +462,13 @@ cdef class ParticleSystem(StaticMemGameSystem):
             pointer.color[i] = 255.
 
     def update(self, float dt):
+        '''
+        Changes the position, rotation, scale and color of every particle, and
+        removes those whose life is over.
+
+        Args:
+            dt (float): Time since the last update in seconds.
+        '''
         cdef ParticleEmitter emitter
         cdef float passed_time, total_time
         cdef float start_x, start_y

@@ -38,6 +38,7 @@ class FadingSystem(GameSystem):
                 if current_time >= time:
                     self.gameworld.remove_entity(entity_id)
                     self.make_entity()
+                    continue
                 if current_time < fade_out_start:
                     color_comp.a = lerp(0., 255., 
                         current_time / fade_out_start)

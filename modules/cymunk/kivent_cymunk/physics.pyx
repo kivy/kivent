@@ -1,4 +1,22 @@
 # cython: embedsignature=True
+'''
+The physics system, which connects entities with a Cymunk space.
+
+PhysicsComponent holds the body and the shapes of an entity. CymunkPhysics owns
+the space, steps it in every update, and writes the position and angle of every
+body to the position and rotate components.
+
+What is inside:
+
+- **PhysicsComponent**: The PhysicsComponent mainly exposes the ability to
+  retrieve cymunk objects.
+- **CymunkPhysics**: CymunkPhysics is a **GameSystem** that interacts with the
+  Cymunk Port of the `Chipmunk2d Physics Engine
+  <https://chipmunk-physics.net/>`_. Check the `docs for Chipmunk2d
+  <https://chipmunk-physics.net/documentation.php>`_ to get an overview of how
+  to work with Cymunk.
+'''
+
 from kivy.properties import (StringProperty, ListProperty, ObjectProperty,
 BooleanProperty, NumericProperty)
 import cymunk
@@ -28,28 +46,6 @@ cdef class PhysicsComponent(MemComponent):
     objects. You will want to review the documentation for the various parts of
     cymunk (and `Chipmunk2D's documentation <https://chipmunk-physics.net/>`_)
     to properly use this system.
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is
-        unattached.
-
-        **body** (Body): returns the `cymunk.Body` for your physics component.
-        Only set this if you are handling the adding and removal of your
-        physics body from the cymunk.Space yourself.
-
-        **unit_vector** (tuple): Returns the current unit_vector describing
-        the heading of your physics body. Does not support setting only
-        getting.
-
-        **shapes** (list): Returns a list of the shapes attached to the body.
-        Be careful when setting to appropriately handle the shapes being
-        added or removed from the **body**.
-
-
-        **shape_type** (str): The type of shape this components **body**
-        was initialized with. Only set if you have been modifying your **body**
-        manually and you know what you're doing.
     '''
 
     def __cinit__(self, MemoryBlock memory_block, unsigned int index,
@@ -60,11 +56,20 @@ cdef class PhysicsComponent(MemComponent):
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef PhysicsStruct* data = <PhysicsStruct*>self.pointer
         return data.entity_id
 
     @property
     def body(self):
+        '''
+        Body: Returns the `cymunk.Body` for your physics component. Only set
+        this if you are handling the adding and removal of your physics body
+        from the cymunk.Space yourself.
+        '''
         return self._body
 
     @body.setter
@@ -73,10 +78,19 @@ cdef class PhysicsComponent(MemComponent):
 
     @property
     def unit_vector(self):
+        '''
+        tuple: Returns the current unit_vector describing the heading of your
+        physics body. Does not support setting only getting.
+        '''
         return self._body.rotation_vector
 
     @property
     def shapes(self):
+        '''
+        list: Returns a list of the shapes attached to the body. Be careful
+        when setting to appropriately handle the shapes being added or removed
+        from the **body**.
+        '''
         return self._shapes
 
     @shapes.setter
@@ -85,6 +99,11 @@ cdef class PhysicsComponent(MemComponent):
 
     @property
     def shape_type(self):
+        '''
+        str: The type of shape this components **body** was initialized with.
+        Only set if you have been modifying your **body** manually and you know
+        what you're doing.
+        '''
         return self._shape_type
 
     @shape_type.setter
@@ -111,43 +130,63 @@ cdef class CymunkPhysics(StaticMemGameSystem):
     in addition to its own component. It will write out the position
     and rotation of the `cymunk.Body` associated with your entity every
     frame to these components.
-
-
-    **Attributes:**
-        **space** (ObjectProperty): The Cymunk Space the physics system is
-        using
-
-        **gravity** (ListProperty): The (x, y) gravity vector for the space.
-
-        **iterations** (NumericProperty): Number of solving iterations
-        for the Space
-
-        **sleep_time_threshold** (NumericProperty): How long a Body is
-        inactive in order to be slept in the space
-
-        **collision_slop** (NumericProperty): Collision_slop for the Space;
-        i.e. how much collisions can overlap.
-
-        **damping** (NumericProperty): Damping for the Space. This is sort of
-        like a global kind of friction. All velocities will be reduced to
-        ``damping*initial_velocity`` every update tick.
-
     '''
     system_id = StringProperty('cymunk_physics')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     gravity = ListProperty((0, 0))
+    '''The (x, y) gravity vector for the space.'''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     iterations = NumericProperty(2)
+    '''Number of solving iterations for the Space'''
+
     sleep_time_threshold = NumericProperty(5.0)
+    '''How long a Body is inactive in order to be slept in the space'''
+
     collision_slop = NumericProperty(.25)
+    '''Collision_slop for the Space; i.e. how much collisions can overlap.'''
+
     damping = NumericProperty(1.0)
+    '''
+    Damping for the Space. This is sort of like a global kind of friction. All
+    velocities will be reduced to ``damping*initial_velocity`` every update
+    tick.
+    '''
+
     type_size = NumericProperty(sizeof(PhysicsStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(PhysicsComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     processor = BooleanProperty(True)
+    '''
+    If True, this system processes components of several systems together,
+    which are listed in system_names.
+    '''
+
     ignore_groups = ListProperty([])
+    '''
+    List of collision_type that **query_bb** and **query_segment** leave out of
+    their results.
+    '''
+
     system_names = ListProperty(['cymunk_physics','position', 'rotate'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
 
     @property
     def space(self):
+        '''ObjectProperty: The Cymunk Space the physics system is using'''
         return self.space
 
 
@@ -161,6 +200,17 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         self.collision_type_index = {}
 
     def register_collision_type(self, str type_name):
+        '''
+        Reserves a collision_type. Use it for the shapes of entities and in
+        **add_collision_handler**.
+
+        Args:
+            type_name (str): Name for the type. It can be looked up in
+            collision_type_index.
+
+        Return:
+            int: The new collision_type.
+        '''
         count = self.collision_type_count
         self.collision_type_index[type_name] = count
         self.collision_type_count += 1
@@ -288,6 +338,10 @@ cdef class CymunkPhysics(StaticMemGameSystem):
 
     cdef unsigned int _init_component(self, unsigned int component_index,
         unsigned int entity_id, cpBody* body, str zone_name) except -1:
+        '''
+        Writes the values for a new component to its struct. Used by
+        **init_component**.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef PhysicsStruct* component = <PhysicsStruct*>(
             memory_zone.get_pointer(component_index))
@@ -296,6 +350,7 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         return self.entity_components.add_entity(entity_id, zone_name)
 
     cdef int _clear_component(self, unsigned int component_index) except 0:
+        '''Resets the struct of a component. Used by **clear_component**.'''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef PhysicsStruct* pointer = <PhysicsStruct*>memory_zone.get_pointer(
             component_index)
@@ -464,6 +519,14 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         self._init_component(index, entity_id, body._body, zone_name)
 
     def clear_component(self, unsigned int component_index):
+        '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
+        '''
         cdef PhysicsComponent component = self.components[component_index]
         component._body = None
         component._shapes = []
@@ -471,6 +534,18 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         self._clear_component(component_index)
 
     def create_component(self, unsigned int entity_id, str zone_name, args):
+        '''
+        Overrides GameSystem's create_component. Also writes the position and
+        angle of the new body to the position and rotate components, which the
+        entity needs to have already.
+
+        Args:
+            entity_id (unsigned int): The entity the component is for.
+
+            zone_name (str): Zone of the entity.
+
+            args (dict): See **init_component**.
+        '''
         component_index = super().create_component(
             entity_id, zone_name, args)
         gameworld = self.gameworld
@@ -509,6 +584,14 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         return component_index
 
     def remove_component(self, unsigned int component_index):
+        '''
+        Removes the shapes and the body from the space before the component is
+        cleared and its slot is made available again.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            removed.
+        '''
         cdef Space space = self.space
         cdef PhysicsComponent component = self.components[component_index]
         cdef Shape shape

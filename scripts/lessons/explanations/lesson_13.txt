@@ -1,0 +1,50 @@
+['map_layer0', 'position', 'camera1', 'map_layer0_animator', => The names of the helpers: one that draws the tiles, the places, the camera, one that makes tiles blink...
+'tile_map'], => ...and one for the map.
+self.load_textures() => Get the four pictures.
+self.load_animations() => Make the blinking.
+# def load_textures(self): => Get the pictures | Four pictures: an orange, a purple, a green and a blue square.
+def load_textures(self): => The job that loads the pictures.
+~texture_manager\.load_image\(get_asset_path\('(\w+)-tile\.png', 'assets'\)\) => Load the \1 square.
+# def load_models(self): => Make the tiles | A **model** is a shape with a picture on it. We make four squares of 64 by 64.
+~'(\w+)-tile', '\w+-tile'\) => Put the \1 picture on it. We call the shape `\1-tile` too.
+# def load_animations(self): => Make them blink | An **animation** is a list of pictures, and how long you see each one.
+def load_animations(self): => The job that makes the blinking.
+animation_manager = self.gameworld.animation_manager => The animation manager looks after all the animations. We give it a short name.
+frames = [{ => Open the list of pictures.
+~'texture': '(\w+)-tile', => First comes, or next comes, the \1 picture...
+~'model': '(\w+)-tile', => ...on the \1 tile.
+'duration': 500, => You see it for 500 thousandths of a second. That is half a second.
+},{ => The next picture:
+}] => Close the list.
+animation_manager.load_animation('tile_animation', 4, frames) => Give the list to the manager. It's called `tile_animation`, and it has 4 pictures.
+# def setup_tile_map(self): => Make the floor | The floor has 100 rows, with 100 tiles in each row. We pick every tile with a bit of luck.
+map_manager = self.gameworld.managers["map_manager"] => The map manager looks after all the maps. We give it a short name.
+tiles = [] => An empty list for the whole floor.
+for i in range(100): => Do the lines below 100 times, once for each row.
+tiles_i = [] => An empty list for this row.
+for j in range(100): => Do the lines below 100 times, once for each tile in the row.
+if randint(0,100) < 10: => Throw dice from 0 to 100. Is it less than 10? That happens about 10 times in every 100.
+tiles_i_j = [{'animation':'tile_animation', 'layer':0}] => Then this is a blinking tile. `layer` is the floor number: 0 is the ground.
+[setup_tile_map] else: => If not...
+tile_name = choice(['orange-tile', 'purple-tile', 'green-tile', 'blue-tile']) => ...pick one of the four colors.
+tiles_i_j = [{'texture':tile_name, => This tile gets that picture,
+'model':tile_name, => that shape,
+'layer':0}] => and it lies on the ground.
+tiles_i.append(tiles_i_j) => Put the tile at the end of the row.
+tiles.append(tiles_i) => The row is ready. Put it in the floor.
+map_manager.load_map('my_map', 100, 100, tiles) => Give the floor to the manager. It's called `my_map`, and it's 100 by 100.
+my_map = map_manager.maps['my_map'] => Get the map back, to tell it two more things:
+my_map.z_index_map = [0] => there is one layer, number 0,
+my_map.tile_size = (64, 64) => and every tile is 64 by 64.
+map_utils.init_entities_from_map(map_manager.maps['my_map'], self.gameworld.init_entity) => Make one toy box for every tile. That's 10,000 boxes!
+systems_added=['map_layer0'], => Which helpers may draw now? The one for the tiles.
+~systems_unpaused=\['map_layer0','map_layer0_animator'\]\) => Which helpers must be awake? The one that draws, and the one that makes tiles blink.
+class YourAppNameApp(App): => The plan of our app. Kivy takes this name without `App`, in small letters, and looks for the file `yourappname.kv`.
+[YourAppNameApp] pass => Nothing more to do. The kv file does the rest.
+id: map_layer0 => Its name in this file.
+system_names: ['map_layer0','position'] => What does it need from the box? The picture and the place.
+~shader_source: get_asset_path\('(\w+\.glsl)', .*\) => Use `\1`. That is a **shader**: a little program for the graphics card that puts the dots on the screen. You don't have to change it.
+id: map_layer0_animator => Its name in this file.
+system_names: ['map_layer0_animator','map_layer0'] => What does it need from the box? The animation and the picture.
+# AnimationSystem: => Helper: make tiles blink
+% ---- lesson 14

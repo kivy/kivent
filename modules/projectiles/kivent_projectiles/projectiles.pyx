@@ -1,3 +1,18 @@
+'''
+Projectiles and what happens when they hit something.
+
+A ProjectileTemplate describes one kind of projectile. ProjectileSystem creates
+entities from the templates, registers the collision handlers, and deals the
+damage.
+
+What is inside:
+
+- **ProjectileTemplate**: Settings of one kind of projectile.
+- **ProjectileComponent**: The component associated with ProjectileSystem.
+- **ProjectileSystem**: Creates projectiles from templates, and damages what
+  they hit.
+'''
+
 from kivent_core.systems.staticmemgamesystem cimport (
     StaticMemGameSystem, MemComponent
     )
@@ -11,6 +26,10 @@ from kivent_core.managers.sound_manager cimport SoundManager
 include "projectile_config.pxi"
 
 cdef class ProjectileTemplate:
+    '''
+    Settings of one kind of projectile. Created by
+    ProjectileSystem.register_projectile_template.
+    '''
 
     def __init__(self, float damage, float armor_pierce, int projectile_type,
                  str texture, str model, float width, float height, float mass,
@@ -35,31 +54,20 @@ cdef class ProjectileTemplate:
         self.destruction_callback = destruction_callback
 
 cdef class ProjectileComponent(MemComponent):
-    '''The component associated with ProjectileSystem.
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is
-        unattached.
-
-       **damage** (float): The amount of damage this projectile will do.
-
-       **armor_pierce** (float): The amount of armor this projectile will
-       pierce.
-
-       **projectile_type** (int): The type of the projectile. 
-       See projectile_config.pxi.
-
-       **origin_entity** (unsigned int): The entity that fired this projectile.
-    '''
+    '''The component associated with ProjectileSystem.'''
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
         return data.entity_id
 
     @property
     def damage(self):
+        '''float: The amount of damage this projectile will do.'''
         cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
         return data.damage
 
@@ -70,6 +78,7 @@ cdef class ProjectileComponent(MemComponent):
 
     @property
     def armor_pierce(self):
+        '''float: The amount of armor this projectile will pierce.'''
         cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
         return data.armor_pierce
 
@@ -80,6 +89,7 @@ cdef class ProjectileComponent(MemComponent):
 
     @property
     def projectile_type(self):
+        '''int: The type of the projectile. See projectile_config.pxi.'''
         cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
         return data.projectile_type
 
@@ -90,6 +100,7 @@ cdef class ProjectileComponent(MemComponent):
 
     @property
     def origin_entity(self):
+        '''unsigned int: The entity that fired this projectile.'''
         cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
         return data.origin_entity
 
@@ -100,6 +111,7 @@ cdef class ProjectileComponent(MemComponent):
 
     @property
     def hit_sound(self):
+        '''int: Index of the sound for a hit, or -1 for none.'''
         cdef ProjectileStruct* data = <ProjectileStruct*>self.pointer
         return data.hit_sound
 
@@ -110,16 +122,52 @@ cdef class ProjectileComponent(MemComponent):
 
 
 cdef class ProjectileSystem(StaticMemGameSystem):
+    '''
+    Creates projectiles from templates, and damages what they hit.
+
+    The entity of a projectile has components in the systems position, rotate,
+    cymunk_physics, rotate_renderer, emitters, projectiles, combat_stats and
+    lifespan, so all of these have to be part of the GameWorld.
+    '''
+
     system_id = StringProperty('projectiles')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     projectile_types =  {'NO_WEAPON': 0, 'SINGLESHOT': 1, 'MISSLE': 2,
         'MULTISHOT': 3}
+    '''
+    The kinds of projectile by name. The numbers are the same as in
+    projectile_config.pxi.
+    '''
+
     projectile_zone = StringProperty('projectiles')
+    '''Zone the entities of projectiles are created in.'''
+
     type_size = NumericProperty(sizeof(ProjectileStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(ProjectileComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     emitter_system = ObjectProperty(None)
+    '''The EmitterSystem for the effects of projectiles.'''
+
     physics_system = ObjectProperty(None)
+    '''The CymunkPhysics system the collision handlers are added to.'''
+
     combat_stats_system = ObjectProperty(None)
+    '''The CombatStatsSystem that is told about damage.'''
+
     player_system = ObjectProperty(None)
+    '''
+    An object with a method get_distance_from_player_scalar(position,
+    max_distance=...) that returns the volume for a sound at this position.
+    KivEnt has no such class, the game has to provide it.
+    '''
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -129,11 +177,23 @@ cdef class ProjectileSystem(StaticMemGameSystem):
         self.collision_type_index = {}
 
     def allocate(self, Buffer master_buffer, dict reserve_spec):
+        '''
+        Overrides StaticMemGameSystem's allocate to set up the collisions as
+        well.
+
+        Args:
+            master_buffer (Buffer): The buffer the memory is taken from.
+
+            reserve_spec (dict): Number of components for each zone.
+        '''
         super().allocate(master_buffer, reserve_spec)
         self.register_collision_types()
         self.setup_interprojectile_collisions()
 
     def register_collision_types(self):
+        '''
+        Reserves a collision_type for every entry in **projectile_types**.
+        '''
         cdef dict projectile_types = self.projectile_types
         cdef dict collision_type_index = self.collision_type_index
         register_collision_type = self.physics_system.register_collision_type
@@ -146,14 +206,17 @@ cdef class ProjectileSystem(StaticMemGameSystem):
 
     @property
     def projectile_templates(self):
+        '''dict: The ProjectileTemplate objects by index.'''
         return self.projectile_templates
 
     @property
     def projectile_keys(self):
+        '''dict: The index of the templates by name.'''
         return self.projectile_keys
 
     @property
     def collision_type_index(self):
+        '''dict: The collision_type for every projectile_type.'''
         return self.collision_type_index
 
     def register_projectile_template(self, str name, float damage,
@@ -162,6 +225,51 @@ cdef class ProjectileSystem(StaticMemGameSystem):
         float speed, float rot_speed, str main_effect=None,
         str tail_effect=None, float lifespan=5.0, int hit_sound=-1,
         object destruction_callback=None):
+        '''
+        Adds a kind of projectile.
+
+        Args:
+            name (str): Name of the template.
+
+            damage (float): Amount of damage. Also the health of the
+            projectile itself.
+
+            armor_pierce (float): Amount of armor that is ignored.
+
+            projectile_type (int): A value of **projectile_types**.
+
+            texture_key (str): Name of the texture.
+
+            model_key (str): Name of the model.
+
+            width (float): Width of the physics box.
+
+            height (float): Height of the physics box.
+
+            mass (float): Mass of the physics body.
+
+            speed (float): Highest speed.
+
+            rot_speed (float): Highest speed of rotation in degrees per
+            second.
+
+        Kwargs:
+            main_effect (str): Name of a particle effect.
+
+            tail_effect (str): Name of a second particle effect.
+
+            lifespan (float): Time in seconds until the projectile
+            disappears. Defaults to 5.
+
+            hit_sound (int): Index of the sound for a hit. Defaults to -1,
+            no sound.
+
+            destruction_callback (function): Called with the entity_id when
+            the projectile is removed.
+
+        Return:
+            int: Index of the template, which is the ammo_type of a weapon.
+        '''
         count = self.projectile_count
         self.projectile_keys[name] = count
         self.projectile_templates[count] = ProjectileTemplate(
@@ -174,6 +282,7 @@ cdef class ProjectileSystem(StaticMemGameSystem):
         return count
 
     def setup_interprojectile_collisions(self):
+        '''Adds the collision handlers for projectiles that hit each other.'''
         type_index = self.collision_type_index
         singleshot_type = type_index[1]
         missle_type = type_index[2]
@@ -193,6 +302,15 @@ cdef class ProjectileSystem(StaticMemGameSystem):
             begin_func=self.on_collision_begin_projectiles)
 
     def add_custom_collision_type(self, int type_to_register, object callback):
+        '''
+        Adds a collision handler of your own for all kinds of projectile.
+
+        Args:
+            type_to_register (int): The collision_type that can be hit.
+
+            callback (function): Called with space and arbiter when the
+            collision begins. The projectile is the first shape.
+        '''
         type_index = self.collision_type_index
         singleshot_type = type_index[1]
         missle_type = type_index[2]
@@ -206,6 +324,13 @@ cdef class ProjectileSystem(StaticMemGameSystem):
             begin_func=callback)
 
     def add_origin_collision_type(self, int type_to_register):
+        '''
+        Lets projectiles damage everything with this collision_type, except for
+        the entity that fired them.
+
+        Args:
+            type_to_register (int): The collision_type that can be hit.
+        '''
         type_index = self.collision_type_index
         singleshot_type = type_index[1]
         missle_type = type_index[2]
@@ -219,6 +344,10 @@ cdef class ProjectileSystem(StaticMemGameSystem):
             begin_func=self.on_collision_begin_origin_entity)
 
     def on_collision_begin_projectiles(self, space, arbiter):
+        '''
+        Collision handler for two projectiles. Both are damaged if they were
+        fired by different entities.
+        '''
         bullet_id = arbiter.shapes[0].body.data
         collision_id = arbiter.shapes[1].body.data
         entities = self.gameworld.entities
@@ -236,6 +365,11 @@ cdef class ProjectileSystem(StaticMemGameSystem):
         return True
 
     def on_collision_begin_origin_entity(self, space, arbiter):
+        '''
+        Collision handler for a projectile and another entity. Both are damaged
+        and the hit_sound is played, unless the entity has fired the projectile
+        itself.
+        '''
         bullet_id = arbiter.shapes[0].body.data
         collision_id = arbiter.shapes[1].body.data
         projectile_entity = self.gameworld.entities[bullet_id]
@@ -255,6 +389,18 @@ cdef class ProjectileSystem(StaticMemGameSystem):
 
     cdef unsigned int create_projectile(self, int ammo_type, tuple position,
         float rotation, unsigned int firing_entity) except? -1:
+        '''
+        Creates the entity of a projectile and returns its entity_id.
+
+        Args:
+            ammo_type (int): Index of the template.
+
+            position (tuple): Where the projectile starts.
+
+            rotation (float): Its angle in radians.
+
+            firing_entity (unsigned int): The entity that fires it.
+        '''
         cdef ProjectileTemplate template = self.projectile_templates[ammo_type]
         gameworld = self.gameworld
         box_dict = {
@@ -328,6 +474,16 @@ cdef class ProjectileSystem(StaticMemGameSystem):
     def init_component(self, unsigned int component_index, 
         unsigned int entity_id, str zone_name, dict args):
         '''
+        Args:
+            args (dict): Has to contain 'damage' (float) and
+            'origin_entity' (unsigned int), the entity that fired. The
+            other keys are optional:
+
+            'projectile_type' (int): Defaults to 0, NO_WEAPON.
+
+            'armor_pierce' (float): Defaults to 0.
+
+            'hit_sound' (int): Defaults to -1, no sound.
         '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef ProjectileStruct* component = <ProjectileStruct*>(
@@ -342,6 +498,12 @@ cdef class ProjectileSystem(StaticMemGameSystem):
 
     def clear_component(self, unsigned int component_index):
         '''
+        Resets the component at **component_index** to its default values, so
+        that it can be used by the next entity.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            cleared.
         '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef ProjectileStruct* component = <ProjectileStruct*>(

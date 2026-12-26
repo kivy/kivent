@@ -1,0 +1,19 @@
+% The first lines of each page of the reference. See reference.py.
+index => Every class, property and method of KivEnt, with a few words about what it does. A script writes these pages from the source code, so they always fit the version you see.<br><br>**New here?** Don't start on this page! Start with the [tutorial](../tutorial/index.md), and then read [how `init_entity` works](../guides/init_entity.md). Come back when you want to know exactly what one thing does.<br><br>Names that start with `_` are private, so they are not here. Some things can only be used from Cython: you find them in the grey boxes.
+gameworld => The guide [Game systems](../guides/game_systems.md) tells how it all works together.
+entity => The guide [init_entity](../guides/init_entity.md) explains entities step by step.
+gamesystem => The guide [Make your own system](../guides/own_system.md) shows how to use these.
+data => What each of them wants in the box is in the guide [Game systems](../guides/game_systems.md#all-systems).
+renderers => The guide [Drawing](../guides/drawing.md) helps you to pick one.
+camera => The guide [Camera](../guides/camera.md) shows how to follow, zoom and scroll.
+animation => The guide [Pictures, animations and sounds](../guides/managers.md) has examples.
+pictures => The guide [Pictures, animations and sounds](../guides/managers.md) has examples.
+sound => The guide [Pictures, animations and sounds](../guides/managers.md#sounds) has examples.
+screens => The guide [States and screens](../guides/states.md) shows how to use them.
+managers => You rarely need these. The `GameWorld` uses them for you.
+cymunk => The guide [Bumping with Cymunk](../guides/cymunk.md) shows how to use them.
+particles => The guide [Smoke and fire](../guides/particles.md) has an example.
+maps => The guide [Maps](../guides/maps.md) has an example.
+projectiles => The guide [Weapons and bullets](../guides/projectiles.md) has an example. This module is an **experiment**: it may change.
+drawing => The guide [Drawing](../guides/drawing.md#how-it-works-inside) tells the story behind these classes.
+memory => The guide [Memory and zones](../guides/memory.md) tells the story behind these classes.

@@ -45,23 +45,23 @@ class TestGame(Widget):
 
     def load_models(self):
         model_manager = self.gameworld.model_manager
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star1', 'star1-4')
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star2', 'star2-4')
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star3', 'star3-4')
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star1-blue', 'star1-blue-4')
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star2-blue', 'star2-blue-4')
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star3-blue', 'star3-blue-4')
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star1-red', 'star1-red-4')
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star2-red', 'star2-red-4')
-        model_manager.load_textured_rectangle('vertex_format_4f', 2., 2.,
+        model_manager.load_textured_rectangle('vertex_format_4f', 8., 8.,
             'star3-red', 'star3-red-4')
 
     def load_animations(self):

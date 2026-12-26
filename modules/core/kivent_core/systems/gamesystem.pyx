@@ -6,6 +6,13 @@ components data as it is just a python object. These type of GameSystem
 do not store their memory as contiguously as the more optimized game systems
 but are perfectly suitable for prototyping or game systems that simply do not
 do that much processing.
+
+What is inside:
+
+- **Component**: A component will keep track of the data for your GameSystems
+  logic.
+- **GameSystem**: GameSystem is the part of your game that holds the logic to
+  operate on the data of your Entity's components.
 '''
 from kivent_core.uix.cwidget cimport CWidget
 from kivy.properties import (StringProperty, ListProperty,
@@ -24,14 +31,16 @@ class Component(object):
     It keeps track of its own identity (index in the components list), and
     the entity_id of its entity. If the entity_id returned is <unsigned int>-1
     the component is not currently attached to an entity
-
-    **Attributes:**
-        **_id** (unsigned int): The identity of this component
     '''
 
     def __init__(self, component_id):
         self._id = component_id
+        '''Index of this component in its GameSystem.'''
         self.entity_id = <unsigned int>-1
+        '''
+        The entity this component belongs to, or <unsigned int>-1 if it is not
+        in use.
+        '''
 
 
 cdef class GameSystem(CWidget):
@@ -47,67 +56,65 @@ cdef class GameSystem(CWidget):
     components list by reusing space in the list (a component will be cleared
     to None when removed and an internal free list will provide these spaces
     before growing the list).
-
-    **Attributes:**
-        **system_id** (StringProperty): Name of this gamesystem, used to name
-        entity component attribute, and refer to system.
-
-        **system_index** (NumericProperty): The integer index of the GameSystem
-        in the SystemManager array. Corresponds to where in the entity array
-        you will find this system's component_index.
-
-        **updateable** (BooleanProperty): Boolean to let gameworld know
-        whether or not to run an update tick on this gamesystem. Defaults to
-        False
-
-        **paused** (BooleanProperty): Boolean used to determine whether or not
-        this system should be updated on the current tick,
-        if updateable is True
-
-        **gameworld** (ObjectProperty): Reference to the gameworld object,
-        usually bound in kv
-
-        **gameview** (StringProperty): Name of the GameView this system will
-        be rendered too. If set to None the system will instead be rendered
-        to GameWorld's canvas. The default value is None
-
-        **update_time** (NumericProperty): The 'tick' rate of this system's
-        update. Defaults to 1./60. or 60 FPS
-
-        **components** (list): a list of the components currently active.
-        If the list contains None at an index that component has been recently
-        released for GC and a free list is being maintained internally. Skip
-        these values during processing.
-
-        **frame_time** (float): Leftover time from the last update, not consumed
-        yet.
-
-        **do_allocation** (BooleanProperty): Determines whether GameWorld
-        should run the **allocate** function of the GameSystem during GameWorld
-        allocation.
-
-        **do_components** (BooleanProperty): Indicates whether the GameSystem
-        will actually have components and thus have a slot reserved for storing
-        the component in the EntityManager array.
-
-        **zones** (ListProperty): Determines which zones will be present in the
-        GameSystem's memory allocation. Unused in the default GameSystem
-        implementation.
-
     '''
     system_id = StringProperty(None, allownone=True)
+    '''
+    Name of this gamesystem, used to name entity component attribute, and refer
+    to system.
+    '''
+
     system_index = NumericProperty(None)
+    '''
+    The integer index of the GameSystem in the SystemManager array. Corresponds
+    to where in the entity array you will find this system's component_index.
+    '''
+
     updateable = BooleanProperty(False)
+    '''
+    Boolean to let gameworld know whether or not to run an update tick on this
+    gamesystem. Defaults to False
+    '''
+
     paused = BooleanProperty(False)
+    '''
+    Boolean used to determine whether or not this system should be updated on
+    the current tick, if updateable is True
+    '''
+
     gameworld = ObjectProperty(None)
+    '''Reference to the gameworld object, usually bound in kv'''
+
     gameview = StringProperty(None, allownone=True)
+    '''
+    Name of the GameView this system will be rendered too. If set to None the
+    system will instead be rendered to GameWorld's canvas. The default value is
+    None
+    '''
+
     update_time = NumericProperty(1./60.)
+    '''The 'tick' rate of this system's update. Defaults to 1./60. or 60 FPS'''
+
     do_allocation = BooleanProperty(False)
+    '''
+    Determines whether GameWorld should run the **allocate** function of the
+    GameSystem during GameWorld allocation.
+    '''
+
     do_components = BooleanProperty(True)
+    '''
+    Indicates whether the GameSystem will actually have components and thus
+    have a slot reserved for storing the component in the EntityManager array.
+    '''
+
     zones = ListProperty([])
+    '''
+    Determines which zones will be present in the GameSystem's memory
+    allocation. Unused in the default GameSystem implementation.
+    '''
 
     @property
     def frame_time(self):
+        '''float: Leftover time from the last update, not consumed yet.'''
         return self._frame_time
 
     @frame_time.setter
@@ -116,6 +123,12 @@ cdef class GameSystem(CWidget):
 
     @property
     def components(self):
+        '''
+        list: A list of the components currently active. If the list contains
+        None at an index that component has been recently released for GC and a
+        free list is being maintained internally. Skip these values during
+        processing.
+        '''
         return self.py_components
 
     def __init__(self, **kwargs):
@@ -263,6 +276,17 @@ cdef class GameSystem(CWidget):
 
     def copy_component(self, unsigned int entity_id, 
                        unsigned int component_index):
+        '''
+        Lets an entity share a component that belongs to another entity.
+
+        Args:
+            entity_id (unsigned int): The entity that gets the component.
+
+            component_index (unsigned int): Index of the component.
+
+        Return:
+            unsigned int: The same component_index.
+        '''
         cdef EntityManager entity_manager = self.gameworld.entity_manager
         cdef unsigned int system_index = self.system_index
         entity_manager.set_component(entity_id, component_index, 

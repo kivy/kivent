@@ -1,3 +1,15 @@
+'''
+The data of an animation: Frame is one picture of it, and FrameList is the
+whole sequence.
+
+What is inside:
+
+- **Frame**: The Frame class allows you to access the render information for
+  one frame of the animation sequence from python.
+- **FrameList**: The FrameList class is used to store the animation as an array
+  of FrameStructs in memory.
+'''
+
 from kivent_core.managers.resource_managers cimport ModelManager
 from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.rendering.model cimport VertexModel
@@ -11,11 +23,6 @@ cdef class Frame:
     for one frame of the animation sequence from python.
     It internally stores a pointer to a FrameStruct and provides
     python apis to access model and texture names of the frame.
-
-    Attributes:
-        model (str): The model name to be rendered for this frame
-        texture (str): The texture name of the texture to be rendered for this frame.
-        duration (int): The duration of this frame.
     '''
 
     def __cinit__(self, ModelManager model_manager):
@@ -23,6 +30,7 @@ cdef class Frame:
 
     @property
     def model(self):
+        '''str: The model name to be rendered for this frame'''
         cdef VertexModel model = <VertexModel>self.frame_pointer.model
         return model.name
 
@@ -32,6 +40,9 @@ cdef class Frame:
 
     @property
     def texture(self):
+        '''
+        str: The texture name of the texture to be rendered for this frame.
+        '''
         return texture_manager.get_texname_from_texkey(self.frame_pointer.texkey)
 
     @texture.setter
@@ -40,6 +51,7 @@ cdef class Frame:
 
     @property
     def duration(self):
+        '''int: The duration of this frame.'''
         return self.frame_pointer.duration
 
     @duration.setter
@@ -51,10 +63,6 @@ cdef class FrameList:
     '''
     The FrameList class is used to store the animation as an
     array of FrameStructs in memory.
-
-    Attributes:
-        frames (list): Array of Frame objects corresponding to
-        each frame in the sequence.
     '''
 
     def  __cinit__(self, frame_count, frame_buffer, model_manager, str name):
@@ -74,6 +82,10 @@ cdef class FrameList:
         self.model_manager = None
 
     def __getitem__(self, unsigned int i):
+        '''
+        Returns the Frame number **i**. Raises an IndexError if there is no
+        such frame.
+        '''
         cdef unsigned int frame_count = self.frame_count
         if i >= frame_count:
             raise IndexError()
@@ -83,12 +95,20 @@ cdef class FrameList:
         return frame
 
     def free_memory(self):
+        '''
+        Gives the memory of the frames back. The FrameList can't be used
+        afterwards.
+        '''
         if self.frames_block is not None:
             self.frames_block.remove_from_buffer()
             self.frames_block = None
 
     @property
     def frames(self):
+        '''
+        list: Array of Frame objects corresponding to each frame in the
+        sequence.
+        '''
         frame_list = []
         for i in range(self.frame_count):
             frame_list.append(self[i])

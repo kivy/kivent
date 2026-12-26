@@ -1,3 +1,8 @@
+'''
+The vertex format for particles, which is registered in **format_registrar** of
+kivent_core.
+'''
+
 from cython cimport Py_ssize_t
 cdef extern from "Python.h":
     ctypedef int Py_intptr_t

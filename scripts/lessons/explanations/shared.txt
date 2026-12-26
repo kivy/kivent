@@ -1,0 +1,472 @@
+% ---- imports and starting
+# import kivy => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+# from kivy.app import App => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+import kivy => Get **Kivy**. It opens the window, and it feels your fingers and your mouse.
+import kivent_core => Get **KivEnt**. This one line also tells Kivy about all of KivEnt's helpers.
+import kivent_cymunk => Get KivEnt's **bumping** helpers.
+from kivy.app import App => `App` is an empty app. We build our game on top of it.
+from kivy.lang import Builder => `Builder` reads the kv words, which describe how things look.
+from kivy.uix.widget import Widget => A `Widget` is an empty thing on the screen. Our game will be one.
+from kivy.clock import Clock => `Clock` is an alarm clock. It can call us later.
+from kivy.core.window import Window => `Window` is the window of the game. It knows how wide and how high it is.
+from random import randint => `randint` picks a whole number for us, like throwing dice.
+from random import randint, choice => Two tools for luck. `randint` picks a number, like throwing dice. `choice` picks one thing from a list.
+from random import choice, randint => Two tools for luck. `randint` picks a number, like throwing dice. `choice` picks one thing from a list.
+from random import randint, choice, randrange => Three tools for luck. `randint` and `randrange` pick a number. `choice` picks one thing from a list.
+from kivent_core.gameworld import GameWorld => `GameWorld` is the box that everything lives in.
+from kivent_core.systems.position_systems import PositionSystem2D => The helper that knows **where** things are.
+from kivent_core.systems.renderers import Renderer => The helper that **draws** things.
+from kivent_core.systems.renderers import RotateRenderer => The helper that **draws** things, also when they are turned.
+from kivent_core.systems.rotate_systems import RotateSystem2D => The helper that knows which way things **point**.
+from kivent_core.systems.gamesystem import GameSystem => `GameSystem` is an empty helper. You can build your own helper on top of it.
+from kivent_core.managers.resource_managers import texture_manager => `texture_manager` looks after all the pictures.
+from kivy.properties import StringProperty => `StringProperty` holds words. When the words change, the screen changes too.
+from kivy.properties import NumericProperty => `NumericProperty` holds a number. When it changes, the screen changes too.
+from kivy.properties import StringProperty, NumericProperty => One holds words, the other holds a number. When they change, the screen changes too.
+from kivy.properties import StringProperty, ObjectProperty => `StringProperty` holds words. `ObjectProperty` can hold anything.
+from kivy.factory import Factory => `Factory` is a list of names. We put our own helper on it, so the kv file can find it.
+from os.path import dirname, join, abspath => Three tools to find files on your computer.
+from math import radians, pi, sin, cos => Tools for angles. We only use `radians` here. It turns degrees (a full turn is 360) into the numbers that computers like.
+from functools import partial => A tool for the line that is switched off further down.
+from kivent_cymunk.interaction import CymunkTouchSystem => The helper that lets you **grab** things.
+from kivent_core.systems.animation_sys import AnimationSystem => The helper that plays **animations**.
+% ---- pictures
+# texture_manager.load_atlas(join(dirname(dirname(abspath(__file__))), 'assets', => Get the pictures | One file can hold many little pictures, like a sheet of stickers. It is called an **atlas**.
+texture_manager.load_atlas(join(dirname(dirname(abspath(__file__))), 'assets', => Load a sheet of stickers. `__file__` is this file. From there we go two folders up, and into the folder `assets`.
+'background_objects.atlas')) => The name of the sheet. It has pictures of stars and an asteroid.
+'stars.atlas')) => The name of the sheet. It has pictures of stars.
+# texture_manager.load_image(join(dirname(dirname(abspath(__file__))), 'assets', => Get the pictures | Here every picture is its own file.
+texture_manager.load_image(join(dirname(dirname(abspath(__file__))), 'assets', => Load one picture from the folder `assets`...
+~'(star[\w-]+)\.png'\)\) => ...and this is its name: `\1`.
+% ---- the game class
+# class TestGame(Widget): => The game begins | A **class** is a plan, like a drawing of a house. A **def** is one job in that plan. The lines that are moved to the right belong to it.
+class TestGame(Widget): => This is the plan of our game. `Widget` in the brackets means: "start with an empty thing on the screen, and add my own jobs".
+def on_kv_post(self, *args): => Kivy calls this job by itself, when the kv file has been read. `self` means "this game". `*args` catches things that we don't need.
+self.gameworld.init_gameworld( => Wake up the helpers. In the next line, we tell which ones.
+self.gameworld.init_gameworld([], callback=self.init_game) => Wake up the game world. `[]` is an empty list: no helpers yet! When it is ready, do the job `init_game`.
+callback=self.init_game) => "When everybody is awake, do the job `init_game`."
+['renderer', 'position'], => The names of the helpers. You will see the same names in the kv file.
+# def init_game(self): => When all is ready | This is our to-do list. The jobs are done from top to bottom.
+def init_game(self): => The job that starts when all the helpers are awake.
+self.setup_states() => Tell the game what "playing" means.
+self.set_state() => Start playing!
+self.load_models() => Make the shapes.
+self.draw_some_stuff() => Put things on the screen.
+# def setup_states(self): => What does "playing" mean? | A game can be in different **states**: a menu, playing, game over. We only have one, and it's called `main`.
+def setup_states(self): => A job that describes our states.
+self.gameworld.add_state(state_name='main', => Make a new state, and call it `main`.
+systems_added=[], => Which helpers may draw now? Nobody yet.
+systems_added=['renderer'], => Which helpers may draw now? The one called `renderer`.
+systems_removed=[], systems_paused=[], => Which helpers must stop drawing? Which must take a nap? Nobody.
+systems_unpaused=[], => Which helpers must wake up from their nap? Nobody.
+~systems_unpaused=\[(.+)\], => Which helpers must be awake now? These: `\1`.
+screenmanager_screen='main') => Which page do we show? The one called `main`. It is in the kv file.
+# def set_state(self): => Start playing | Now we switch the state on.
+def set_state(self): => The job that starts the game.
+self.gameworld.state = 'main' => "The game is now in the state `main`." From here on, you see something.
+% ---- app
+# class YourAppNameApp(App): => The app | The app is the program that you start. It opens the window, and puts the game in it.
+class YourAppNameApp(App): => The plan of our app. Kivy takes this name without `App`, in small letters, and looks for the file `yourappname.kv`.
+def build(self): => Kivy calls this job to build the app.
+pass => "Do nothing." The kv file already says that the game must be shown.
+[build] Window.clearcolor = (0, 0, 0, 1.) => Paint the window black. The numbers are red, green, blue, and how solid it is. All go from 0 to 1.
+# if __name__ == '__main__': => Go! | These lines are in almost every Python program.
+if __name__ == '__main__': => "Did somebody start this file?" Then do the next line.
+YourAppNameApp().run() => Make the app and run it. The window opens!
+% ---- fps panel
+# class DebugPanel(Widget): => Show how fast it goes | The small text in the window says **FPS**. That is how many pictures you see each second. 60 is nice and smooth.
+class DebugPanel(Widget): => The plan of a little text box.
+fps = StringProperty(None) => A place for the words. It's empty at first.
+def __init__(self, **kwargs): => This job is done when the box is made.
+super(DebugPanel, self).__init__(**kwargs) => First let `Widget` do its own start. Never forget this line!
+Clock.schedule_once(self.update_fps) => Alarm clock: "do `update_fps` as soon as you can".
+def update_fps(self,dt): => The job that looks how fast we are. `dt` is how much time went by. We don't use it.
+self.fps = str(int(Clock.get_fps())) => Ask the clock how fast we are. `int` cuts off everything after the dot, and `str` makes words out of the number.
+Clock.schedule_once(self.update_fps, .05) => Alarm clock: "do this again in 0.05 seconds". So it goes on and on.
+% ---- kv
+# #:kivy 1.11.0 => Before we start | This file describes how things look. It's written in **kv**, Kivy's own little language.
+#:kivy 1.11.0 => We need Kivy 1.11 or newer.
+#:import path os.path => Get the tool `path`, to find files.
+#:import dirname os.path.dirname => Get the tool `dirname`. It gives you the folder of a file.
+#:import main __main__ => `main` is now our Python file.
+#:import get_asset_path __main__.get_asset_path => Get `get_asset_path`. It is the job that we made in the Python file.
+# TestGame: => Show the game | A name without `< >` means: "make one, and show it".
+TestGame: => Make our game, and put it in the window.
+# <TestGame>: => What is in the game? | A name between `< >` is a rule. It says: "every `TestGame` looks like this".
+<TestGame>: => The rule for our game. Everything below that is moved to the right belongs to it.
+gameworld: gameworld => A shortcut. Python can now say `self.gameworld`.
+[PositionSystem2D] gameworld: gameworld => It works for our game world.
+app: app => A shortcut to the app. Python can now say `self.app`.
+test: 'test' => A word that nobody uses. You can delete this line.
+# GameWorld: => The game world | This is the big box. All the helpers live in it.
+GameWorld: => Make the game world.
+id: gameworld => Its name in this file.
+gamescreenmanager: gamescreenmanager => This is the helper that shows the pages. We make it further down.
+~size_of_gameworld: ?(\d+) ?\* ?1024 => How much memory the game may use: \1 × 1024 KiB. If your game gets much bigger, make this number bigger.
+size_of_entity_block: 128 => Memory is cut into blocks. This is how big the blocks for the entities are, in KiB. You can leave it like this.
+~system_count: (\d+) => About how many helpers we have. KivEnt keeps places free for them.
+~zones: \{'general': (\d+),?\} => A **zone** is a room. We make one room called `general`, with place for \1 things.
+zones: {'general': 20000, 'touch': 100} => A **zone** is a room. `general` has place for 20000 things. `touch` is a small room for 100 fingers.
+zones: {'general': 10000, 'touch': 100} => A **zone** is a room. `general` has place for 10000 things. `touch` is a small room for 100 fingers.
+camera_size: root.size => Not used by the game world. You can delete this line.
+[GameWorld] size: root.size => As big as the game.
+[GameWorld] pos: root.pos => At the same place as the game.
+# PositionSystem2D: => Helper: where is it? | Every helper gets a name, and a room to look after.
+PositionSystem2D: => Make the helper that knows where things are.
+~system_id: '(\w+)' => Its name is `\1`. Python uses this name too.
+gameworld: root.gameworld => It works for our game world.
+~zones: \['(\w+)'\] => It looks after the things in the room `\1`.
+zones: ['general', 'touch'] => It looks after two rooms: `general` and `touch`.
+~size_of_component_block: (\d+) => How big its blocks of memory are, in KiB. You can leave it like this.
+# RotateSystem2D: => Helper: which way does it point?
+RotateSystem2D: => Make the helper that knows which way things point.
+# Renderer: => Helper: draw it! | This one puts the pictures on the screen.
+Renderer: => Make the helper that draws.
+# RotateRenderer: => Helper: draw it, also when it is turned!
+RotateRenderer: => Make the helper that draws things that can turn.
+[Renderer] gameworld: gameworld => It works for our game world.
+[RotateSystem2D] gameworld: gameworld => It works for our game world.
+[RotateRenderer] gameworld: gameworld => It works for our game world.
+frame_count: 1 => Use 1 copy of the drawing list. That's enough when nothing moves.
+~frame_count: (\d) => Use \1 copies of the drawing list. While the screen shows one, we get the next one ready. That keeps things that move smooth.
+updateable: False => Don't draw everything again and again. These things don't move.
+updateable: True => "Yes, call me again and again!" It does its work many times each second.
+force_update: True => When something new comes, draw it right away.
+~size_of_batches: (\d+) => It draws things in groups. This is how big a group may be, in KiB.
+~shader_source: ?path\.join\(.*'(\w+\.glsl)'\) => Where to find `\1`. That is a **shader**: a little program for the graphics card that puts the dots on the screen. You don't have to change it.
+~shader_source: ?'(?:.*/)?(\w+\.glsl)' => Use `\1`. That is a **shader**: a little program for the graphics card that puts the dots on the screen. You don't have to change it.
+# CymunkPhysics: => Helper: bump!
+CymunkPhysics: => Make the helper that moves things, and makes them bump.
+# GameScreenManager: => The pages | A game can have pages: a menu, the game, the end. This helper shows the right one.
+GameScreenManager: => Make the helper that shows the pages.
+id: gamescreenmanager => Its name in this file. The game world used this name above.
+size: root.size => As big as the thing it is in.
+pos: root.pos => At the same place as the thing it is in.
+# <GameScreenManager>: => Which pages are there?
+<GameScreenManager>: => The rule for the helper that shows the pages.
+MainScreen: => It has one page: `MainScreen`.
+id: main_screen => Its name in this file.
+# <MainScreen@GameScreen>: => What is on the page?
+<MainScreen@GameScreen>: => Make a new kind of page, called `MainScreen`. It starts as a normal `GameScreen`.
+GameScreen: => One page.
+name: 'main' => The name of the page. It's the same name as in `screenmanager_screen='main'`.
+FloatLayout: => A box where you can put things at any place.
+DebugPanel: => Put our little FPS box in it.
+size_hint: (.2, .1) => It is 0.2 of the page wide, and 0.1 high. (1 would be the whole page.)
+~pos_hint: \{'x': ([\d.]+), 'y': ([\d.]+)\} => Where? \1 of the page from the left, and \2 from the bottom.
+# <DebugPanel>: => How does the FPS box look?
+<DebugPanel>: => The rule for our little FPS box.
+Label: => A `Label` shows words.
+font_size: root.size[1]*.5 => How big are the letters? Half as high as the box.
+font_size: 24 => How big are the letters?
+halign: 'center' => Put the words in the middle, from left to right.
+valign: 'middle' => Put the words in the middle, from top to bottom.
+color: (1,1,1,1) => White letters.
+text: 'FPS: ' + root.fps if root.fps != None else 'FPS:' => The words. Do we know how fast we are? Then show the number too. If not, show only `FPS:`.
+Button: => A button that you can press.
+text: 'Draw Some Stuff' => The words on the button.
+on_release: app.root.draw_some_stuff() => When you let go of the button, do the job `draw_some_stuff`.
+text: str(app.count) => Show how many things we made. When `count` changes, the words change by themselves.
+% ---- lesson 2
+def load_models(self): => The job that makes the shapes.
+# def load_models(self): => Make the shapes | A **model** is a shape with a picture on it.
+model_manager = self.gameworld.model_manager => The model manager looks after all the shapes. We give it a short name.
+~model_manager\.load_textured_rectangle\('vertex_format_4f', ([\d.]+?)\.?, ([\d.]+?)\.?, => Make a rectangle, \1 wide and \2 high. `vertex_format_4f` means: every corner has 4 numbers. Two say where it is, and two say which part of the picture goes there.
+~'([\w-]+)', '([\w-]+)'\) => Put the picture `\1` on it, and call the shape `\2`.
+# def draw_some_stuff(self): => Put them on the screen | Remember the toy box? We make a box, put things in, and give it to the game.
+def draw_some_stuff(self): => The job that makes the things you see.
+init_entity = self.gameworld.init_entity => `init_entity` makes a new entity. We give it a short name, because we use it a lot.
+~for x in range\((\d+)\): => Do the lines below \1 times.
+pos = (randint(0, int(Window.width)), => Pick a place. How far to the right? Something between 0 and the width of the window.
+randint(0, int(Window.height))) => And how far up? Something between 0 and the height of the window.
+model_key = choice(['star1-4', 'star1-4-2']) => Pick a shape: the small star or the bigger one.
+create_dict = { => Open the box. Now we put the components in:
+'position': pos, => its place,
+'renderer': {'texture': 'star1', => its picture,
+'model_key': model_key}, => and its shape.
+ent = init_entity(create_dict, ['position', 'renderer']) => Give the box to the game. The list says in which order the helpers look at it. `ent` is the number of the new entity.
+#If you do not set Renderer.force_update to True, call update_trigger => A note for people: we need the next line if `force_update` is off in the kv file.
+#self.ids.renderer.update_trigger() => This line is switched off. The `#` does that.
+% ---- lesson 3
+# class VelocitySystem2D(GameSystem): => Our own helper! | Here it is: a helper that pushes things. It's only a few lines.
+class VelocitySystem2D(GameSystem): => The plan of our helper. It starts as an empty `GameSystem`.
+def update(self, dt): => This job is done again and again, many times each second. `dt` is the time since the last time. It's very small, like 0.02 seconds.
+entities = self.gameworld.entities => All the boxes in the game. We give them a short name.
+for component in self.components: => Look at all the things that this helper looks after, one by one.
+if component is not None: => Some places are empty (`None`). Skip those.
+entity_id = component.entity_id => Which box is it in? This is the number of the box.
+entity = entities[entity_id] => Get that box.
+position_comp = entity.position => Take its place out of the box.
+position_comp.x += component.vx * dt => Push it sideways. `vx` is how far it goes in one second. We only take a tiny part of a second, so it moves a tiny bit.
+position_comp.y += component.vy * dt => The same, but up or down.
+~Factory\.register\('(\w+)', cls=\w+\) => Tell Kivy the name of our helper. Now the kv file can use `\1`.
+['renderer', 'position', 'velocity'], => The names of the helpers. `velocity` is our own!
+'velocity': {'vx': randint(-75, 75), 'vy': randint(-75, 75)}, => its speed: we throw dice for sideways (`vx`) and up (`vy`). Less than 0 is left or down,
+ent = init_entity(create_dict, ['position', 'velocity', => Give the box to the game. The list says in which order the helpers look at it...
+[draw_some_stuff] 'renderer']) => ...and this is the last one.
+# VelocitySystem2D: => Our own helper
+VelocitySystem2D: => Make our own helper! Kivy knows it because of `Factory.register`.
+[VelocitySystem2D] gameworld: gameworld => It works for our game world.
+% ---- lesson 4
+['cymunk_physics', 'rotate_renderer', 'rotate', 'position',], => The names of the helpers. You will see the same names in the kv file.
+# def destroy_created_entity(self, ent_id, dt): => Take one away | This job can delete an asteroid. The game doesn't use it now, but you can: see the line with `#` in the next part.
+def destroy_created_entity(self, ent_id, dt): => A job that needs a number: *which* asteroid must go?
+self.gameworld.remove_entity(ent_id) => Take that box out of the game.
+self.app.count -= 1 => Count one less.
+size = Window.size => How big is the window?
+w, h = size => `w` is the width, and `h` is the height.
+delete_time = 2.5 => After how many seconds must an asteroid go away? Only the switched-off line uses it.
+create_asteroid = self.create_asteroid => A short name for the job that makes one asteroid.
+destroy_ent = self.destroy_created_entity => A short name for the job that takes one away.
+pos = (randint(0, int(w)), randint(0, int(h))) => Pick a place somewhere in the window.
+ent_id = create_asteroid(pos) => Make an asteroid there. We get its number back.
+#Clock.schedule_once(partial(destroy_ent, ent_id), delete_time) => This line is switched off. Take away the `#`, and every asteroid goes away after 2.5 seconds.
+self.app.count += 100 => Count 100 more. You see this number in the window.
+# def create_asteroid(self, pos): => Make one asteroid | This is the longest part. We only fill in a form: how fast, which shape, which picture.
+def create_asteroid(self, pos): => The job that makes one asteroid. `pos` is where.
+x_vel = randint(-500, 500) => How fast to the right? Less than 0 is to the left.
+y_vel = randint(-500, 500) => How fast up? Less than 0 is down.
+angle = radians(randint(-360, 360)) => How is it turned? Any angle is fine.
+angular_velocity = radians(randint(-150, -150)) => How fast does it spin? Both numbers are the same, so it's always -150 degrees each second.
+shape_dict = { => Now the part that bumps:
+'inner_radius': 0, 'outer_radius': 20, => it has no hole (0), and it is 20 from the middle to the edge.
+'mass': 50, 'offset': (0, 0) => It weighs 50, and it sits right in the middle.
+col_shape = { => What is that part like?
+'shape_type': 'circle', 'elasticity': .5, => It is a circle, and a bit bouncy. 0 is not bouncy at all.
+'collision_type': 1, 'shape_info': shape_dict, 'friction': 1.0 => It is in team 1, it has the size from above, and it is rough.
+col_shapes = [col_shape] => A list of all the parts that bump. We have only one.
+physics_component = {'main_shape': 'circle', => Now the component for the bump helper. It is a circle.
+'velocity': (x_vel, y_vel), => How fast it goes: the two numbers from above.
+'position': pos, 'angle': angle, => Where it starts, and how it is turned.
+'angular_velocity': angular_velocity, => How fast it spins.
+~'vel_limit': (\d+), => It can never go faster than \1.
+~'ang_vel_limit': radians\((\d+)\), => It can never spin faster than \1 degrees each second.
+'mass': 50, 'col_shapes': col_shapes} => It weighs 50, and these are the parts that bump.
+create_component_dict = { => Open the toy box. Now we put the components in:
+'cymunk_physics': physics_component, => how it moves and bumps,
+'rotate_renderer': { => how it looks:
+'texture': 'asteroid1', => the picture is `asteroid1`,
+'size': (45, 45), => 45 wide and 45 high,
+'render': True => and yes, please draw it,
+'rotate': 0, } => and its angle.
+component_order = ['position', 'rotate', 'rotate_renderer', => In which order do the helpers look at the box? First its place, its angle and its picture...
+'cymunk_physics',] => ...and the bump helper last. It needs the others.
+return self.gameworld.init_entity( => Give the box to the game, and give back its number.
+create_component_dict, component_order) => This is the box, and this is the order.
+[TestGame] def update(self, dt): => A job that moves the game on a little. KivEnt already does this by itself, so nobody calls it here.
+# [TestGame] def update(self, dt): => A spare job
+self.gameworld.update(dt) => "Game world, do your work."
+systems_added=['rotate_renderer'], => Which helpers may draw now? The one called `rotate_renderer`.
+[YourAppNameApp] count = NumericProperty(0) => A number that counts our things. It starts at 0.
+[CymunkPhysics] gameworld: root.gameworld => It works for our game world.
+% ---- lesson 5
+['cymunk_physics', 'rotate_renderer', 'rotate', 'position', => The names of the helpers. You will see the same names in the kv file.
+'cymunk_touch'], => This one is new: the helper that lets you grab things.
+shape_dict = {'inner_radius': 0, 'outer_radius': 22, => Now the part that bumps. It has no hole (0), and it is 22 from the middle to the edge.
+'mass': 50, 'offset': (0, 0)} => It weighs 50, and it sits right in the middle.
+col_shape = {'shape_type': 'circle', 'elasticity': .5, => What is that part like? It is a circle, and a bit bouncy. 0 is not bouncy at all.
+'collision_type': 1, 'shape_info': shape_dict, 'friction': 1.0} => It is in team 1, it has the size from above, and it is rough.
+create_component_dict = {'cymunk_physics': physics_component, => Open the toy box. Now we put the components in. First, how it moves and bumps,
+'rotate_renderer': {'texture': 'asteroid1', => then how it looks: the picture is `asteroid1`,
+'render': True}, => and yes, please draw it,
+'position': pos, 'rotate': 0, } => and last its place and its angle.
+# CymunkTouchSystem: => Helper: grab it!
+CymunkTouchSystem: => Make the helper that lets you grab things. When you touch, it makes a ball under your finger that you can't see. The ball holds on to what you touch.
+zone_to_use: 'touch' => Put those balls in the room `touch`.
+physics_system: 'cymunk_physics' => You can grab the things of this bump helper.
+touch_radius: 30 => How big is your finger? You can miss by 30, and still grab something.
+% ---- lesson 6
+'cymunk_touch', 'camera1'], => The helper to grab things, and a new one: the camera.
+gameview = self.gameworld.system_manager['camera1'] => Find the camera, and give it a short name.
+x, y = int(-gameview.camera_pos[0]), int(-gameview.camera_pos[1]) => Where is the camera looking? `x` and `y` are the left and the bottom of what you see. The camera counts the other way around, so we need the `-`.
+w, h = int(gameview.size[0] + x), int(gameview.size[1] + y) => And `w` and `h` are the right and the top of what you see.
+~for i in range\((\d+)\): => Do the lines below \1 times. `i` counts along: 0, 1, 2...
+pos = (randint(x, w), randint(y, h)) => Pick a place that the camera can see.
+gameview: 'camera1' => Look at the world through the camera called `camera1`.
+# GameView: => Helper: the camera | The world is big, and the camera sees one part of it.
+GameView: => Make a camera.
+[GameView] gameworld: gameworld => It works for our game world.
+[GameView] size: root.size => The picture of the camera is as big as the game.
+window_size: root.size => And so is the window. If you forget this line, you only see a small corner of the world!
+[GameView] pos: root.pos => At the same place as the game.
+do_scroll_lock: False => The camera may go anywhere. With `True`, it must stay inside the map.
+camera_pos: (0, 0) => The camera starts at the corner of the world.
+% ---- lesson 7
+# def lerp(v0, v1, t): => A little sum | `lerp` finds a number between two other numbers. It is like a slider.
+def lerp(v0, v1, t): => A job that needs three numbers: the start, the end, and how far we are. For `t`, 0 is the start, 1 is the end, and 0.5 is half way.
+return (1.-t)*v0 + t * v1 => Do the sum, and give back the answer. `lerp(0, 255, .5)` gives about 127.
+# class FadingSystem(GameSystem): => Our own helper: fade! | Every star has a clock. This helper looks at the clock, and says how bright the star must be.
+class FadingSystem(GameSystem): => The plan of our helper. It starts as an empty `GameSystem`.
+make_entity = ObjectProperty(None) => A place for a job: *how do I make a new star?* The kv file fills it in.
+color_comp = entity.color => Take its color out of the box.
+component.current_time += dt => The clock of this star goes on a little.
+current_time = component.current_time => What time is it on the clock of this star?
+fade_out_start = component.fade_out_start => When must it start to get darker?
+time = component.time => When is it over?
+fade_out_time = time - fade_out_start => So how long does it take to get dark?
+if current_time >= time: => Is the time over?
+self.gameworld.remove_entity(entity_id) => Then take this star away...
+self.make_entity() => ...and make a new one.
+continue => Go on with the next star. This one is gone.
+if current_time < fade_out_start: => Is it still getting brighter?
+color_comp.a = lerp(0., 255., => Then go from 0 (you see nothing) to 255 (you see everything)...
+current_time / fade_out_start) => ...and this is how far we are.
+[FadingSystem] else: => If not, it is getting darker.
+color_comp.a = lerp(255., 0., => Now go the other way, from 255 to 0...
+(current_time - fade_out_start) / fade_out_time) => ...and this is how far we are.
+['color', 'position', 'renderer', 'fade'], => The names of the helpers. `fade` is our own!
+self.load_resources() => Make the shapes, and all the stars.
+# def load_resources(self): => Make shapes and stars | We make 100 shapes, and then 1000 stars that use them.
+def load_resources(self): => The job that makes the shapes and the stars.
+keys = ['star1', 'star2', 'star3', 'star_circle', 'star_square'] => The names of five pictures on our sheet of stickers.
+self.model_keys = model_keys = [] => An empty list for the names of our shapes. It has two names: a long one for other jobs, and a short one for here.
+mk_a = model_keys.append => `append` puts something at the end of a list. We give it a short name.
+load_textured_rectangle = model_manager.load_textured_rectangle => A short name for the job that makes a rectangle with a picture on it.
+model_key = 'star_m_' + str(x) => Give each shape a name: `star_m_0`, `star_m_1`, `star_m_2`...
+tex_key = choice(keys) => Pick one of the five pictures.
+wh = randrange(1, 7) => Pick a size, from 1 to 6.
+real_name = load_textured_rectangle( => Make the shape. We get its real name back, but we don't need it here.
+'vertex_format_4f', wh, wh, tex_key, model_key) => It is as wide as it is high. It has the picture and the name that we picked.
+mk_a((model_key, tex_key)) => Write down the shape and its picture, at the end of our list.
+self.draw_a_star() => Make one star.
+# def draw_a_star(self): => Make one star | Another toy box!
+def draw_a_star(self): => The job that makes one star.
+model_to_use = choice(self.model_keys) => Pick one of the 100 shapes.
+fade_in = randrange(10, 15) => How many seconds does it get brighter? Between 10 and 14.
+fade_out = randrange(10, 15) => And how many seconds does it get darker?
+'color': (255, 255, 255, 0), => its color: red, green, blue, and how much you can see. 0 means you can't see it yet,
+'renderer': {'texture': model_to_use[1], => its picture,
+'model_key': model_to_use[0]}, => its shape,
+'fade': {'time': fade_in + fade_out, => and its clock: when is it over?
+'fade_out_start': fade_in, => When does it get darker?
+'current_time': 0,}, => And what time is it now? 0, we are just starting.
+ent = self.gameworld.init_entity(create_dict, ['position', 'color', => Give the box to the game. The list says in which order the helpers look at it...
+'renderer', 'fade']) => ...and these are the last two.
+# ColorSystem: => Helper: which color?
+ColorSystem: => Make the helper that knows the color of things.
+[ColorSystem] gameworld: gameworld => It works for our game world.
+# ColorRenderer: => Helper: draw it, in color!
+ColorRenderer: => Make the helper that draws things in their own color.
+[ColorRenderer] gameworld: gameworld => It works for our game world.
+system_names: ['renderer', 'position','color'] => What does it need from the box? The picture, the place and the color.
+system_names: ['renderer', 'position'] => What does it need from the box? The picture and the place.
+# FadingSystem: => Our own helper
+FadingSystem: => Make our own helper! Kivy knows it because of `Factory.register`.
+[FadingSystem] gameworld: gameworld => It works for our game world.
+make_entity: root.draw_a_star => How do you make a new star? With the job `draw_a_star`.
+update_time: 1./24. => How often? 24 times each second. That is enough for slow fading.
+% ---- lesson 8
+# class MyAnimationSystem(GameSystem): => Our own helper: swap! | A cartoon is only pictures, one after the other. This helper swaps two pictures.
+class MyAnimationSystem(GameSystem): => The plan of our helper. It starts as an empty `GameSystem`.
+render_comp = entity.renderer => Take its picture out of the box.
+if render_comp.texture_key == 'star1': => Is it the picture `star1`? (Two `==` means "is it the same?")
+render_comp.texture_key = 'star2' => Then change it to `star2`.
+[MyAnimationSystem] else: => If not...
+render_comp.texture_key = 'star1' => ...change it back to `star1`.
+['color', 'position', 'renderer'], => The names of the helpers. You will see the same names in the kv file.
+self.entities = [] => An empty list. We write down the numbers of our stars in it.
+'animation': {}, => a card for our own helper. It's empty, but now the helper knows this star,
+'renderer': {'texture': 'star1', 'size': (50., 50.)}, => and its picture, 50 wide and 50 high.
+ent = self.gameworld.init_entity(create_dict, ['position', 'renderer', => Give the box to the game. The list says in which order the helpers look at it...
+'animation']) => ...and this is the last one.
+self.entities.append(ent) => Write down the number of the new star.
+# MyAnimationSystem: => Our own helper
+MyAnimationSystem: => Make our own helper! Kivy knows it because of `Factory.register`.
+[MyAnimationSystem] gameworld: gameworld => It works for our game world.
+update_time: 1.0 => How often? Once every second.
+% ---- lesson 9
+['renderer', 'position', 'animation'], => The names of the helpers. You will see the same names in the kv file.
+self.load_animations() => Make the animations.
+self.save_animations() => Save three of them in a file, to show how that works.
+Clock.schedule_interval(self.shuffle_animations,1) => Alarm clock: "do `shuffle_animations` every second".
+# def load_animations(self): => Make the animations | An **animation** is a list of pictures, and how long you see each one. We make 50 of them.
+def load_animations(self): => The job that makes the animations.
+animation_manager = self.gameworld.animation_manager => The animation manager looks after all the animations. We give it a short name.
+time = randint(100,700) => How long do you see each picture? Between 100 and 700 thousandths of a second.
+color = choice(['','-red','-blue']) => Pick a color. The first one is empty: that is the white star.
+animation_frames = [ => Open the list of pictures:
+~\{'texture': 'star(\d)%s' % color, => picture \1. The color goes in the place of `%s`, so you get a name like `star\1-red`.
+~'model' : 'star(\d)%s-4' % color, => The shape that belongs to it, like `star\1-red-4`.
+'duration' : time }, => And how long you see it.
+'duration' : time }] => And how long you see it. `]` closes the list.
+animation_manager.load_animation('star-animation-%d' % i, 3, => Give the list to the manager. Its name is `star-animation-0`, `star-animation-1`... and it has 3 pictures.
+animation_frames) => This is the list.
+animation_manager.load_json('../assets/animations.json') => Animations can also come from a file. This file has two more: number 50 and number 51.
+# def save_animations(self): => Save them in a file | You can write animations to a file, and use them in another game.
+def save_animations(self): => The job that saves them.
+animation_manager.save_to_json(['star-animation-1', => Save this one...
+'star-animation-2'], => ...and this one...
+'anim.json') => ...in the file `anim.json`.
+animation_manager.save_to_json(['star-animation-3'], => Save this one too...
+# def shuffle_animations(self,dt): => Mix them up | Every second, all stars get a new animation.
+def shuffle_animations(self,dt): => The job that the alarm clock does every second.
+ent = self.gameworld.entities[i] => Get star number `i`.
+try: => Try the next lines. If something goes wrong, don't stop the game.
+anim_component = ent.animation => Take its animation out of the box.
+anim_component.animation = 'star-animation-%d' % randint(0,51) => Give it another one. We throw dice for the number.
+except IndexError: => Does this box have no animation?
+[shuffle_animations] pass => Then do nothing.
+animation = randint(0,51) => Pick the number of an animation.
+'model_key': 'star1-4'}, => its shape,
+'animation': { => and its animation:
+'name': 'star-animation-%d' % animation, => the name of the one that we picked.
+'loop': True} => "Again, again!" When it's over, it starts from the beginning.
+ent = init_entity(create_dict, => Give the box to the game.
+['position', 'renderer', 'animation']) => In this order the helpers look at it.
+id: renderer => Its name in this file.
+# AnimationSystem: => Helper: play the animation
+AnimationSystem: => Make the helper that swaps the pictures for us.
+[AnimationSystem] gameworld: gameworld => It works for our game world.
+id: animation => Its name in this file.
+% ---- lesson 10
+import kivent_particles => Get KivEnt's **sparkle** helpers.
+% names without a system_id in kv
+[ColorSystem] zones: ['general'] => It looks after the things in the room `general`.
+# ScaleSystem2D: => Helper: how big is it?
+ScaleSystem2D: => Make the helper that knows how big things are.
+[ScaleSystem2D] gameworld: gameworld => It works for our game world.
+# ParticleSystem: => Helper: the sparkles
+ParticleSystem: => Make the helper that moves all the sparkles, and makes them fade away.
+[ParticleSystem] gameworld: gameworld => It works for our game world.
+id: particles => Its name in this file.
+particle_zone: 'particles' => New sparkles go in the room `particles`.
+# ParticleRenderer: => Helper: draw the sparkles
+ParticleRenderer: => Make the helper that draws the sparkles.
+[ParticleRenderer] gameworld: gameworld => It works for our game world.
+# EmitterSystem: => Helper: the emitter
+EmitterSystem: => Make the helper that throws out sparkles.
+[EmitterSystem] gameworld: gameworld => It works for our game world.
+id: emitter => Its name in this file. Python used it above, in `self.ids.emitter`.
+particle_system: particles.__self__ => It gives its sparkles to the helper called `particles`. `__self__` means "the real one".
+% ---- lesson 11
+from kivy.logger import Logger => `Logger` writes messages in the window where you typed `python main.py`.
+from kivent_core.rendering.svg_loader import SVG => A tool to read SVG drawings. We don't use it here, because the model manager does it for us.
+# def on_touch_move(self, touch): => Move it with your finger
+def on_touch_move(self, touch): => Kivy calls this job each time your finger moves.
+# canvas.before: => Paint the page white
+canvas.before: => "Paint this first, behind everything else."
+Color: => Pick a color...
+rgb: (1., 1., 1.) => ...white! The numbers are red, green and blue. All of them at 1 is white.
+Rectangle: => Paint a rectangle...
+size: self.size => ...as big as the game...
+pos: self.pos => ...and at the same place.
+zones: {'general': 1000000} => A **zone** is a room. This one is huge: it has place for a million things.
+~model_format_allocations: \{.*\} => How much memory the shapes may use, in KiB. Shapes with many corners need more.
+# PolyRenderer: => Helper: draw shapes!
+PolyRenderer: => Make the helper that draws shapes made of triangles.
+[PolyRenderer] gameworld: gameworld => It works for our game world.
+max_batches: 400 => And this is how many of those groups there may be.
+% ---- lesson 12
+from kivent_maps import map_utils => A box of tools for maps.
+from kivent_maps.map_system import MapSystem => The helper that looks after maps.
+# def get_asset_path(asset, asset_loc): => Find a file | A small job that we use a lot. It finds a file in the folder with the pictures.
+def get_asset_path(asset, asset_loc): => It needs the name of the file, and the name of the folder.
+return join(dirname(dirname(abspath(__file__))), asset_loc, asset) => Start at this file, go two folders up, and then into the folder. Give back the whole way to the file.
+def setup_tile_map(self): => The job that makes the map.
+self.setup_tile_map() => Make the map.
+[PositionSystem2D] zones: ['general'] => It looks after the things in the room `general`.
+# MapSystem: => Helper: the map
+MapSystem: => Make the helper that knows which tile is where.
+[MapSystem] gameworld: gameworld => It works for our game world.
+id: tile_map => Its name in this file.
+id: camera1 => Its name in this file.

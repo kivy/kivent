@@ -1,0 +1,50 @@
+# from random import randint => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+# # 1. Load the pictures => Get the pictures | One file can hold many little pictures, like a sheet of stickers. It is called an **atlas**.
+texture_manager.load_atlas('assets/background_objects.atlas') => Load the sheet of stickers. One of the pictures is called `asteroid1`.
+# # 2. Describe the game world and its systems => Describe the game | This part is not Python, but **kv**. That is Kivy's own little language, and it says how things look. Everything that is moved to the right belongs to the line above it.
+Builder.load_string(''' => "Kivy, please read these words." The three quotes `'''` start a long text.
+<Game>: => The rule for our game: "every `Game` looks like this".
+GameWorld: => Make the game world: the big box that everything lives in.
+gamescreenmanager: screens => This is the helper that shows the pages. We make it further down.
+size_of_gameworld: 100 * 1024 # KiB of memory for the game => How much memory the game may use. If your game gets much bigger, make this number bigger.
+# GameScreenManager: => The page and the words | A game can have pages: a menu, the game, the end. We need one page.
+[GameScreenManager] gameworld: gameworld => It works for our game world.
+id: screens => Its name in this file. The game world used this name above.
+[GameScreenManager] size: root.size => As big as the game.
+text: 'Tap to add an asteroid' => The words that you see.
+size: root.width, 80 => As wide as the game, and 80 high.
+''') => The end of the long text.
+[CymunkPhysics] gameworld: gameworld => It works for our game world.
+# class Game(Widget): => The game begins | Now we are back in Python. A **class** is a plan, like a drawing of a house. A **def** is one job in that plan.
+class Game(Widget): => The plan of our game. `Widget` in the brackets means: "start with an empty thing on the screen, and add my own jobs".
+def on_kv_post(self, base_widget): => Kivy calls this job by itself, when the kv words have been read. `self` means "this game".
+self.gameworld = self.ids.gameworld => Find the thing called `gameworld` in the kv words, and remember it.
+['position', 'rotate', 'rotate_renderer', 'cymunk_physics'], => The names of the four helpers.
+callback=self.start_game) => "When everybody is awake, do the job `start_game`."
+# def start_game(self): => Start playing | A game can be in different **states**: a menu, playing, game over. We only have one, and it's called `main`.
+def start_game(self): => The job that starts when all the helpers are awake.
+self.gameworld.add_state( => Make a new state.
+state_name='main', screenmanager_screen='main', => Its name is `main`, and it shows the page `main`.
+systems_added=['rotate_renderer']) => Which helper may draw now? The one called `rotate_renderer`.
+# # 4. Add an asteroid: one entity made of four components => Tap! Make an asteroid | Remember the toy box? We make a box, put four things in, and give it to the game.
+def on_touch_down(self, touch): => Kivy calls this job when you tap. `touch` knows where your finger is.
+circle = { => First we describe the part that bumps:
+'shape_type': 'circle', 'collision_type': 1, => it is a circle. `collision_type` is the number of its team, and everybody is in team 1.
+'elasticity': 0.8, 'friction': 0.5, => `elasticity` is how bouncy it is. `friction` is how rough it is.
+'shape_info': {'inner_radius': 0, 'outer_radius': 40, => It has no hole (0), and it is 40 from the middle to the edge.
+'mass': 10, 'offset': (0, 0)}} => It weighs 10, and it sits right in the middle.
+components = { => Open the box. Now we put the components in:
+'position': touch.pos, => its place: under your finger,
+'rotate': 0, => its angle: not turned,
+'rotate_renderer': {'texture': 'asteroid1', 'size': (90, 90)}, => its picture: `asteroid1`, 90 wide and 90 high,
+'cymunk_physics': { => and how it moves and bumps:
+'main_shape': 'circle', 'col_shapes': [circle], 'mass': 10, => it is the circle that we made above, and it weighs 10.
+'position': touch.pos, 'angle': 0, 'angular_velocity': 1, => It starts under your finger, not turned, and spins slowly.
+'velocity': (randint(-200, 200), randint(-200, 200))}} => How fast does it go? We throw dice: one number for left or right, one for up or down.
+self.gameworld.init_entity( => Give the box to the game!
+components, => This is the box...
+['position', 'rotate', 'rotate_renderer', 'cymunk_physics']) => ...and in this order the helpers look at it.
+# class FirstGameApp(App): => The app | The app is the program that you start. It opens the window, and puts the game in it.
+class FirstGameApp(App): => The plan of our app.
+return Game() => Make our game, and hand it to Kivy. Now it's in the window.
+FirstGameApp().run() => Make the app and run it. The window opens!

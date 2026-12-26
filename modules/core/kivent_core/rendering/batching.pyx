@@ -1,4 +1,21 @@
 # cython: embedsignature=True
+'''
+Batches, which draw many entities with one draw call.
+
+The BatchManager divides a buffer into IndexedBatch objects and decides which
+batch an entity goes to. Entities can share a batch if they use the same
+texture and draw mode.
+
+What is inside:
+
+- **IndexedBatch**: The IndexedBatch represents a collection of FixedFrameData
+  vbos, suitable for rendering using GL_TRIANGLES mode.
+- **BatchManager**: The BatchManager is responsible for managing a fixed amount
+  of IndexedBatch to render more entities than will fit in a single
+  IndexedBatch.
+- Exceptions: MaxBatchException.
+'''
+
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
 from kivent_core.memory_handlers.membuffer cimport Buffer
@@ -23,37 +40,6 @@ cdef class IndexedBatch:
     will be performed. Drawing will be performed by calling glDrawElements.
     Each frame the FixedFrameData at position **current_frame** %
     **frame_count** in the **frame_data** list will be used for rendering.
-
-    **Attributes: (Cython Access Only)**
-
-        **frame_data** (list): List of FixedFrameData objects for this
-        batch.
-
-        **current_frame** (unsigned int): Every frame rendered (calling
-        **draw_frame**) will increment this by 1.
-
-        **frame_count** (unsigned int): Number of FixedFrameData objects
-        in the **frame_data** list. The number of buffers to use.
-
-        **tex_key** (unsigned int): Identifier for the texture resource that
-        will be used when drawing the entities in this batch. All entities must
-        share the same texture.
-
-        **batch_id** (unsigned int): The identifier for this batch, will be
-        set by the **BatchManager** controlling this batch. Defaults to
-        <unsigned int>-1.
-
-        **mode** (GLuint): The drawing mode for this batch. Will be one of
-        GL_TRIANGLES, GL_LINES, GL_POINTS, GL_TRIANGLE_FAN, GL_LINE_STRIP,
-        GL_LINE_LOOP, GL_TRIANGLE_STRIP.
-
-        **mesh_instruction** (object): Reference to the actual instruction
-        that will be added to the canvas of the parent renderer.
-
-        **entity_components** (ComponentPointerAggregator): Helper object
-        for retrieving pointers to the components of entities added to this
-        batch.
-
     '''
 
     def __cinit__(self, unsigned int tex_key, unsigned int index_count,
@@ -178,6 +164,7 @@ cdef class IndexedBatch:
         return self.frame_data[self.current_frame % self.frame_count]
 
     cdef FixedFrameData get_next_vbo(self):
+        '''Returns the FixedFrameData that will be used for the next frame.'''
         return self.frame_data[(self.current_frame + 1) % self.frame_count]
 
     cdef void* get_indices_frame_to_draw(self) except? NULL:
@@ -232,7 +219,7 @@ cdef class IndexedBatch:
 
 
 class MaxBatchException(Exception):
-    pass
+    '''Raised when a renderer needs more batches than **max_batches**.'''
 
 
 cdef class BatchManager:
@@ -251,69 +238,6 @@ cdef class BatchManager:
     possible.
 
     *Note at the moment only GL_TRIANGLES drawing mode is supported.*
-
-    **Attributes: (Cython Access Only)**
-
-        **batch_block** (MemoryBlock): The MemoryBlock reserved for holding
-        vertex data of the IndexedBatch.
-
-        **indices_block** (MemoryBlock): The MemoryBlock reserved for holding
-        indices data of the IndexedBatch.
-
-        **batches** (list): A list containing the active IndexedBatch objects.
-
-        **free_batches** (list): A list containing any currently unused batches
-        waiting to be reused.
-
-        **batch_groups** (dict): Grouping of batches that share the same
-        texture.
-
-        **gameworld** (object): Reference to the active gameworld, used when
-        creating ComponentPointerAggregator to make iterating an IndexedBatch
-        easier when rendering.
-
-        **batch_count** (unsigned int): The number of active batches either in
-        use or waiting in the free list for reuse.
-
-        **max_batches** (unsigned int): The maximum number of batches that can
-        be used.
-
-        **frame_count** (unsigned int): The number of frames that will be
-        multibuffered for each IndexedBatch.
-
-        **slots_per_block** (unsigned int): The number of vertices held in each
-        IndexedBatch.
-
-        **index_slots_per_block** (unsigned int): The number of indices held in
-        each IndexedBatch. *Note: OpenGL ES2 have a limit of 65,535*
-
-        **vbo_size_in_kb** (unsigned int): The size of the batch VBO in
-        kibibytes.
-
-        **mode_str** (str): The human readable mode of the rendering. Can be
-        'triangles', 'points', 'line_strip', 'line_loop', 'lines',
-        'triangle_strip', or 'triangle_fan'.
-
-        **mode** (GLuint): The GL translation of the **mode_str**. Will be
-        either GL_TRIANGLES, GL_POINTS, GL_LINE_STRIP, GL_LINE_LOOP, GL_LINES,
-        GL_TRIANGLE_STRIP, or GL_TRIANGLE_FAN.
-
-        **vertex_format** (KEVertexFormat): The KEVertexFormat containing
-        information for binding the format of the vertices during rendering.
-
-        **canvas** (object): The canvas of the parent GameSystem that all
-        batches will be drawn to.
-
-        **system_names** (list): List of the system_names that we should
-        write pointers to in the ComponentPointerAggregator for rendering.
-
-        **master_buffer** (Buffer): The Buffer from which all memory will be
-        allocated.
-
-        **ent_per_batch** (unsigned int): An estimation of the number of
-        entities that will fit in each batch. The ComponentPointerAggregator
-        will be this size per batch. Created during initialization by dividing
-        the **slots_per_block** by the **smallest_vertex_count** init arg.
     '''
 
     def __cinit__(self, unsigned int vbo_size_in_kb, unsigned int batch_count,

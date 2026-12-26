@@ -1,0 +1,3 @@
+class TestGame(Widget): => The plan of our game. It's a `Widget`: an empty thing on the screen.
+[TestGame] pass => "Do nothing." The game is still empty!
+<TestGame>: => A rule for our game. There is nothing in it yet.

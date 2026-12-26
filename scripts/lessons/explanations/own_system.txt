@@ -1,0 +1,58 @@
+# from math import sin => Get the tools
+from math import sin => `sin` makes a wave: a number that goes up and down between -1 and 1.
+from random import randint, uniform => Two tools for luck. `randint` picks a whole number, and `uniform` also picks numbers like 2.7.
+texture_manager.load_atlas('assets/background_objects.atlas') => Load a sheet of pictures.
+# class BounceSystem(GameSystem): => The system
+class BounceSystem(GameSystem): => Our own system. It starts as an empty `GameSystem`.
+"""Moves things up and down.""" => A note for people.
+def init_component(self, component_index, entity_id, zone, args): => KivEnt calls this when an entity with `'bounce'` is made. `args` is what you wrote in the dictionary, like `{'speed': 2}`.
+box = {'speed': 3, 'height': 60, 'time': 0} => What if somebody forgets the speed? These are the values to start with.
+box.update(args) => Now put the values from `args` over them.
+super().init_component(component_index, entity_id, zone, box) => The normal work of a `GameSystem`: every name in `box` becomes a variable of the component.
+component = self.components[component_index] => Get the new component.
+component.place = self.gameworld.entities[entity_id].position => Remember the *position component* of the same entity. This works because `position` comes before `bounce` in the order! We ask one time here, and not in every frame.
+component.middle = component.place.y => Remember where it started.
+# def update(self, dt): => Its work
+def update(self, dt): => KivEnt calls this again and again, 60 times each second. `dt` is the time in seconds.
+for component in self.components: => Go through all components of this system.
+if component is None: => When an entity is removed, it leaves a hole in the list. The hole is `None`.
+continue => Skip it.
+component.time += dt => A bit more time is over.
+wave = sin(component.time * component.speed) => Where are we in the wave? A number between -1 and 1.
+component.place.y = component.middle + wave * component.height => Change the position. The renderer reads it, and draws the asteroid there. The two systems don't know each other!
+# Factory.register('BounceSystem', cls=BounceSystem) => Use it in the kv file
+Factory.register('BounceSystem', cls=BounceSystem) => Tell Kivy the name, so the kv words below can use it.
+Builder.load_string(''' => Read these kv words.
+gamescreenmanager: screens => The helper that shows the pages.
+size_of_gameworld: 100 * 1024 => How much memory the game may use, in KiB.
+BounceSystem: => Our own system!
+system_id: 'bounce' => Its name. This is the word you write in the dictionary.
+[BounceSystem] updateable: True => "Please call my `update`!" Without this line, nothing moves.
+shader_source: 'assets/glsl/positionshader.glsl' => A little program for the graphics card.
+id: screens => Its name in this file.
+[GameScreenManager] gameworld: gameworld => It works for our game world.
+[GameScreenManager] size: root.size => As big as the game.
+# class Game(Widget): => The game
+class Game(Widget): => The plan of our game.
+def on_kv_post(self, base_widget): => Kivy calls this when the kv words have been read.
+self.gameworld = self.ids.gameworld => Find the game world.
+self.gameworld.init_gameworld( => Wake up the systems. They are updated in this order, too.
+['position', 'bounce', 'renderer'], callback=self.start) => Our own one is in the list. When all are awake, do the job `start`.
+def start(self): => When all is ready.
+self.gameworld.add_state( => Make a state:
+state_name='main', screenmanager_screen='main', => its name is `main`, and it shows the page `main`.
+systems_added=['renderer'], systems_unpaused=['bounce']) => The renderer may draw, and our system may work.
+self.gameworld.state = 'main' => Start!
+for x in range(50, int(self.width), 50): => One asteroid every 50 steps, from the left side to the right side of the window.
+self.gameworld.init_entity( => Make an entity:
+{ => the dictionary,
+'position': (x, self.height / 2), => where it is: in the middle, between the bottom and the top,
+'bounce': {'speed': uniform(1, 5), 'height': randint(20, 200)}, => how it bounces: this is the `args` of our system!
+'renderer': {'texture': 'asteroid1', 'size': (45, 45)}, => and how it looks.
+}, => ^
+['position', 'bounce', 'renderer']) => And the order. `position` must come before `bounce`.
+class OwnSystemApp(App): => The app.
+def build(self): => Kivy calls this when the app starts.
+return Game() => Make our game.
+OwnSystemApp().run() => Go!
+<Game>: => The rule for our game: "every `Game` looks like this".

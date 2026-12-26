@@ -1,4 +1,25 @@
 # cython: embedsignature=True
+'''
+Systems that move physics entities.
+
+CymunkTouchSystem lets the user drag them with a finger. SteeringSystem drives
+them to a target. SteeringAISystem chooses that target, so that they follow
+another entity.
+
+What is inside:
+
+- **CymunkTouchComponent**: The CymunkTouchComponent keeps track of a
+  PivotJoint and a Body that has not been added to the cymunk Space in order to
+  control physics objects actually added to the world.
+- **CymunkTouchSystem**: The CymunkTouchSystem provides a way to interact with
+  the entities in a CymunkPhysics GameSystem, either through touches or mouse
+  clicks.
+- **SteeringComponent**: The component associated with SteeringSystem.
+- **SteeringSystem**: Drives entities to a target.
+- **SteeringAIComponent**: The component associated with SteeringAISystem.
+- **SteeringAISystem**: Lets entities follow another entity.
+'''
+
 from cymunk.cymunk cimport (
     GearJoint, PivotJoint, Vec2d, cpVect, cpv,
     cpFloat, cpBool, cpvunrotate, cpvrotate, cpvdot, cpvsub, cpvnear,
@@ -36,24 +57,6 @@ cdef class CymunkTouchComponent(MemComponent):
     not been added to the cymunk Space in order to control physics objects
     actually added to the world. The PivotJoint is bound to the **touch_body**
     of this component and the Body of the touched Entity.
-
-
-    **Attributes:**
-        **entity_id** (unsigned int): The entity_id this component is currently
-        associated with. Will be <unsigned int>-1 if the component is
-        unattached.
-
-        **touch_body** (Body): This is a rogue body (unattached to the space)
-        that influences another Body through a cymunk.constraint interaction.
-
-        **pivot** (PivotJoint): The constraint that acts on this body and the
-        one it is attached to.
-
-        **max_force** (float): Maximum force the joint can exert on the
-        attached body.
-
-        **error_bias** (float): The rate at which the joint is corrected.
-
     '''
 
     def __cinit__(self, MemoryBlock memory_block, unsigned int index,
@@ -63,11 +66,16 @@ cdef class CymunkTouchComponent(MemComponent):
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity_id this component is currently associated
+        with. Will be <unsigned int>-1 if the component is unattached.
+        '''
         cdef CymunkTouchStruct* data = <CymunkTouchStruct*>self.pointer
         return data.entity_id
 
     @property
     def max_force(self):
+        '''float: Maximum force the joint can exert on the attached body.'''
         return self._pivot.max_force
 
     @max_force.setter
@@ -76,6 +84,7 @@ cdef class CymunkTouchComponent(MemComponent):
 
     @property
     def error_bias(self):
+        '''float: The rate at which the joint is corrected.'''
         return self._pivot.error_bias
 
     @error_bias.setter
@@ -84,6 +93,10 @@ cdef class CymunkTouchComponent(MemComponent):
 
     @property
     def touch_body(self):
+        '''
+        Body: This is a rogue body (unattached to the space) that influences
+        another Body through a cymunk.constraint interaction.
+        '''
         return self._touch_body
 
     @touch_body.setter
@@ -92,6 +105,10 @@ cdef class CymunkTouchComponent(MemComponent):
 
     @property
     def pivot(self):
+        '''
+        PivotJoint: The constraint that acts on this body and the one it is
+        attached to.
+        '''
         return self._pivot
 
     @pivot.setter
@@ -114,40 +131,66 @@ cdef class CymunkTouchSystem(StaticMemGameSystem):
 
     This system will be dependent on its own component and a
     PositionComponent2D (default system_id: 'position') for processing.
-
-    **Attributes:**
-        **physics_system** (StringProperty): Name (system_id) of the physics
-        system to use with this system. Defaults to 'cymunk_physics'.
-
-        **touch_radius** (NumericProperty): Size of the touch query to see
-        which entities we are touching. Defaults to 20.
-
-        **max_force** (NumericProperty): Maximum force the PivotJoint will be
-        able to exert. Defaults to 2500000.
-
-        **max_bias** (NumericProperty): The rate at which the joints for
-        touch entities will be corrected. Defaults to 10000.
-
-        **ignore_groups** (ListProperty): List of collision_type (int) to
-        ignore when performing the collision query in on_touch_down. Defaults
-        to [].
-
-        **zone_to_use** (StringProperty): Name of the zone to create entities
-        in. Defaults to 'touch'.
-
     '''
     system_id = StringProperty('cymunk_touch')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     physics_system = StringProperty('cymunk_physics')
+    '''
+    Name (system_id) of the physics system to use with this system. Defaults to
+    'cymunk_physics'.
+    '''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     touch_radius = NumericProperty(20.)
+    '''
+    Size of the touch query to see which entities we are touching. Defaults to
+    20.
+    '''
+
     max_force = NumericProperty(2500000.)
+    '''
+    Maximum force the PivotJoint will be able to exert. Defaults to 2500000.
+    '''
+
     max_bias = NumericProperty(10000.)
+    '''
+    The rate at which the joints for touch entities will be corrected. Defaults
+    to 10000.
+    '''
+
     ignore_groups = ListProperty([])
+    '''
+    List of collision_type (int) to ignore when performing the collision query
+    in on_touch_down. Defaults to [].
+    '''
+
     processor = BooleanProperty(True)
+    '''
+    If True, this system processes components of several systems together,
+    which are listed in system_names.
+    '''
+
     type_size = NumericProperty(sizeof(CymunkTouchStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(CymunkTouchComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     zone_to_use = StringProperty('touch')
+    '''Name of the zone to create entities in. Defaults to 'touch'.'''
+
     system_names = ListProperty(['cymunk_touch','position'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
 
 
     def init_component(self, unsigned int component_index,
@@ -347,6 +390,12 @@ cdef class CymunkTouchSystem(StaticMemGameSystem):
             self.gameworld.remove_entity(touch.ud['ent_id'])
 
     def update(self, float dt):
+        '''
+        Moves the body of every touch towards the position of the touch.
+
+        Args:
+            dt (float): Time since the last update in seconds.
+        '''
         gameworld = self.gameworld
         cdef CymunkTouchStruct* system_component
         cdef PositionStruct2D* pos_comp
@@ -376,6 +425,10 @@ cdef class CymunkTouchSystem(StaticMemGameSystem):
 
 
 cdef class SteeringComponent:
+    '''
+    The component associated with SteeringSystem. Holds the target of an entity
+    and how it moves there.
+    '''
 
     def __cinit__(self, MemoryBlock memory_block, unsigned int index,
             unsigned int offset):
@@ -385,11 +438,19 @@ cdef class SteeringComponent:
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity this component belongs to, or <unsigned int>-1
+        if it is not in use.
+        '''
         cdef SteeringStruct* data = <SteeringStruct*>self.pointer
         return data.entity_id
 
     @property
     def steering_body(self):
+        '''
+        Body: Body without a shape that is moved by the system. The body of the
+        entity is pulled along by the joints.
+        '''
         return self._steering_body
 
     @steering_body.setter
@@ -398,6 +459,10 @@ cdef class SteeringComponent:
 
     @property
     def pivot(self):
+        '''
+        PivotJoint: The joint that makes the entity move with the
+        steering_body.
+        '''
         return self._pivot
 
     @pivot.setter
@@ -406,6 +471,9 @@ cdef class SteeringComponent:
 
     @property
     def gear(self):
+        '''
+        GearJoint: The joint that makes the entity turn with the steering_body.
+        '''
         return self._gear
 
     @gear.setter
@@ -414,6 +482,10 @@ cdef class SteeringComponent:
 
     @property
     def target(self):
+        '''
+        tuple: Position (x, y) the entity will go to. **active** has to be
+        True.
+        '''
         cdef SteeringStruct* data = <SteeringStruct*>self.pointer
         return (data.target[0], data.target[1])
 
@@ -425,6 +497,7 @@ cdef class SteeringComponent:
 
     @property
     def turn_speed(self):
+        '''float: Highest speed of turning, the max_bias of **gear**.'''
         return self._gear.max_bias
 
     @turn_speed.setter
@@ -433,6 +506,9 @@ cdef class SteeringComponent:
 
     @property
     def active(self):
+        '''
+        bool: If True, the entity is on its way. It becomes False on arrival.
+        '''
         cdef SteeringStruct* data = <SteeringStruct*>self.pointer
         return data.active
 
@@ -443,6 +519,7 @@ cdef class SteeringComponent:
 
     @property
     def speed(self):
+        '''float: Speed of the movement.'''
         cdef SteeringStruct* data = <SteeringStruct*>self.pointer
         return data.speed
 
@@ -453,6 +530,7 @@ cdef class SteeringComponent:
 
     @property
     def stability(self):
+        '''float: Highest force used for turning, the max_force of **gear**.'''
         return self._gear.max_force
 
     @stability.setter
@@ -461,6 +539,7 @@ cdef class SteeringComponent:
 
     @property
     def max_force(self):
+        '''float: Highest force used for moving, the max_force of **pivot**.'''
         return self._pivot.max_force
 
     @max_force.setter
@@ -469,6 +548,7 @@ cdef class SteeringComponent:
 
     @property
     def do_movement(self):
+        '''bool: If False, the entity turns to the target but doesn't move.'''
         cdef SteeringStruct* data = <SteeringStruct*>self.pointer
         return data.do_movement
 
@@ -479,16 +559,75 @@ cdef class SteeringComponent:
 
 
 cdef class SteeringSystem(StaticMemGameSystem):
+    '''
+    Processing Depends On: SteeringSystem, CymunkPhysics
+
+    Drives entities to a target. An entity turns first, and moves when the
+    target is roughly in front of it. It stops when it is closer than the
+    arrived_radius.
+    '''
+
     physics_system = StringProperty('cymunk_physics')
+    '''
+    The system_id of the CymunkPhysics system. Note that it is the name, not
+    the system.
+    '''
+
     system_id = StringProperty('steering')
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     system_names = ListProperty(['steering','cymunk_physics'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     processor = BooleanProperty(True)
+    '''
+    If True, this system processes components of several systems together,
+    which are listed in system_names.
+    '''
+
     type_size = NumericProperty(sizeof(SteeringStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(SteeringComponent)
+    '''Class of the Python objects that wrap the components.'''
 
     def init_component(self, unsigned int component_index, 
         unsigned int entity_id, str zone, dict args):
+        '''
+        The entity needs a component in the physics system before this one is
+        created.
+
+        Args:
+            args (dict): All keys are optional:
+
+            'target' (tuple): Where to go. Defaults to (0., 0.).
+
+            'speed' (float): Defaults to 250.
+
+            'arrived_radius' (float): Distance at which the entity has
+            arrived. Defaults to 50.
+
+            'do_movement' (bool): Defaults to True.
+
+            'turn_speed' (float): Defaults to 90.
+
+            'stability' (float): Defaults to 360.
+
+            'max_force' (float): Defaults to 1000.
+
+            'gear_error_bias', 'pivot_max_bias', 'pivot_error_Bias'
+            (float): Settings of the joints. Default to 0.
+        '''
 
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef SteeringComponent py_component = self.components[
@@ -558,6 +697,14 @@ cdef class SteeringSystem(StaticMemGameSystem):
         py_component._gear = None
 
     def remove_component(self, unsigned int component_index):
+        '''
+        Removes the joints from the physics space before the component is
+        cleared and its slot is made available again.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            removed.
+        '''
         gameworld = self.gameworld
         cdef SteeringComponent py_component = self.components[
             component_index]
@@ -570,6 +717,13 @@ cdef class SteeringSystem(StaticMemGameSystem):
         super().remove_component(component_index)
         
     def update(self, dt):
+        '''
+        Sets the angle and velocity of every steering_body so that it leads to
+        the target.
+
+        Args:
+            dt (float): Time since the last update in seconds.
+        '''
         gameworld = self.gameworld
         cdef SteeringStruct* steering_component 
         cdef PhysicsStruct* physics_component
@@ -616,14 +770,23 @@ cdef class SteeringSystem(StaticMemGameSystem):
 
 
 cdef class SteeringAIComponent: 
+    '''
+    The component associated with SteeringAISystem. Holds which entity to
+    follow, and at which distance and angle.
+    '''
 
     @property
     def entity_id(self):
+        '''
+        unsigned int: The entity this component belongs to, or <unsigned int>-1
+        if it is not in use.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.entity_id
 
     @property
     def target_id(self):
+        '''unsigned int: The entity to follow. <unsigned int>-1 means none.'''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.target_id
 
@@ -634,6 +797,10 @@ cdef class SteeringAIComponent:
 
     @property
     def desired_angle(self):
+        '''
+        float: Side of the target to go to, in radians and relative to its
+        angle.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.desired_angle
 
@@ -644,6 +811,7 @@ cdef class SteeringAIComponent:
 
     @property
     def desired_distance(self):
+        '''float: Distance to keep from the target.'''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.desired_distance
 
@@ -654,6 +822,10 @@ cdef class SteeringAIComponent:
 
     @property
     def angle_variance(self):
+        '''
+        float: How far **desired_angle** can be from **base_angle**, in
+        radians.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.angle_variance
 
@@ -664,6 +836,11 @@ cdef class SteeringAIComponent:
 
     @property
     def distance_variance(self):
+        '''
+        float: How far **desired_distance** can be from **base_distance**. The
+        entity also stops moving when its distance differs less than this from
+        desired_distance.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.distance_variance
 
@@ -674,6 +851,9 @@ cdef class SteeringAIComponent:
 
     @property
     def base_distance(self):
+        '''
+        float: Center of the range that **desired_distance** is picked from.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.base_distance
 
@@ -684,6 +864,10 @@ cdef class SteeringAIComponent:
 
     @property
     def base_angle(self):
+        '''
+        float: Center of the range that **desired_angle** is picked from, in
+        radians.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.base_angle
 
@@ -694,6 +878,9 @@ cdef class SteeringAIComponent:
 
     @property
     def current_time(self):
+        '''
+        float: Time in seconds since the last angle and distance were picked.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.current_time
 
@@ -704,6 +891,9 @@ cdef class SteeringAIComponent:
 
     @property
     def recalculate_time(self):
+        '''
+        float: Time in seconds after which a new angle and distance are picked.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.recalculate_time
 
@@ -714,6 +904,7 @@ cdef class SteeringAIComponent:
 
     @property
     def query_radius(self):
+        '''float: Distance in which obstacles are looked for.'''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.query_radius
 
@@ -723,16 +914,74 @@ cdef class SteeringAIComponent:
         data.query_radius = value
 
 cdef class SteeringAISystem(StaticMemGameSystem):
+    '''
+    Processing Depends On: SteeringAISystem, SteeringSystem, CymunkPhysics
+
+    Lets entities follow another entity. It picks a random place near the
+    target from time to time, corrects it for obstacles, and sets it as the
+    target of the SteeringComponent.
+    '''
+
     system_id = StringProperty("steering_ai")
+    '''
+    Name of this system. It is used in GameWorld.init_gameworld, as the key in
+    GameWorld.init_entity, and as the attribute of the entity that returns the
+    component.
+    '''
+
     updateable = BooleanProperty(True)
+    '''If True, the GameWorld calls update for this system.'''
+
     system_names = ListProperty(['steering_ai', 'steering', 'cymunk_physics'])
+    '''
+    List of the system_id of every system whose components are used in update.
+    The order has to be kept: the first is this system itself.
+    '''
+
     processor = BooleanProperty(True)
+    '''
+    If True, this system processes components of several systems together,
+    which are listed in system_names.
+    '''
+
     type_size = NumericProperty(sizeof(SteeringAIStruct))
+    '''Size in bytes of the C struct that holds the data of one component.'''
+
     component_type = ObjectProperty(SteeringAIComponent)
+    '''Class of the Python objects that wrap the components.'''
+
     physics_system = ObjectProperty(None)
+    '''
+    The CymunkPhysics system, which is used to find obstacles. It has to be the
+    system itself, not a proxy such as an id in a kv file.
+    '''
 
     def init_component(self, unsigned int component_index, 
                        unsigned int entity_id, str zone, dict args):
+        '''
+        The entity needs components in the physics and the steering system as
+        well.
+
+        Args:
+            args (dict): Has to contain 'target' (unsigned int), the
+            entity_id to follow. The other keys are optional:
+
+            'desired_angle' (float): Defaults to radians(180).
+
+            'desired_distance' (float): Defaults to 250.
+
+            'angle_variance' (float): Defaults to radians(45).
+
+            'distance_variance' (float): Defaults to 75.
+
+            'base_distance' (float): Defaults to 250.
+
+            'base_angle' (float): Defaults to 0.
+
+            'query_radius' (float): Defaults to 150.
+
+            'recalculate_time' (float): Defaults to 30.
+        '''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
         cdef SteeringAIStruct* component = <SteeringAIStruct*>(
             memory_zone.get_pointer(component_index))
@@ -752,6 +1001,18 @@ cdef class SteeringAISystem(StaticMemGameSystem):
     cdef cpVect calculate_avoid_vector(self, list obstacles,
                                        PhysicsStruct* entity_physics,
                                        SteeringAIStruct* entity_ai) except *:
+        '''
+        Returns the average direction of the obstacles. Close and heavy ones
+        count more.
+
+        Args:
+            obstacles (list): entity_id of everything nearby.
+
+            entity_physics (PhysicsStruct*): Physics of the entity that is
+            steered.
+
+            entity_ai (SteeringAIStruct*): Settings of that entity.
+        '''
         cdef cpVect avoid_vec
         cdef int ob_count = 0
         cdef unsigned int obstacle_id
@@ -788,6 +1049,13 @@ cdef class SteeringAISystem(StaticMemGameSystem):
         return avoidance_sum
 
     def update(self, dt):
+        '''
+        Sets the target of the SteeringComponent for every entity that follows
+        another.
+
+        Args:
+            dt (float): Time since the last update in seconds.
+        '''
         gameworld = self.gameworld
         cdef IndexedMemoryZone entities = gameworld.entities
         cdef SteeringStruct* steering_component 
@@ -903,6 +1171,14 @@ cdef class SteeringAISystem(StaticMemGameSystem):
 
 
     def remove_component(self, unsigned int component_index):
+        '''
+        Removes the component from the aggregator of this system before it is
+        cleared and its slot is made available again.
+
+        Args:
+            component_index (unsigned int): Index of the component to be
+            removed.
+        '''
         cdef SteeringAIComponent py_component = self.components[
             component_index]
         self.entity_components.remove_entity(py_component.entity_id)

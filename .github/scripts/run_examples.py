@@ -5,7 +5,8 @@ Usage: python run_examples.py OUTPUT_FOLDER [NAME ...]
 Each example runs in its own process on a copy of the examples folder. Its
 buttons are tapped and its screen is touched. It fails if it crashes, logs an
 error, stops drawing frames, or if its game world has no entities or draws
-nothing. OUTPUT_FOLDER gets a screenshot and a log for each example.
+nothing. The code in docs/code is tested in the same way. OUTPUT_FOLDER gets a
+screenshot and a log for each example.
 """
 import concurrent.futures
 import json
@@ -17,7 +18,10 @@ import subprocess
 import sys
 import tempfile
 
-EXAMPLES = pathlib.Path(__file__).resolve().parents[2] / 'examples'
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+EXAMPLES = ROOT / 'examples'
+# The lessons say to run these in the examples folder.
+LESSONS = ROOT / 'docs' / 'code'
 SECONDS = 6
 TIMEOUT = 90
 WORKERS = 2
@@ -25,7 +29,10 @@ MIN_FRAMES = 20
 MIN_PIXELS = 50
 # These two have nothing in their game world, or no game world at all.
 EMPTY = ('0_empty_kivy_app', '1_empty_kivent_app')
-EXTRA_SCRIPTS = {'3_creating_a_gamesystem': ['main_with_cython.py']}
+EXTRA_SCRIPTS = {
+    '3_creating_a_gamesystem': ['main_with_cython.py'],
+    '18_haunted_forest': [f'step_{n}.py' for n in range(1, 5)],
+}
 
 PROBLEM = re.compile(
     r'Traceback \(most recent|Exception ignored|\[(ERROR|CRITICAL) *\]')
@@ -154,7 +161,11 @@ def run_one(folder, script, output):
 
 def check(name, script, examples, output):
     """Run one example in a new process and return (label, details, errors)."""
-    label = name if script == 'main.py' else f'{name}_{script[:-3]}'
+    if name == LESSONS.name:
+        folder, label = examples, script[:-3]
+    else:
+        folder = examples / name
+        label = name if script == 'main.py' else f'{name}_{script[:-3]}'
     base = output / label
     environment = dict(
         os.environ, KIVY_NO_ARGS='1', KIVY_NO_FILELOG='1',
@@ -165,8 +176,8 @@ def check(name, script, examples, output):
     with open(f'{base}.log', 'w') as log:
         try:
             code = subprocess.run(
-                [sys.executable, __file__, '--run', examples / name, script,
-                 base], stdout=log, stderr=subprocess.STDOUT, timeout=TIMEOUT,
+                [sys.executable, __file__, '--run', folder, script, base],
+                stdout=log, stderr=subprocess.STDOUT, timeout=TIMEOUT,
                 env=environment).returncode
             if code:
                 errors.append(f'exited with code {code}')
@@ -212,6 +223,10 @@ def main(output, names):
                                 '--inplace'], cwd=folder, check=True)
             scripts = ['main.py'] + EXTRA_SCRIPTS.get(folder.name, [])
             runs += [(folder.name, script) for script in scripts]
+        for script in sorted(LESSONS.glob('*.py')):
+            if not names or script.stem in names:
+                shutil.copy(script, examples)
+                runs.append((LESSONS.name, script.name))
         with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
             for label, details, errors in pool.map(
                     lambda run: check(*run, examples, output), runs):

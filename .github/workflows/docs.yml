@@ -18,6 +18,12 @@ jobs:
     name: Build the site
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      # Empty if the site must not be published
+      address: ${{ steps.pages.outputs.address }}
     steps:
       - uses: actions/checkout@v7
 
@@ -34,8 +40,33 @@ jobs:
       - name: Check that everything in KivEnt has a docstring
         run: python .github/scripts/reference.py
 
+      # Only after a merge, and never in a fork. GitHub Pages can be turned off,
+      # which isn't an error: then the site is built, but not published.
+      - name: Ask GitHub Pages for the address of the site
+        id: pages
+        if: >-
+          github.repository == 'kivy/kivent' && github.ref == 'refs/heads/master'
+          && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if pages=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2> error.txt); then
+            if [ "$(jq -r .build_type <<< "$pages")" = workflow ]; then
+              echo "address=$(jq -r .html_url <<< "$pages")" >> "$GITHUB_OUTPUT"
+            else
+              echo "::notice::Not published: the source of GitHub Pages isn't GitHub Actions."
+            fi
+          elif grep -q "HTTP 404" error.txt; then
+            echo "::notice::Not published: GitHub Pages is turned off."
+          else
+            cat error.txt
+            exit 1
+          fi
+
       # Strict, so a broken link or a missing picture fails the build.
       - name: Build the site and check its links
+        env:
+          SITE_URL: ${{ steps.pages.outputs.address }}
         run: |
           python -m pip install -r docs/requirements.txt
           mkdocs build --strict --site-dir site
@@ -47,3 +78,24 @@ jobs:
           name: docs
           path: site
           retention-days: 7
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outputs.address
+        with:
+          path: site
+
+  publish:
+    name: Publish the site
+    needs: site
+    if: needs.site.outputs.address
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

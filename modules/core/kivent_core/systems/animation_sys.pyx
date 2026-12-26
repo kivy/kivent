@@ -98,6 +98,16 @@ cdef class AnimationComponent(MemComponent):
             data.current_duration = 0
             data.dirty = True
 
+        def __get__(self):
+            '''
+            str: Name of the animation. It stays the same when an animation
+            that does not loop has ended.
+            '''
+            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+            if data.frames == NULL:
+                return None
+            return (<FrameList>data.frames).name
+
 
 cdef class AnimationSystem(StaticMemGameSystem):
     '''

@@ -1,7 +1,7 @@
 # cython: embedsignature=True
 from kivent_core.systems.gamesystem cimport GameSystem
 from kivy.properties import (StringProperty, ListProperty,
-    NumericProperty, BooleanProperty, ObjectProperty)
+    NumericProperty, BoundedNumericProperty, BooleanProperty, ObjectProperty)
 from kivy.clock import Clock
 from kivy.vector import Vector
 from kivent_core.managers.system_manager cimport SystemManager
@@ -25,11 +25,13 @@ cdef class GameView(GameSystem):
 
         **camera_pos** (ListProperty): Current position of the camera
 
-        **camera_scale** (NumericProperty): Current scale of the camera. The
+        **camera_scale** (BoundedNumericProperty): Current scale of the camera. The
         scale is equal to the amount of the game world that will be shown
         compared to the physical size of the GameView, therefore 2x will show
         twice as much of your gameworld, appearing 'zoomed out', while .5 will
-        show half as much of the gameworld, appearing 'zoomed in'.
+        show half as much of the gameworld, appearing 'zoomed in'. It is never
+        less than 0.01, because nothing can be drawn at 0. Setting it to less
+        sets it to 0.01.
 
         **camera_rotate** (NumericProperty): Current angle in radians by which the
         camera is rotated clockwise with respect to the world x-axis.
@@ -75,7 +77,7 @@ cdef class GameView(GameSystem):
     system_id = StringProperty('default_gameview')
     do_scroll_lock = BooleanProperty(True)
     camera_pos = ListProperty((0, 0))
-    camera_scale = NumericProperty(1.0)
+    camera_scale = BoundedNumericProperty(1.0, min=.01, errorvalue=.01)
     camera_rotate = NumericProperty(0)
     focus_entity = BooleanProperty(False)
     do_touch_zoom = BooleanProperty(False)

@@ -54,6 +54,7 @@ cdef class SoundManager(GameManager):
         self.music_dict = {}
         self.sound_keys = {}
         self.sound_count = 0
+        self._next_track = None
 
     @property
     def music_dict(self):
@@ -87,9 +88,11 @@ cdef class SoundManager(GameManager):
     def on_track_stop(self, sound):
         '''
         Callback called when on_stop event is fired after a music track
-        quites playing. If **loop_music** is True another music track will
-        be chosen and begin playing in a randomized amount of time from
-        0.0 to **max_wait_for_music** seconds later.
+        quites playing. If **loop_music** is True and the track reached its
+        end, another music track will be chosen and begin playing in a
+        randomized amount of time from 0.0 to **max_wait_for_music** seconds
+        later. Nothing happens if the track was stopped with **play_track** or
+        **stop_current_track**.
 
         Args:
             sound (Sound): The track object that just finished playing.
@@ -98,8 +101,17 @@ cdef class SoundManager(GameManager):
             None
 
         '''
+        # Kivy also sends on_stop when a track is stopped to play another one,
+        # and some versions when it starts. current_track is None then.
+        current = self.current_track
+        if current is None or self.music_dict[current]['track'] is not sound:
+            return
+        # Kivy 2 also sends it each time a track with loop on starts over.
+        if sound.loop:
+            return
+        self.current_track = None
         if self.loop_music:
-            Clock.schedule_once(
+            self._next_track = Clock.schedule_once(
                 lambda dt: self.play_track(
                     choice(list(self.music_dict.keys()))),
                 uniform(0., self.max_wait_for_music)
@@ -135,22 +147,28 @@ cdef class SoundManager(GameManager):
 
         '''
         track = self.music_dict[track_name]['track']
-        if self.current_track is not None:
-            self.stop_current_track()
+        self.stop_current_track()
         track.volume = self.music_volume
         track.play()
         self.current_track = track_name
 
     def stop_current_track(self):
         '''
-        Stops the current music track from playing.
+        Stops the current music track from playing. Even if **loop_music** is
+        True, no other track is played until the next **play_track**.
 
         Return:
             None
 
         '''
-        self.music_dict[self.current_track]['track'].stop()
+        if self._next_track is not None:
+            self._next_track.cancel()
+            self._next_track = None
+        current = self.current_track
+        # Reset this first, so that on_track_stop ignores the stop.
         self.current_track = None
+        if current is not None:
+            self.music_dict[current]['track'].stop()
 
         
     def load_sound(self, sound_name, file_address, track_count=4):

@@ -31,7 +31,7 @@ drawing thousands of objects, in fast compiled code.
 | | |
 |---|---|
 | **Python** | 3.11 to 3.14. Python 3.15 is being tested, on Linux only. |
-| **Kivy** | 2.3.1 or newer, but not Kivy 3 yet. It is installed for you. |
+| **Kivy** | Kivy 2 (2.3.1 or newer) or Kivy 3. It is installed for you, and you can [choose which one](#kivy-2-or-kivy-3). |
 | **Computer** | Windows, macOS or Linux |
 | **Phones** | Android. iOS isn't supported yet. |
 
@@ -141,6 +141,28 @@ python -m pip install --no-build-isolation ./modules/projectiles
 The order matters, because the modules use each other. That's it, KivEnt is
 installed!
 
+#### Kivy 2 or Kivy 3?
+
+KivEnt works with both, and your game can stay on the one you choose. If you
+don't choose, you get the newest released version, or keep the one you already
+have. Kivy 3 isn't released yet, so for now that is Kivy 2.
+
+**macOS and Linux:** put `KIVY=2` or `KIVY=3` in front of the script:
+
+```bash
+KIVY=3 scripts/install_all.sh
+```
+
+**Windows:** install the Kivy you want before the other commands. This gets the
+development version of Kivy 3:
+
+```powershell
+python -m pip install --pre --only-binary kivy --extra-index-url https://kivy.org/downloads/simple/ "kivy>=3.0.0.dev0,<4"
+```
+
+Kivy 3 can still change before its release, so use Kivy 2 for a game that you
+want to publish now.
+
 <details>
 <summary><b>Do you use uv?</b></summary>
 
@@ -200,6 +222,16 @@ dependencies = [
 kivent-core = { git = "https://github.com/kivy/kivent", subdirectory = "modules/core" }
 kivent-cymunk = { git = "https://github.com/kivy/kivent", subdirectory = "modules/cymunk" }
 ```
+
+To make sure that your game stays on Kivy 2 when Kivy 3 is released, add
+`[kivy2]` to the first name:
+
+```bash
+uv add "kivent-core[kivy2] @ git+https://github.com/kivy/kivent#subdirectory=modules/core"
+```
+
+Every module has `[kivy2]` and `[kivy3]`, but choosing once is enough, because
+they all share one Kivy.
 
 <details>
 <summary><b>On Windows, do this first</b></summary>

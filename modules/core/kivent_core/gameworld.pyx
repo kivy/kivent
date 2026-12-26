@@ -110,6 +110,16 @@ class GameWorld(Widget):
     update_time = NumericProperty(1./60.)
     '''The update interval.'''
 
+    max_catch_up = NumericProperty(.05)
+    '''
+    The longest time in seconds that one frame can move the game forward. After
+    a slow frame, systems update several times to catch up. If the updates
+    themselves are too slow, that makes every frame slower than the one before.
+    With this limit the game runs in slow motion instead, until the updates are
+    fast enough again. It is never less than 2 times **update_time**. Set it to
+    0 to always catch up completely.
+    '''
+
     system_count = NumericProperty(DEFAULT_SYSTEM_COUNT)
     '''
     The number of systems that will have memory allocated for them in the
@@ -554,6 +564,8 @@ class GameWorld(Widget):
         cdef SystemManager system_manager = self.system_manager
         cdef list systems = system_manager.systems
         cdef GameSystem system
+        if self.max_catch_up > 0:
+            dt = min(dt, max(self.max_catch_up, 2 * self.update_time))
         for system_index in system_manager._update_order:
             system = systems[system_index]
             if system.updateable and not system.paused:

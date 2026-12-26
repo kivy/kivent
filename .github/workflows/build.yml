@@ -17,7 +17,7 @@ jobs:
   build:
     name: ${{ matrix.os }} / Python ${{ matrix.python }}${{ matrix.kivy == '3' && ' / Kivy 3' || '' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     # Entries marked experimental are reported but don't fail the workflow.
     continue-on-error: ${{ matrix.experimental || false }}
     strategy:
@@ -114,3 +114,40 @@ jobs:
           name: wheels-${{ matrix.os }}-py${{ matrix.python }}${{ matrix.kivy == '3' && '-kivy3' || '' }}
           path: dist/*/*.whl
           retention-days: 7
+
+      # iOS is part of this job because macOS runners are scarce. It needs
+      # Kivy 3, which isn't released yet, so its result doesn't fail the job.
+      - name: Build for iOS and run the test app in the simulator
+        id: ios
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          # KivyForge looks up Python builds on GitHub, which allows only a few
+          # requests an hour without a token.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install cibuildwheel==4.4.0 kivyforge==0.1.4
+          .github/ios/build_and_test.sh ios-results
+
+      - name: Report a failed iOS test
+        if: steps.ios.outcome == 'failure'
+        run: echo "::warning title=iOS::The iOS build or its test app failed."
+
+      - uses: actions/upload-artifact@v7
+        if: always() && runner.os == 'macOS'
+        with:
+          name: ios-wheels
+          path: ios-results/wheels/*.whl
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        if: always() && runner.os == 'macOS'
+        with:
+          name: ios-test-results
+          path: |
+            ios-results/log.txt
+            ios-results/screenshot.png
+          retention-days: 7
+          if-no-files-found: ignore

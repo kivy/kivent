@@ -8,7 +8,7 @@ moved, zoomed and rotated.
 
 from kivent_core.systems.gamesystem cimport GameSystem
 from kivy.properties import (StringProperty, ListProperty,
-    NumericProperty, BooleanProperty, ObjectProperty)
+    NumericProperty, BoundedNumericProperty, BooleanProperty, ObjectProperty)
 from kivy.clock import Clock
 from kivy.vector import Vector
 from kivent_core.managers.system_manager cimport SystemManager
@@ -42,13 +42,14 @@ cdef class GameView(GameSystem):
     camera_pos = ListProperty((0, 0))
     '''Current position of the camera'''
 
-    camera_scale = NumericProperty(1.0)
+    camera_scale = BoundedNumericProperty(1.0, min=.01, errorvalue=.01)
     '''
     Current scale of the camera. The scale is equal to the amount of the game
     world that will be shown compared to the physical size of the GameView,
     therefore 2x will show twice as much of your gameworld, appearing 'zoomed
     out', while .5 will show half as much of the gameworld, appearing 'zoomed
-    in'.
+    in'. It is never less than 0.01, because nothing can be drawn at 0. Setting
+    it to less sets it to 0.01.
     '''
 
     camera_rotate = NumericProperty(0)

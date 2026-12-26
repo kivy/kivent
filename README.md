@@ -22,6 +22,7 @@ drawing thousands of objects, in fast compiled code.
 [Examples](#examples) ·
 [Modules](#modules) ·
 [Android](#android) ·
+[iOS](#ios) ·
 [Problems](#if-something-goes-wrong) ·
 [Help](#get-help) ·
 [Contribute](#contribute)
@@ -33,7 +34,7 @@ drawing thousands of objects, in fast compiled code.
 | **Python** | 3.11 to 3.14. Python 3.15 is being tested, on Linux only. |
 | **Kivy** | Kivy 2 (2.3.1 or newer) or Kivy 3. It is installed for you, and you can [choose which one](#kivy-2-or-kivy-3). |
 | **Computer** | Windows, macOS or Linux |
-| **Phones** | Android. iOS isn't supported yet. |
+| **Phones** | Android. [iOS](#ios) is experimental and needs Kivy 3. |
 
 It helps to know some Python. If you have never used Kivy, its
 [first app tutorial](https://kivy.org/doc/stable/tutorials/firstwidget.html) is
@@ -472,6 +473,28 @@ KivEnt then has to be built for Android too:
 [`.github/android`](.github/android) is a small, complete app that does this. Our
 tests build it and run it in the emulator, so copy its `pyproject.toml` if you
 get stuck.
+
+## iOS
+
+**This is experimental.** KivEnt runs on the iPhone and in its simulator, but only
+with Kivy 3, which isn't released yet. You need a Mac with an Apple processor and
+[Xcode](https://developer.apple.com/xcode/).
+
+KivyForge makes iOS apps too. Start with its
+[iOS guide](https://elliotgarbus.github.io/kivyforge/get-started/quickstart-ios/),
+which builds an app without KivEnt. Then add KivEnt:
+
+1. Open the latest green run of the
+   [Build workflow](https://github.com/kivy/kivent/actions/workflows/build.yml?query=branch%3Amaster+is%3Asuccess)
+   and download the `ios-wheels` file. You need to be signed in to GitHub, and it
+   is deleted after 7 days.
+2. Unzip it into a `wheels` folder in your project.
+3. Copy the settings you need from
+   [`.github/ios/pyproject.toml`](.github/ios/pyproject.toml), our own test app.
+   It has the right version of Kivy and points KivyForge at that folder.
+
+To run your game on your own iPhone, you also need an Apple account. A free one is
+enough for testing.
 
 ## If something goes wrong
 

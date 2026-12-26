@@ -628,9 +628,13 @@ cdef class SteeringAIComponent:
         return data.target_id
 
     @target_id.setter
-    def target_id(self, unsigned int value):
+    def target_id(self, value):
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-        data.target_id = value
+        # None and -1 both mean that there is no target
+        if value is None or value == -1:
+            data.target_id = <unsigned int>-1
+        else:
+            data.target_id = value
 
     @property
     def desired_angle(self):
@@ -737,7 +741,11 @@ cdef class SteeringAISystem(StaticMemGameSystem):
         cdef SteeringAIStruct* component = <SteeringAIStruct*>(
             memory_zone.get_pointer(component_index))
         component.entity_id = entity_id
-        component.target_id = args.get('target', -1)
+        target = args.get('target')
+        if target is None or target == -1:
+            component.target_id = <unsigned int>-1
+        else:
+            component.target_id = target
         component.desired_angle = args.get('desired_angle', radians(180.))
         component.desired_distance = args.get('desired_distance', 250.)
         component.angle_variance = args.get('angle_variance', radians(45.))
@@ -826,10 +834,14 @@ cdef class SteeringAISystem(StaticMemGameSystem):
                     ai_component.base_distance - ai_component.distance_variance,
                     ai_component.base_distance + ai_component.distance_variance
                     )
-            if ai_component.target_id != -1:
+            if ai_component.target_id != <unsigned int>-1:
                 target_entity = entities[ai_component.target_id]
-                if not hasattr(target_entity, 'position'):
-                    continue
+                if target_entity.get_component_index(
+                        'cymunk_physics') == <unsigned int>-1:
+                    # The target was removed, forget it before its entity_id
+                    # is used again.
+                    ai_component.target_id = <unsigned int>-1
+            if ai_component.target_id != <unsigned int>-1:
                 target_physics = target_entity.cymunk_physics
                 target_body = target_physics._body._body
                 target_pos = target_body.p

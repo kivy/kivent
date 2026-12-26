@@ -836,8 +836,10 @@ cdef class SteeringAISystem(StaticMemGameSystem):
                     )
             if ai_component.target_id != <unsigned int>-1:
                 target_entity = entities[ai_component.target_id]
-                if target_entity.get_component_index(
-                        'cymunk_physics') == <unsigned int>-1:
+                # system_manager is None if there never was an entity with this id
+                if (target_entity.system_manager is None
+                        or target_entity.get_component_index('cymunk_physics')
+                        == <unsigned int>-1):
                     # The target was removed, forget it before its entity_id
                     # is used again.
                     ai_component.target_id = <unsigned int>-1

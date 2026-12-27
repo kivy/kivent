@@ -7,6 +7,7 @@
 # It needs a Mac with Xcode, and an active Python environment with cibuildwheel
 # and kivyforge. OUTPUT_FOLDER gets the wheels, the log and a screenshot. The
 # repository isn't changed, and the simulator it creates is deleted again.
+# Set CYMUNK_SOURCE to use a folder with Cymunk instead of its newest version.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -27,7 +28,11 @@ clean_up() {
 trap clean_up EXIT
 
 echo "::group::Build the wheels"
-git clone --quiet --depth 1 https://github.com/kivy/cymunk "$work/cymunk-src"
+if [ -n "${CYMUNK_SOURCE:-}" ]; then
+  cp -R "$CYMUNK_SOURCE" "$work/cymunk-src"
+else
+  git clone --quiet --depth 1 https://github.com/kivy/cymunk "$work/cymunk-src"
+fi
 cp -R "$repo/modules" "$work/modules"
 # A git URL dependency can't be resolved for another platform, so use the
 # Cymunk wheels built here instead.

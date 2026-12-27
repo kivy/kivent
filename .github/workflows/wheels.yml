@@ -1,0 +1,400 @@
+name: Wheels
+
+# Build and test wheels of the newest code. The Docs workflow publishes them.
+# Like in Kivy, this happens every night, not after every merge. To build them
+# right away, write [build wheel] in the commit message, or start it by hand.
+on:
+  schedule:
+    - cron: '23 2 * * *'  # UTC
+  push:
+    branches: [master]
+  pull_request:
+    # Only if the way the wheels are built changes
+    paths:
+      - .github/workflows/wheels.yml
+      - .github/wheels/**
+      - .github/actions/**
+      - .github/scripts/make_index.py
+      - .github/ios/build_and_test.sh
+      - modules/*/pyproject.toml
+      - modules/*/setup.py
+      - modules/*/MANIFEST.in
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A merge must not stop the build of the night.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # All jobs must build the same commit of Cymunk.
+  cymunk:
+    name: Look for the newest Cymunk
+    # Forks have their own master, but they don't need the wheels.
+    if: >-
+      github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+      || github.repository == 'kivy/kivent' && (github.event_name == 'schedule'
+      || contains(github.event.head_commit.message, '[build wheel]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.look.outputs.commit }}
+    steps:
+      - id: look
+        run: |
+          commit=$(git ls-remote https://github.com/kivy/cymunk refs/heads/master | cut -f1)
+          echo "commit=${commit:?}" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: linux-${{ matrix.arch }}
+    needs: cymunk
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86_64, os: ubuntu-latest}
+          - {arch: aarch64, os: ubuntu-24.04-arm}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: kivy/cymunk
+          ref: ${{ needs.cymunk.outputs.commit }}
+          path: cymunk-src
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - uses: ./.github/actions/build-wheels
+        with:
+          platform: linux
+          python: cp311-* cp312-* cp313-* cp314-*
+          experimental: cp315-*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: built-linux-${{ matrix.arch }}
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 90
+
+      # The Android build uses it. It isn't published.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kivy-py315-linux-${{ matrix.arch }}
+          path: kivy-wheels/*.whl
+          if-no-files-found: ignore
+          retention-days: 1
+
+  windows:
+    name: windows
+    needs: cymunk
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: kivy/cymunk
+          ref: ${{ needs.cymunk.outputs.commit }}
+          path: cymunk-src
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      # Kivy 2 can't be built for Python 3.15 on Windows, because kivy_deps has
+      # no wheels for it.
+      - uses: ./.github/actions/build-wheels
+        with:
+          platform: windows
+          python: cp311-* cp312-* cp313-* cp314-*
+
+      # The wheels are built with Kivy 2, but they have to work with both.
+      - name: Load every extension with Kivy 3
+        continue-on-error: true
+        shell: bash
+        env:
+          KIVY_NO_ARGS: '1'
+          KIVY_GL_BACKEND: mock
+          KIVY_WINDOW: sdl3
+          SDL_VIDEODRIVER: dummy
+        run: |
+          python -m pip install --pre --only-binary kivy \
+            --extra-index-url https://kivy.org/downloads/simple/ \
+            "kivy>=3.0.0.dev0,<4" tmx six
+          python .github/scripts/make_index.py simple dist
+          python -m pip install \
+            --index-url "file:///$(cygpath -m "$PWD")/simple" \
+            kivent-maps kivent-particles kivent-projectiles
+          python .github/scripts/import_extensions.py
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-windows
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 90
+
+  # macOS runners are scarce, so one job builds for the Mac and iOS.
+  macos-ios:
+    name: macos-ios
+    needs: cymunk
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: kivy/cymunk
+          ref: ${{ needs.cymunk.outputs.commit }}
+          path: cymunk-src
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - uses: ./.github/actions/build-wheels
+        with:
+          platform: macos
+          python: cp311-* cp312-* cp313-* cp314-*
+          experimental: cp315-*
+
+      # iOS needs Kivy 3, which isn't released yet, so it may fail.
+      - name: Build for iOS and run the test app in the simulator
+        id: ios
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          # KivyForge looks up Python builds on GitHub, which allows only a few
+          # requests an hour without a token.
+          GITHUB_TOKEN: ${{ github.token }}
+          CYMUNK_SOURCE: ${{ github.workspace }}/cymunk-src
+        run: |
+          python -m pip install kivyforge==0.1.4
+          .github/ios/build_and_test.sh ios-results
+          mv ios-results/wheels/*.whl dist
+
+      - name: Report a failed iOS test
+        if: steps.ios.outcome == 'failure'
+        run: echo "::warning title=iOS::The iOS build or its test app failed."
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-macos-ios
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 90
+
+  android:
+    name: android-${{ matrix.arch }}
+    needs: [cymunk, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64_v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: kivy/cymunk
+          ref: ${{ needs.cymunk.outputs.commit }}
+          path: cymunk-src
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # The build tools run on Linux, so they need the Linux wheels of the
+      # modules that the others build against.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*-linux-x86_64'
+          path: host-wheels
+          merge-multiple: true
+
+      - name: Download Kivy for Android
+        run: |
+          python -m pip download --no-deps --only-binary :all: \
+            --python-version 3.14 --platform android_24_${{ matrix.arch }} \
+            --require-hashes -r .github/android/kivy-requirements.txt \
+            -d android-kivy
+
+      # Python 3.15 isn't tested, because there is no Kivy for it on Android.
+      - uses: ./.github/actions/build-wheels
+        with:
+          platform: android
+          python: cp314-*
+          experimental: cp315-*
+          arch: ${{ matrix.arch }}
+
+      - name: Check that no extension is missing
+        run: python .github/android/check_wheels.py dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: built-android-${{ matrix.arch }}
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 90
+
+  # Install the wheels like a user, and run every example.
+  examples:
+    name: Examples / Python ${{ matrix.python }} / Kivy ${{ matrix.kivy }}
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: ${{ matrix.experimental || false }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python: '3.11', kivy: 2}
+          - {python: '3.14', kivy: 2}
+          - {python: '3.14', kivy: 3, experimental: true}
+          # Kivy 2 has no wheel for it, so pip builds it from source.
+          - {python: '3.15', kivy: 2, experimental: true}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      # Xvfb is a virtual screen, and Mesa draws OpenGL without a GPU.
+      - name: Install Linux libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libgl1-mesa-dri libmtdev1 xvfb
+
+      - name: Install what is needed to build Kivy
+        if: matrix.python == '3.15'
+        run: |
+          sudo apt-get install -y libgl1-mesa-dev libgles2-mesa-dev \
+            libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: built-linux-x86_64
+          path: dist
+
+      - name: Install Kivy
+        run: python -m pip install "kivy>=2.3.1,<3" tmx six cython setuptools
+
+      - name: Switch to the development version of Kivy 3
+        if: matrix.kivy == 3
+        run: |
+          python -m pip install --pre --only-binary kivy \
+            --extra-index-url https://kivy.org/downloads/simple/ \
+            "kivy>=3.0.0.dev0,<4"
+
+      - name: Install KivEnt from an index
+        run: |
+          python .github/scripts/make_index.py simple dist
+          python -m pip install --index-url "file://$PWD/simple" \
+            kivent-maps kivent-particles kivent-projectiles
+
+      - name: Run the examples
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_AUDIODRIVER: dummy
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1024x24' \
+            python .github/scripts/run_examples.py example-results
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: example-results-py${{ matrix.python }}-kivy${{ matrix.kivy }}
+          path: example-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  android-app:
+    name: Test app in emulator / Kivy ${{ matrix.kivy }}
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: ${{ matrix.kivy == 3 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        kivy: [2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: built-android-*
+          path: .github/android/wheels
+          merge-multiple: true
+
+      - uses: ./.github/actions/android-app
+        with:
+          kivy: ${{ matrix.kivy }}
+
+  # The Docs workflow publishes everything that is called "wheels-". So these
+  # get that name only after the examples and the test app have worked.
+  tested-linux:
+    name: Keep the linux wheels
+    needs: examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: built-linux-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-linux
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 90
+
+  tested-android:
+    name: Keep the android wheels
+    needs: android-app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: built-android-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-android
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 90

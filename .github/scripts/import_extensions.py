@@ -1,4 +1,9 @@
-"""Import every compiled KivEnt extension to check that it loads."""
+"""Import every compiled KivEnt extension to check that it loads.
+
+Usage: python import_extensions.py [PACKAGE ...]
+
+Without a name, all packages are checked.
+"""
 import importlib
 import importlib.machinery
 import pathlib
@@ -18,10 +23,10 @@ PACKAGES = {
 SUFFIXES = tuple(importlib.machinery.EXTENSION_SUFFIXES)
 
 
-def main():
+def main(*chosen):
     failed = 0
-    for package, folder in PACKAGES.items():
-        source = ROOT / folder / package
+    for package in chosen or PACKAGES:
+        source = ROOT / PACKAGES[package] / package
         names = sorted(
             '.'.join((package, *p.relative_to(source).with_suffix('').parts))
             for p in source.rglob('*.pyx')
@@ -46,4 +51,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(*sys.argv[1:]))

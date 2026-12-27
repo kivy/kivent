@@ -105,8 +105,6 @@ jobs:
       matrix:
         # Both apps use the same KivEnt wheels, which are built with Kivy 2.
         kivy: ['2', '3']
-    env:
-      NDK_VERSION: 27.3.13750724
     steps:
       - uses: actions/checkout@v7
 
@@ -125,72 +123,7 @@ jobs:
           path: .github/android/wheels
           merge-multiple: true
 
-      - name: Install the Android packages
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
-            "ndk;$NDK_VERSION" "cmake;3.22.1" "platforms;android-35" \
-            "build-tools;35.0.0" > /dev/null
-
-      - name: Switch the app to Kivy 3
-        if: matrix.kivy == '3'
-        working-directory: .github/android
-        run: |
-          mv kivy3-requirements.txt kivy-requirements.txt
-          version=$(grep -o '^kivy==[^ ]*' kivy-requirements.txt)
-          sed -i "s/\"kivy==[^\"]*\"/\"$version\"/
-                  s/^kivy_generation = 2/kivy_generation = 3/" pyproject.toml
-          grep -E '"kivy==3|^kivy_generation = 3' pyproject.toml
-
-      - name: Build the app
-        working-directory: .github/android
-        env:
-          # KivyForge looks up Python builds on GitHub, which allows only a few
-          # requests an hour without a token.
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          python -m pip install kivyforge==0.1.4
-          # tmx has no Python 3 wheel on PyPI.
-          python -m pip wheel --no-deps -w wheels tmx
-          for abi in arm64_v8a x86_64; do
-            python -m pip download --no-deps --only-binary :all: \
-              --python-version 3.14 --platform "android_24_$abi" \
-              --require-hashes -r kivy-requirements.txt -d wheels
-          done
-          cp -r ../../examples/assets src/assets
-          python check_wheels.py --list > src/extensions.txt
-          kivyforge lock -p android
-          kivyforge build -p android --debug
-          cp "$(find . -path '*outputs/apk/debug/*.apk' | head -1)" kivent-test.apk
-
-      - uses: actions/upload-artifact@v7
+      - name: Build the test app and run it
+        uses: ./.github/actions/android-app
         with:
-          name: android-test-app${{ matrix.kivy == '3' && '-kivy3' || '' }}
-          path: .github/android/kivent-test.apk
-          retention-days: 7
-
-      - name: Allow hardware acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Run the app
-        uses: ReactiveCircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: default
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot
-          script: bash .github/android/run_app.sh
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: android-test-results${{ matrix.kivy == '3' && '-kivy3' || '' }}
-          path: |
-            logcat.txt
-            screenshot.png
-          retention-days: 7
-          if-no-files-found: ignore
+          kivy: ${{ matrix.kivy }}

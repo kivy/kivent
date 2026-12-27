@@ -5,12 +5,13 @@ description = "Checks that KivEnt loads and runs on iOS"
 requires-python = ">=3.15"
 dependencies = [
     "kivy==3.0.0.dev202611071844",
-    "cymunk==0.0.0.dev0",
-    "kivent-core",
-    "kivent-cymunk",
-    "kivent-maps",
-    "kivent-particles",
-    "kivent-projectiles",
+    # With .dev0, test versions are allowed too.
+    "cymunk>=0.0.0.dev0",
+    "kivent-core>=3.0.0.dev0",
+    "kivent-cymunk>=2.0.0.dev0",
+    "kivent-maps>=3.0.0.dev0",
+    "kivent-particles>=2.0.0.dev0",
+    "kivent-projectiles>=2.0.0.dev0",
 ]
 
 [tool.kivy]

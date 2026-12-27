@@ -1,0 +1,54 @@
+name: Build wheels
+description: >-
+  Build and test the wheels of Cymunk and KivEnt for one platform. It needs
+  Cymunk in the folder cymunk-src, and saves the wheels in the folder dist.
+
+inputs:
+  platform:
+    description: linux, windows, macos or android
+    required: true
+  python:
+    description: The versions of Python, such as "cp313-* cp314-*"
+    required: true
+  experimental:
+    description: >-
+      Versions of Python that may fail, because Kivy doesn't support them yet.
+      Their wheels are only kept if all of them work.
+  arch:
+    description: The processor, if there is a choice
+    default: auto
+
+runs:
+  using: composite
+  steps:
+    - name: Use the versions of a nightly build
+      shell: bash
+      run: |
+        python -m pip install cibuildwheel==4.4.0
+        python .github/wheels/prepare.py cymunk-src
+
+    - name: Build and test the wheels
+      shell: bash
+      run: bash .github/wheels/build.sh "$PLATFORM" "$BUILD" dist
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        CIBW_ARCHS_ANDROID: ${{ inputs.arch }}
+        BUILD: ${{ inputs.python }}
+
+    - name: Build and test the experimental wheels
+      id: experimental
+      if: inputs.experimental
+      continue-on-error: true
+      shell: bash
+      run: |
+        bash .github/wheels/build.sh "$PLATFORM" "$BUILD" dist-experimental
+        mv dist-experimental/*.whl dist
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        CIBW_ARCHS_ANDROID: ${{ inputs.arch }}
+        BUILD: ${{ inputs.experimental }}
+
+    - name: Report failed experimental wheels
+      if: steps.experimental.outcome == 'failure'
+      shell: bash
+      run: echo "::warning::The experimental wheels (${{ inputs.experimental }}) failed."

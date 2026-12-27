@@ -292,15 +292,21 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         used as part of **query_bb**. It is registered as part of
         **init_physics**.'''
         ignore_groups = self.ignore_groups
+        entity_id = shape.body.data
+        # Shapes that were added to the space directly have no entity
+        if entity_id is None:
+            return
         if not shape.collision_type in ignore_groups:
-            self.bb_query_result.append(shape.body.data)
+            self.bb_query_result.append(entity_id)
 
     def _segment_query_func(self, object shape, float t, dict n):
         '''Internal callback used as part of a segment query, will be used as
         part of **query_segment**. It is registered as part of
         **init_phyiscs**.
         '''
-        self.segment_query_result.append((shape.body.data, t, n))
+        entity_id = shape.body.data
+        if entity_id is not None:
+            self.segment_query_result.append((entity_id, t, n))
 
     def query_segment(self, vect_start, vect_end):
         '''
@@ -309,7 +315,8 @@ cdef class CymunkPhysics(StaticMemGameSystem):
 
             vect_end (tuple): (x2, y2) end point of segment.
 
-        Queries collisions between (x1, y1) and (x2, y2)'''
+        Queries collisions between (x1, y1) and (x2, y2). Shapes that don't
+        belong to an entity are left out.'''
         self.segment_query_result = []
         self.space.space_segment_query(vect_start, vect_end)
         return self.segment_query_result
@@ -325,7 +332,8 @@ cdef class CymunkPhysics(StaticMemGameSystem):
             ignore_groups (list): list of collision_types to ignore during
             this query.
 
-        Queries collisions inside a box.
+        Queries collisions inside a box. Shapes that don't belong to an entity
+        are left out.
         '''
         cdef Space space = self.space
         self.ignore_groups = ignore_groups

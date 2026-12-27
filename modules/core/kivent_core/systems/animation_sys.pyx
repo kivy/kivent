@@ -93,26 +93,27 @@ cdef class AnimationComponent(MemComponent):
         cdef AnimationStruct* data = <AnimationStruct*>self.pointer
         data.dirty = value
 
-    property animation:
+    @property
+    def animation(self):
         '''
         str: Name of the animation which this component is playing. You can set
         this to change the animation of an entity. It stays the same when an
         animation that does not loop has ended.
         '''
-        def __set__(self, str value):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            cdef AnimationManager manager = <AnimationManager>data.manager
-            cdef FrameList frames = manager._animations[value]
-            data.frames = <void*>frames
-            data.current_frame_index = 0
-            data.current_duration = 0
-            data.dirty = True
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        if data.frames == NULL:
+            return None
+        return (<FrameList>data.frames).name
 
-        def __get__(self):
-            cdef AnimationStruct* data = <AnimationStruct*>self.pointer
-            if data.frames == NULL:
-                return None
-            return (<FrameList>data.frames).name
+    @animation.setter
+    def animation(self, str value):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        cdef AnimationManager manager = <AnimationManager>data.manager
+        cdef FrameList frames = manager._animations[value]
+        data.frames = <void*>frames
+        data.current_frame_index = 0
+        data.current_duration = 0
+        data.dirty = True
 
 
 cdef class AnimationSystem(StaticMemGameSystem):

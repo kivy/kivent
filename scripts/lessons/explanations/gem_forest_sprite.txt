@@ -31,6 +31,6 @@ dx, dy = other.x - self.x, other.y - self.y => How far is it sideways, and how f
 return dx * dx + dy * dy < distance * distance => Say yes or no. This is the rule of the triangle with a square corner. We compare the squares, so the computer doesn't need the slow sum with the root.
 # def remove(self): => Take it away
 def remove(self): => A job with an easy name.
-if self.place: # never remove the same box twice => Is it still there? This question is important! KivEnt uses the numbers of old boxes again. If you remove a box twice, two new things can get the *same* number.
+if self.place: # never remove the same box twice => Is it still there? This question is important! KivEnt uses the numbers of old boxes again. If our number already belongs to a new box, we would throw *that* one away.
 self.game.gameworld.remove_entity(self.entity_id) => Throw the box away.
 self.place = self.animation = None => And forget its place and its animation. They will belong to somebody else soon.

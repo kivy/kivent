@@ -160,6 +160,28 @@ KivEnt](https://github.com/kivy/kivent/archive/refs/heads/master.zip) and unpack
 To get a newer test build later, run the command from **3** again, with `--upgrade`
 after `install`.
 
+??? info "Do you use uv for your game?"
+    Then you need only one command to install everything, also Kivy:
+
+    ```bash
+    uv init --python 3.14 my-game
+    cd my-game
+    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk
+    ```
+
+    `[kivy2]` gives you Kivy 2. `[kivy3]` works when Kivy 3 is released. Don't write
+    `kivy` in this line, because uv would look for it on the page with the test
+    builds.
+
+    Check that it works:
+
+    ```bash
+    uv run python -c "import kivent_core, kivent_cymunk; print('It works!')"
+    ```
+
+    To get newer test builds later, run `uv sync --upgrade`. This also updates the
+    other packages of your game.
+
 ??? info "Python 3.15"
     There are test builds for Python 3.15 on macOS and Linux, but not on Windows.
     Kivy has no ready-made package for Python 3.15 yet, so step **2** has to build

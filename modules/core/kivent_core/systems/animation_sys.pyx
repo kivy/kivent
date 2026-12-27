@@ -96,8 +96,8 @@ cdef class AnimationComponent(MemComponent):
     property animation:
         '''
         str: Name of the animation which this component is playing. You can set
-        this to change the animation of an entity. Can only be set, and not
-        read.
+        this to change the animation of an entity. It stays the same when an
+        animation that does not loop has ended.
         '''
         def __set__(self, str value):
             cdef AnimationStruct* data = <AnimationStruct*>self.pointer
@@ -109,10 +109,6 @@ cdef class AnimationComponent(MemComponent):
             data.dirty = True
 
         def __get__(self):
-            '''
-            str: Name of the animation. It stays the same when an animation
-            that does not loop has ended.
-            '''
             cdef AnimationStruct* data = <AnimationStruct*>self.pointer
             if data.frames == NULL:
                 return None

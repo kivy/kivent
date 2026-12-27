@@ -138,7 +138,7 @@ class Sprite:
 | Line | What it does |
 |---|---|
 | 37 | A job with an easy name. |
-| 38 | Is it still there? This question is important! KivEnt uses the numbers of old boxes again. If you remove a box twice, two new things can get the *same* number. |
+| 38 | Is it still there? This question is important! KivEnt uses the numbers of old boxes again. If our number already belongs to a new box, we would throw *that* one away. |
 | 39 | Throw the box away. |
 | 40 | And forget its place and its animation. They will belong to somebody else soon. |
 

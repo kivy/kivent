@@ -156,10 +156,11 @@ SteeringAISystem:
     physics_system: physics.__self__
 ```
 
-!!! warning "steering_ai always needs a target"
-    You must write `'target'` in the dictionary. And before you remove the entity that somebody
-    follows, stop everybody who follows it. Otherwise you get a `NoComponentActiveError` in the
-    next frame.
+!!! tip "Nobody to follow?"
+    Then leave out `'target'` in the dictionary. You can choose somebody later:
+    `entity.steering_ai.target_id = hero_id`. Write `None` to stop following. When you remove the
+    entity that somebody follows, the follower forgets it by itself, and drives to the last place
+    that it was going to.
 
 ## Do you need physics at all?
 

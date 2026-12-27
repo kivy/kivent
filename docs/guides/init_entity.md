@@ -290,10 +290,10 @@ KivEnt just doesn't look at it.
     asteroid.cymunk_physics.body.position = (100, 100)
     ```
 
-??? warning "Never remove an entity twice"
-    The numbers of old entities are used again. If you remove number 3 twice, KivEnt gives you no
-    error. But then two new entities can both get number 3! So remember that it is gone. The
-    [gem forest](../tutorial/objects/sprite.md) shows how.
+??? warning "Forget the number of a removed entity"
+    The numbers of old entities are used again. If you remove number 3 twice, nothing happens the
+    second time. But if a new entity got number 3 in between, you remove the new one! So remember
+    that the old one is gone. The [gem forest](../tutorial/objects/sprite.md) shows how.
 
 ??? warning "Don't keep parts of a removed entity"
     ```python

@@ -3,6 +3,7 @@ from functools import partial
 
 import pytest
 from kivent_core.entity import NoComponentActiveError
+from kivent_core.memory_handlers.utils import memrange
 
 
 @pytest.fixture
@@ -90,6 +91,39 @@ def test_clear_entities(world):
         world.add(position=(i, i))
     world.gameworld.clear_entities()
     assert world.count == 0
+
+
+def test_clear_one_zone(make_world):
+    """Also the last one, if the zone is full"""
+    world = make_world('position', 'cymunk_touch', 'cymunk_physics', 'rotate')
+    count = 0
+    with pytest.raises(MemoryError):
+        while True:
+            world.gameworld.init_entity(
+                {'position': (count, 0)}, ['position'], zone='touch')
+            count += 1
+    other = world.add(position=(7, 7))
+    world.gameworld.clear_entities(zones=['touch'])
+    assert world.count == 1
+    assert other.position.pos == (7, 7)
+
+
+def test_memrange_skips_removed_entities(world):
+    ids = [world.add(position=(i, i)).entity_id for i in range(150)]
+    world.gameworld.remove_entities(ids[:140])
+    assert [each.entity_id for each in memrange(
+        world.gameworld.entities)] == ids[140:]
+    assert [each.x for each in memrange(world['position'].components)] == (
+        list(range(140, 150)))
+
+
+def test_clear_entities_of_a_system(world):
+    """The others stay, and removed ones are no problem"""
+    turned = [world.add(position=(i, i), rotate=0) for i in range(5)]
+    world.add(position=(9, 9))
+    world.gameworld.remove_entity(turned[2].entity_id)
+    world['rotate'].clear_entities()
+    assert world.count == 1
 
 
 def test_full_zone(make_world):

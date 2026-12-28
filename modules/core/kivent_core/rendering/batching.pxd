@@ -30,6 +30,10 @@ cdef class IndexedBatch:
     #: Reference to the actual instruction that will be added to the canvas of
     #: the parent renderer.
     cdef object mesh_instruction
+    #: The texture that belongs to **tex_key**.
+    cdef object texture
+    #: How many indices the sorting has written for the next frame.
+    cdef unsigned int sorted_count
     #: Helper object for retrieving pointers to the components of entities
     #: added to this batch.
     cdef ComponentPointerAggregator entity_components
@@ -90,6 +94,8 @@ cdef class BatchManager:
     #: The KEVertexFormat containing information for binding the format of the
     #: vertices during rendering.
     cdef KEVertexFormat vertex_format
+    #: Draws all batches together if the renderer uses **y_sort**, else None.
+    cdef object sorted_mesh
     #: The canvas of the parent GameSystem that all batches will be drawn to.
     cdef object canvas
     #: List of the system_names that we should write pointers to in the

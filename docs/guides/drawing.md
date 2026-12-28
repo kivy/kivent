@@ -82,7 +82,40 @@ models.models['hero_left'].flip_textured_rectangle_horizontally()
 
 - **Two renderers:** the camera has a list, `render_system_order`. The **first** in it is in front.
 - **In the same renderer:** things that were made later are usually in front. But don't count on it
-  when you make and remove many. Use two renderers.
+  when you make and remove many. Use two renderers, or `y_sort`.
+
+### In front of the tree, and behind it
+
+In a game seen from above, the hero can walk around a tree. When she stands below it, she is in
+front. When she stands above it, the tree covers her. One line does that:
+
+```yaml
+Renderer:
+    y_sort: True
+```
+
+Now whoever stands lower on the screen is in front. KivEnt looks at the *feet*, which is the lowest
+point of the picture. Put everything that can cover each other into this one renderer: the hero, the
+trees and the monsters. The ground stays in its own renderer.
+
+**Are the feet not at the bottom of the picture?** Then say how much higher they are, with
+`sort_offset`. Here a tree has long roots, and the hero may stand on them:
+
+```python
+'renderer': {'texture': 'tree', 'model_key': 'tree', 'sort_offset': 24}
+```
+
+A negative number brings something to the front. That's good for smoke, or for a bird in the air. You
+can change it later too: `entity.renderer.sort_offset = -50`. It never moves the picture.
+
+!!! tip "Three things to know"
+    - **Set `y_sort` in the kv file.** After `init_gameworld` it's too late.
+    - **One atlas is the fastest.** Several picture files work too, but then KivEnt has to change
+      between them again and again.
+    - **More than 1000 things?** Make `size_of_batches` bigger, so that they fit in one batch.
+
+If one drawing is made of several entities on top of each other, don't sort it: its parts could
+change places.
 
 ## How it works inside
 

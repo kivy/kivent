@@ -166,6 +166,62 @@ enough.
     to 0. Does it have physics? Then it still bumps into things, so better remove it with
     `remove_entity`.
 
+## Make many at one time
+
+Sometimes you need a lot of things at once: a whole wave of monsters, or 200 stars. Then don't call
+`init_entity` 200 times. Call `init_entities` **one** time:
+
+```python linenums="1"
+def make_stars(self):
+    stars = []
+    for number in range(200):
+        x = randint(0, 800)
+        y = randint(0, 600)
+        stars.append({
+            'position': (x, y),
+            'renderer': {'texture': 'star1'},
+        })
+    order = ['position', 'renderer']
+    self.stars = self.gameworld.init_entities(stars, order)
+
+def remove_stars(self):
+    self.gameworld.remove_entities(self.stars)
+    self.stars = []
+```
+
+| Line | What it does |
+|---|---|
+| 1 | Call this when you want the stars. |
+| 2 | An empty list. All the stars go in here. |
+| 3 | Do the next lines 200 times. |
+| 4 | Pick a place from left to right... |
+| 5 | ...and from bottom to top. `randint` comes from `from random import randint`. |
+| 6 | Put one more star in the list. It isn't made yet: we only write down what we want. |
+| 7 | Where it is. |
+| 8 | What it looks like. |
+| 9 | That's one star. It is the same dictionary that `init_entity` wants. |
+| 10 | The order of the parts. It is the same for all of them. |
+| 11 | Now make all 200! You get a list with their numbers back. Keep it. |
+| 13 | Call this when the stars should go away. |
+| 14 | Remove all of them in one call. |
+| 15 | Their numbers are not valid any more, so forget them. |
+
+These are nanoseconds for one star, when you make and remove 500:
+
+| What? | Time for one star |
+|---|---:|
+| `init_entity` and `remove_entity` | 3,200 |
+| `init_entities` and `remove_entities` | 1,300 |
+
+- It works with **every** system, also with your own. Position, rotate, scale, color and the renderers
+  are extra fast.
+- Is something wrong with one of them? Then you get an error, and none of them is made.
+- For a single thing, use `init_entity`. It is a bit faster for that.
+
+!!! tip "Which one do I need?"
+    Do things come and go all the time, like bullets? [Use them again](#use-things-again). Do many
+    come at once, like the stars of a new level? Use `init_entities`.
+
 ## Find out what is slow
 
 Don't guess! Measure. Python can tell you where the time goes:

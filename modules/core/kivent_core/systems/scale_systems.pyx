@@ -132,5 +132,29 @@ cdef class ScaleSystem2D(StaticMemGameSystem):
         pointer.sx = 1.
         pointer.sy = 1.
 
+    cdef object fast_class(self):
+        '''This system has a fast way, see StaticMemGameSystem.'''
+        return ScaleSystem2D
+
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1:
+        '''The same as **init_component**, see StaticMemGameSystem.'''
+        cdef ScaleStruct2D* component = <ScaleStruct2D*>pointer
+        if isinstance(args, tuple):
+            component.sx = args[0]
+            component.sy = args[1]
+        else:
+            component.sx = component.sy = args
+        component.entity_id = entity_id
+        return 0
+
+    cdef int wipe_component(self, void* pointer) except -1:
+        '''The same as **clear_component**, see StaticMemGameSystem.'''
+        cdef ScaleStruct2D* component = <ScaleStruct2D*>pointer
+        component.entity_id = -1
+        component.sx = 1.
+        component.sy = 1.
+        return 0
+
 
 Factory.register('ScaleSystem2D', cls=ScaleSystem2D)

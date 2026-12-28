@@ -46,6 +46,16 @@ cdef class Renderer(StaticMemGameSystem):
     #: The ModelManager of **gameworld**, see **get_model_manager**.
     cdef ModelManager _model_manager
 
+    #: The args, texture and model of the last entity while many are made.
+    cdef object last_args
+    cdef unsigned int last_texkey
+    cdef VertexModel last_model
+
+    cdef VertexModel find_model(self, args, unsigned int* texkey)
+    cdef object fast_class(self)
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1
+    cdef int wipe_component(self, void* pointer) except -1
     cdef ModelManager get_model_manager(self)
     cdef int _sort_by_y(self) except -1
     cdef void* _batch_entity(self, unsigned int entity_id,

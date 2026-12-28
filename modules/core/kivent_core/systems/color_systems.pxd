@@ -10,4 +10,7 @@ cdef class ColorComponent(MemComponent):
 
 
 cdef class ColorSystem(StaticMemGameSystem):
-    pass
+    cdef object fast_class(self)
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1
+    cdef int wipe_component(self, void* pointer) except -1

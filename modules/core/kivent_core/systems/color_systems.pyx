@@ -156,5 +156,28 @@ cdef class ColorSystem(StaticMemGameSystem):
         for i in range(4):
             pointer.color[i] = 255
 
+    cdef object fast_class(self):
+        '''This system has a fast way, see StaticMemGameSystem.'''
+        return ColorSystem
+
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1:
+        '''The same as **init_component**, see StaticMemGameSystem.'''
+        cdef ColorStruct* component = <ColorStruct*>pointer
+        cdef int i
+        for i in range(4):
+            component.color[i] = args[i]
+        component.entity_id = entity_id
+        return 0
+
+    cdef int wipe_component(self, void* pointer) except -1:
+        '''The same as **clear_component**, see StaticMemGameSystem.'''
+        cdef ColorStruct* component = <ColorStruct*>pointer
+        component.entity_id = -1
+        cdef int i
+        for i in range(4):
+            component.color[i] = 255
+        return 0
+
 
 Factory.register('ColorSystem', cls=ColorSystem)

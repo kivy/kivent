@@ -14,13 +14,13 @@ Click on what you see.
     again.
 
 ??? question "The build says Microsoft Visual C++ is required (Windows)"
-    Install the C++ Build Tools from [step 1](install.md#step-1-get-the-tools). Make sure
+    Install the C++ Build Tools from [part 1](install.md#1-get-the-tools). Make sure
     that **Desktop development with C++** is selected.
 
 ??? question "`No module named 'kivent_core'`"
     The virtual environment isn't active. Look for `(.venv)` in your terminal, and
-    run the second command of [step 3](install.md#step-3-make-a-room-for-kivent) if it
-    isn't there.
+    run the last command of
+    [step 2](install.md#step-2-make-a-room-for-your-game) if it isn't there.
 
 ??? question "`GameWorldOutOfSpaceError`"
     The game world needs more memory than it was given. Add a bigger

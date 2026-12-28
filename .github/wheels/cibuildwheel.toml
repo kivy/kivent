@@ -1,0 +1,33 @@
+# Settings for the wheels, used by .github/wheels/build.sh
+
+[tool.cibuildwheel]
+# None for Python without the GIL, and none for musllinux, like Kivy.
+skip = "*-musllinux_* cp31?t-*"
+# Checks that every compiled extension loads. Kivy opens no window for it.
+test-environment = { KIVY_NO_ARGS = "1", KIVY_GL_BACKEND = "mock", KIVY_WINDOW = "sdl2", SDL_VIDEODRIVER = "dummy" }
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+before-all = "dnf install -y mesa-libGL-devel"
+# Without the debug symbols the wheels are much smaller.
+repair-wheel-command = "auditwheel repair --strip -w {dest_dir} {wheel}"
+
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]
+# Kivy brings glew32.dll, so it must not be copied into the wheels.
+repair-wheel-command = ""
+
+[tool.cibuildwheel.macos]
+# One wheel for both Intel and Apple processors.
+archs = ["universal2"]
+
+# Kivy 2 has no wheels for Python 3.15, so build it first.
+[[tool.cibuildwheel.overrides]]
+select = "cp315-{manylinux,macosx}*"
+before-build = "bash {project}/.github/wheels/build_kivy.sh"
+
+# Use the headers of Kivy for Android. They fit every version of Python.
+[[tool.cibuildwheel.overrides]]
+select = "*-android_*"
+before-build = "python {project}/.github/android/use_android_kivy.py {project}/android-kivy"

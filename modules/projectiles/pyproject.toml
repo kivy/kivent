@@ -40,7 +40,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Topic :: Software Development :: User Interfaces",
 ]
-dependencies = ["kivent-core", "cymunk @ git+https://github.com/kivy/cymunk"]
+dependencies = ["kivent-core", "kivent-cymunk", "cymunk @ git+https://github.com/kivy/cymunk"]
 
 # To stay on one version of Kivy, such as kivent-projectiles[kivy2]
 [project.optional-dependencies]

@@ -4,6 +4,11 @@ on:
   push:
     branches: [master]
   pull_request:
+  # When there are new wheels, the package index has to be published again.
+  workflow_run:
+    workflows: [Wheels]
+    types: [completed]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -17,8 +22,13 @@ jobs:
   site:
     name: Build the site
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    # Not for the wheels of a pull request, and not if none were built
+    if: >-
+      github.event.workflow_run.event != 'pull_request'
+      && github.event.workflow_run.conclusion != 'skipped'
     permissions:
+      actions: read
       contents: read
       pages: read
     outputs:
@@ -71,12 +81,31 @@ jobs:
           python -m pip install -r docs/requirements.txt
           mkdocs build --strict --site-dir site
 
+      # The docs and the package index are one site, so they have to be
+      # published together. Pip finds the index in the folder simple.
+      - name: Add the package index
+        if: steps.pages.outputs.address
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADDRESS: ${{ steps.pages.outputs.address }}
+        run: |
+          bash .github/scripts/latest_wheels.sh wheels
+          # GitHub deletes stored wheels after 90 days. Then keep those online.
+          if [ ! -d wheels ]; then
+            python .github/scripts/online_wheels.py "${ADDRESS%/}/simple/" wheels/online
+          fi
+          if [ -d wheels ]; then
+            python .github/scripts/make_index.py site/simple wheels/*
+          fi
+
       # To look at the result: download it, run "python -m http.server" in its
       # folder, and open http://localhost:8000.
       - uses: actions/upload-artifact@v7
         with:
           name: docs
-          path: site
+          path: |
+            site
+            !site/simple
           retention-days: 7
 
       - uses: actions/upload-pages-artifact@v5

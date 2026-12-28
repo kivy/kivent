@@ -77,7 +77,9 @@ def build_ext(ext_name, files):
         ext_name,
         files,
         global_include_dirs + kivy.get_includes(),
-        extra_compile_args=[cstdarg, '-ffast-math'] + extra_compile_args,
+        # Without the last one, the functions that old versions of Linux use
+        # for -ffast-math are missing on newer ones.
+        extra_compile_args=[cstdarg, '-ffast-math', '-fno-finite-math-only'] + extra_compile_args,
         libraries=libraries,
         extra_link_args=extra_link_args,
         library_dirs=library_dirs,

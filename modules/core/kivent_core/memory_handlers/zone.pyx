@@ -38,6 +38,7 @@ cdef class MemoryZone:
         self.reserved_count = 0
         self.master_buffer = master_buffer
         self.memory_pools = memory_pools = {}
+        self.pools = []
         cdef str key
         self.reserved_names = reserved_names = []
         re_a = reserved_names.append
@@ -52,6 +53,7 @@ cdef class MemoryZone:
             memory_pools[self.reserved_count] = pool = MemoryPool(
                 block_size_in_kb, master_buffer, type_size,
                 desired_counts[key])
+            self.pools.append(pool)
             self.reserved_count += 1
             pool_count = pool.block_count * pool.slots_per_block
             range_a((index, index+pool_count-1))
@@ -261,12 +263,13 @@ cdef class MemoryZone:
             index (unsigned int): The slot index in the MemoryZone as provided
             by **get_free_slot**.
         '''
-        cdef unsigned int pool_index = self.get_pool_index_from_index(index)
-        cdef unsigned int unadjusted_index = self.remove_pool_offset(index,
-            pool_index)
-        cdef MemoryPool pool = self.get_pool_from_pool_index(pool_index)
-        pool.free_slot(unadjusted_index)
-        return 1
+        cdef MemoryPool pool
+        for pool in self.pools:
+            if index < pool.count:
+                pool.free_slot(index)
+                return 1
+            index -= pool.count
+        raise IndexError('There is no slot with this index')
 
     cdef void* get_pointer(self, unsigned int index) except NULL:
         '''Returns a pointer to the data held in the slot at index.
@@ -275,11 +278,12 @@ cdef class MemoryZone:
         Return:
             void*: Pointer to the data.
         '''
-        cdef unsigned int pool_index = self.get_pool_index_from_index(index)
-        cdef unsigned int unadjusted_index = self.remove_pool_offset(index,
-            pool_index)
-        cdef MemoryPool pool = self.get_pool_from_pool_index(pool_index)
-        return pool.get_pointer(unadjusted_index)
+        cdef MemoryPool pool
+        for pool in self.pools:
+            if index < pool.count:
+                return pool.get_pointer(index)
+            index -= pool.count
+        raise IndexError('There is no slot with this index')
 
     cdef unsigned int get_size(self) except? -1:
         '''Returns the combined size of all the MemoryPool.

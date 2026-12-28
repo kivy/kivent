@@ -84,6 +84,88 @@ you can also pause them all.
 The [gem forest](../tutorial/objects/index.md) uses all eight of them. And with
 [its speed test](../tutorial/objects/fast.md), you can measure them on your own computer.
 
+## Use things again
+
+Bullets come and go all the time. Making an entity takes much longer than showing one that is already
+there. These are nanoseconds again:
+
+| What? | Time for one bullet |
+|---|---:|
+| `init_entity`, and later `remove_entity` | 3,300 |
+| show it, and later hide it | 225 |
+
+So don't throw your bullets away. **Hide** them, and use them again:
+
+```python linenums="1"
+class Bullet:
+    def __init__(self, gameworld):
+        number = gameworld.init_entity(
+            {'position': (0, 0), 'renderer': {'texture': 'star1'}},
+            ['position', 'renderer'])
+        entity = gameworld.entities[number]
+        self.place = entity.position
+        self.look = entity.renderer
+        self.hide()
+
+    def show(self, x, y):
+        self.place.pos = (x, y)
+        self.look.render = True
+
+    def hide(self):
+        self.look.render = False
+
+
+def make_bullets(self):
+    self.free = [Bullet(self.gameworld) for _ in range(100)]
+
+def shoot(self, x, y):
+    if not self.free:
+        return None
+    bullet = self.free.pop()
+    bullet.show(x, y)
+    return bullet
+
+def put_back(self, bullet):
+    bullet.hide()
+    self.free.append(bullet)
+```
+
+| Line | What it does |
+|---|---|
+| 1 | One bullet. It keeps its entity as long as the game runs. |
+| 2 | This happens one time for each bullet, when the game starts. |
+| 3 | Make an entity... |
+| 4 | ...with a place and a picture... |
+| 5 | ...in this order. Now we have its number. |
+| 6 | Get the entity that belongs to the number. |
+| 7 | Remember its place. That's rule 1: ask one time! |
+| 8 | Remember its picture, too. |
+| 9 | Nobody has fired it yet, so hide it. |
+| 11 | Call this when the bullet starts to fly. |
+| 12 | Move it to its new place. |
+| 13 | Now you can see it. |
+| 15 | Call this when it isn't needed any more. |
+| 16 | It is still there, but you can't see it. |
+| 19 | Your game calls this one time, when it starts. |
+| 20 | Make 100 bullets, and put them in the list `free`. You can't see more than 100 at the same time. |
+| 22 | Call this when somebody shoots. `x` and `y` say where the bullet starts. |
+| 23 | Are all 100 flying? |
+| 24 | Then there is no bullet this time. |
+| 25 | Take one out of the list. |
+| 26 | Show it there. |
+| 27 | Give it to whoever asked, so they can move it. |
+| 29 | Call this when the bullet hits something or leaves the screen. |
+| 30 | Hide it. |
+| 31 | Now it can be used again. |
+
+You only need this if you make **many** things, again and again. For ten monsters, `init_entity` is fast
+enough.
+
+!!! warning "Hidden is not gone"
+    A hidden bullet can't be seen, but all its other systems still work. Does it have a speed? Set it
+    to 0. Does it have physics? Then it still bumps into things, so better remove it with
+    `remove_entity`.
+
 ## Find out what is slow
 
 Don't guess! Measure. Python can tell you where the time goes:

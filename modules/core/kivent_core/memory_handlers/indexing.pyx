@@ -223,7 +223,7 @@ cdef class ZoneIndex:
         '''
         return self._pool_indices
 
-    def get_component_from_index(self, unsigned int index):
+    cpdef object get_component_from_index(self, unsigned int index):
         '''Will retrieve a single object of the type ComponentToCreate the
         ZoneIndex was initialized with.
 
@@ -235,11 +235,19 @@ cdef class ZoneIndex:
             object: Returns a python accessible object wrapping the data found
             in the MemoryZone.
         '''
-        pool_i, block_i, slot_i = self.memory_zone.get_pool_block_slot_indices(
-            index)
-        cdef PoolIndex pool_index = self._pool_indices[pool_i]
-        cdef BlockIndex block_index = pool_index._block_indices[block_i]
-        return block_index.block_objects[slot_i]
+        cdef unsigned int pool_i = 0
+        cdef MemoryPool pool
+        cdef PoolIndex pool_index
+        cdef BlockIndex block_index
+        for pool in self.memory_zone.pools:
+            if index < pool.count:
+                pool_index = self._pool_indices[pool_i]
+                block_index = pool_index._block_indices[
+                    index // pool.slots_per_block]
+                return block_index.block_objects[index % pool.slots_per_block]
+            index -= pool.count
+            pool_i += 1
+        raise IndexError('There is no component with this index')
 
 
 cdef class IndexedMemoryZone:

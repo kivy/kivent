@@ -25,3 +25,9 @@ cdef class VertexModel:
     #: Used when **vertex_count** changes.
     cdef Buffer vertex_buffer
     cdef str _name
+    #: Width, height and uvs of the last **set_textured_rectangle**, and the
+    #: vertices that it made. Used to skip the work if nothing has changed.
+    cdef double[6] _rectangle
+    cdef bytes _rectangle_vertices
+
+    cdef bint _is_rectangle(self, double* rectangle) except -1

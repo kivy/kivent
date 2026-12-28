@@ -98,6 +98,7 @@ cdef class MapSystem(StaticMemGameSystem):
         Creates the MapManager and registers it with the GameWorld as
         'map_manager'.
         '''
+        super().on_gameworld(instance, value)
         model_manager = self.gameworld.managers["model_manager"]
         animation_manager = self.gameworld.managers["animation_manager"]
         map_manager = MapManager(model_manager, animation_manager,

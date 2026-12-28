@@ -15,6 +15,8 @@ cdef class ZoneIndex:
     #: The MemoryZone this index belongs to.
     cdef MemoryZone memory_zone
 
+    cpdef object get_component_from_index(self, unsigned int index)
+
 
 cdef class IndexedMemoryZone:
     #: The actual MemoryZone holding the data to be indexed.

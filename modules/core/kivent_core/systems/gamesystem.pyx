@@ -154,6 +154,20 @@ cdef class GameSystem(CWidget):
         '''
         pass
 
+    def on_gameworld(self, instance, value):
+        '''Forgets the EntityManager of the old **gameworld**.'''
+        self._entity_manager = None
+
+    cdef EntityManager get_entity_manager(self):
+        '''
+        Returns the EntityManager of **gameworld**. It is kept, because kv
+        gives us a WeakProxy of the gameworld, and that is slow to ask every
+        time a component is made or removed.
+        '''
+        if self._entity_manager is None:
+            self._entity_manager = self.gameworld.entity_manager
+        return self._entity_manager
+
     def on_gameview(self, instance, value):
         '''
         Event that handles the adding of this widget to the appropriate parent
@@ -267,7 +281,7 @@ cdef class GameSystem(CWidget):
             **component**.
         '''
         component_index = self.get_component(zone)
-        cdef EntityManager entity_manager = self.gameworld.entity_manager
+        cdef EntityManager entity_manager = self.get_entity_manager()
         cdef unsigned int system_index = self.system_index
         entity_manager.set_component(entity_id, component_index,
             system_index)
@@ -287,7 +301,7 @@ cdef class GameSystem(CWidget):
         Return:
             unsigned int: The same component_index.
         '''
-        cdef EntityManager entity_manager = self.gameworld.entity_manager
+        cdef EntityManager entity_manager = self.get_entity_manager()
         cdef unsigned int system_index = self.system_index
         entity_manager.set_component(entity_id, component_index, 
             system_index)
@@ -309,7 +323,7 @@ cdef class GameSystem(CWidget):
         entity = self.py_components[component_index]
         cdef unsigned int entity_id = entity.entity_id
         self.clear_component(component_index)
-        cdef EntityManager entity_manager = self.gameworld.entity_manager
+        cdef EntityManager entity_manager = self.get_entity_manager()
         entity_manager.set_component(entity_id, -1, self.system_index)
         self.py_components[component_index] = None
         self.free_indices.append(component_index)

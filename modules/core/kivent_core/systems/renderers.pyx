@@ -672,6 +672,20 @@ cdef class Renderer(StaticMemGameSystem):
         return total + pointer_size_in_kb + (
             self.max_batches * self.size_of_batches * self.frame_count * 2)
 
+    def on_gameworld(self, instance, value):
+        '''Forgets the managers of the old **gameworld**.'''
+        super().on_gameworld(instance, value)
+        self._model_manager = None
+
+    cdef ModelManager get_model_manager(self):
+        '''
+        Returns the ModelManager of **gameworld**. It is kept for the same
+        reason as in **get_entity_manager**.
+        '''
+        if self._model_manager is None:
+            self._model_manager = self.gameworld.model_manager
+        return self._model_manager
+
     cdef void* _init_component(self, unsigned int component_index,
         unsigned int entity_id, bool render, VertexModel model,
         unsigned int texkey) except NULL:
@@ -740,7 +754,7 @@ cdef class Renderer(StaticMemGameSystem):
         copy_name = args.get('copy_name', None)
         render = args.get('render', True)
         model_key = args.get('model_key', None)
-        cdef ModelManager model_manager = self.gameworld.model_manager
+        cdef ModelManager model_manager = self.get_model_manager()
         if model_key is None:
             if copy_name is None:
                 copy_name = self.model_format + '_' + texture_key
@@ -846,7 +860,7 @@ cdef class Renderer(StaticMemGameSystem):
         cdef RenderStruct* pointer = <RenderStruct*>components.get_pointer(
             component_index)
         self._unbatch_entity(pointer.entity_id, pointer)
-        self.gameworld.model_manager.unregister_entity_with_model(
+        self.get_model_manager().unregister_entity_with_model(
             pointer.entity_id, (<VertexModel>pointer.model)._name)
         super().remove_component(component_index)
 

@@ -20,13 +20,13 @@ hide: [navigation, toc]
 
     ```bash
     python -m pip install "kivy>=2.3.1,<3" tmx six
-    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent
     ```
 
 === "uv"
 
     ```bash
-    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent[kivy2]"
     ```
 
 These are ready-made [test builds](install.md#test-builds), so you don't need a compiler or Git.

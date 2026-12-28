@@ -17,7 +17,7 @@ drawing thousands of objects, in fast compiled code.
 
 ```bash
 python -m pip install "kivy>=2.3.1,<3" tmx six
-python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent
 ```
 
 You need Python 3.11 to 3.14 on Windows, macOS or Linux. KivEnt works with Kivy 2
@@ -25,6 +25,9 @@ You need Python 3.11 to 3.14 on Windows, macOS or Linux. KivEnt works with Kivy 
 
 KivEnt isn't on PyPI yet, so this gets ready-made [test builds][test-builds] from a
 contributor's page. They are unofficial, and made from the newest code.
+
+`kivent` brings all the modules. You can also install only
+[some of them][install], such as `kivent-core kivent-cymunk`.
 
 The [install page][install] explains every step, and how to use uv.
 

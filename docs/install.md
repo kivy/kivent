@@ -9,13 +9,13 @@ description: Install KivEnt with pip or uv, check that it works, and play the fi
 
     ```bash
     python -m pip install "kivy>=2.3.1,<3" tmx six
-    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent
     ```
 
 === "uv"
 
     ```bash
-    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent[kivy2]"
     ```
 
 That's all, if you already have Python and a project. You don't need a compiler or
@@ -85,11 +85,29 @@ python -m pip install "kivy>=2.3.1,<3" tmx six
 Then KivEnt, with all its modules:
 
 ```bash
-python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent
 ```
 
 `--index-url` tells pip to look only on the page with the test builds. That's why
 Kivy has to be there already.
+
+??? info "Do you only want some of the modules?"
+    `kivent` brings all five. You can also name the ones you need. `kivent-core` is
+    the engine, and always comes along:
+
+    ```bash
+    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk
+    ```
+
+    | Module | What it does |
+    |---|---|
+    | `kivent-core` | The engine: graphics and animation |
+    | `kivent-cymunk` | Physics: things fall, bump and bounce |
+    | `kivent-maps` | Maps made with Tiled |
+    | `kivent-particles` | Fire, smoke and sparks |
+    | `kivent-projectiles` | Weapons and bullets |
+
+    With uv: `uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk`
 
 ??? info "Do you use uv?"
     [uv](https://docs.astral.sh/uv/) is a faster alternative to `pip`. You don't
@@ -99,7 +117,7 @@ Kivy has to be there already.
     ```bash
     uv init --python 3.14 my-game
     cd my-game
-    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent[kivy2]"
     ```
 
     `[kivy2]` gives you Kivy 2. `[kivy3]` works when Kivy 3 is released. Don't write

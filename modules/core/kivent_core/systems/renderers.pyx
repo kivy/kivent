@@ -38,6 +38,7 @@ What is inside:
 '''
 
 from cpython cimport bool
+from libc.stdlib cimport free, qsort, realloc
 from kivy.properties import (
     BooleanProperty, StringProperty, NumericProperty, ListProperty
     )
@@ -52,7 +53,7 @@ from kivent_core.rendering.vertex_formats import (
     vertex_format_2f4ub, vertex_format_5f4ub, vertex_format_7f4ub
     )
 from kivent_core.rendering.vertex_format cimport KEVertexFormat
-from kivent_core.rendering.cmesh cimport CMesh
+from kivent_core.rendering.cmesh cimport CMesh, SortedMesh
 from kivent_core.rendering.batching cimport BatchManager, IndexedBatch
 from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.managers.resource_managers cimport ModelManager, TextureManager
@@ -89,6 +90,20 @@ cdef float lerp(float v0, float v1, float t) noexcept:
     is v1.
     '''
     return (1.-t)*v0 + t * v1
+
+cdef int compare_feet(const void* a, const void* b) noexcept nogil:
+    '''
+    Compares two SortItem for qsort, the highest first. If both are at the same
+    height, the entity_id decides. Otherwise their order could change between
+    two frames, and they would flicker.
+    '''
+    cdef const SortItem* first = <const SortItem*>a
+    cdef const SortItem* second = <const SortItem*>b
+    if first.y != second.y:
+        return -1 if first.y > second.y else 1
+    return (first.entity_id > second.entity_id) - (
+        first.entity_id < second.entity_id)
+
 
 cdef class RenderComponent(MemComponent):
     '''The component associated with various renderers including: Renderer 
@@ -216,6 +231,21 @@ cdef class RenderComponent(MemComponent):
 
 
     @property
+    def sort_offset(self):
+        '''
+        float: Only for renderers with **y_sort**. How much higher the entity
+        seems to stand when it is sorted. A negative number brings it further to
+        the front. It doesn't move the picture.
+        '''
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        return component_data.sort_offset
+
+    @sort_offset.setter
+    def sort_offset(self, float value):
+        cdef RenderStruct* component_data = <RenderStruct*>self.pointer
+        component_data.sort_offset = value
+
+    @property
     def vertex_count(self):
         '''
         unsigned int: The number of vertices in the current model. You should
@@ -331,6 +361,17 @@ cdef class Renderer(StaticMemGameSystem):
     every frame.
     '''
 
+    y_sort = BooleanProperty(False)
+    '''
+    Set y_sort to True if the entities that stand lower on the screen should be
+    drawn in front of those that stand higher, like in a game seen from above.
+    The lowest point of the model counts as the feet of the entity. Has to be
+    set before the GameWorld is initialized.
+
+    It works with several textures too, but is fastest if all pictures are in
+    one atlas.
+    '''
+
     max_batches = NumericProperty(20)
     '''
     The maximum number of space to reserve for this renderer. Will be
@@ -415,7 +456,7 @@ cdef class Renderer(StaticMemGameSystem):
             Callback(self._set_blend_func)
         with self.canvas.after:
             Callback(self._reset_blend_func)
-        self.update_trigger = Clock.create_trigger(partial(self.update, True))
+        self.update_trigger = Clock.create_trigger(self._redraw)
 
 
     @property
@@ -454,6 +495,92 @@ cdef class Renderer(StaticMemGameSystem):
         dt.
         '''
         self.update(False, dt)
+        if self.sorted_mesh is not None and not self.static_rendering:
+            self._sort_by_y()
+
+    def _redraw(self, dt):
+        '''Draws everything again, also with **static_rendering**.'''
+        self.update(True, dt)
+        if self.sorted_mesh is not None:
+            self._sort_by_y()
+
+    def __dealloc__(self):
+        free(self.sort_items)
+
+    cdef int _sort_by_y(self) except -1:
+        '''
+        Puts the entities in the order of their feet, the highest first, and
+        writes their indices again in that order.
+        '''
+        cdef BatchManager batch_manager = self.batch_manager
+        cdef SortedMesh mesh = self.sorted_mesh
+        cdef IndexedBatch batch
+        cdef ComponentPointerAggregator entity_components
+        cdef MemoryBlock block
+        cdef VertexModel model
+        cdef RenderStruct* render_comp
+        cdef SortItem* item
+        cdef SortItem* items
+        cdef void** data
+        cdef char* vertices
+        cdef GLushort* indices
+        cdef GLushort* model_indices
+        cdef unsigned int count = 0, total = 0, stride, width, t, i
+        cdef float low, y
+
+        for batch in batch_manager.batches:
+            total += batch.entity_components.memory_block.used_count
+        if total > self.sort_space:
+            items = <SortItem*>realloc(
+                self.sort_items, total * 2 * sizeof(SortItem))
+            if items == NULL:
+                raise MemoryError()
+            self.sort_items = items
+            self.sort_space = total * 2
+        items = self.sort_items
+
+        for batch in batch_manager.batches:
+            entity_components = batch.entity_components
+            block = entity_components.memory_block
+            width = entity_components.count
+            data = <void**>block.data
+            for t in range(block.used_count):
+                render_comp = <RenderStruct*>data[t * width]
+                if render_comp == NULL or not render_comp.render:
+                    continue
+                model = <VertexModel>render_comp.model
+                # The position is the first thing in every vertex format
+                vertices = <char*>model.vertices_block.data
+                stride = model.vertices_block.type_size
+                low = 0.
+                for i in range(model._vertex_count):
+                    y = (<float*>(vertices + i * stride))[1]
+                    if i == 0 or y < low:
+                        low = y
+                item = &items[count]
+                item.y = ((<PositionStruct2D*>data[t * width + 1]).y + low +
+                    render_comp.sort_offset)
+                item.entity_id = render_comp.entity_id
+                item.component = render_comp
+                item.batch = <void*>batch
+                count += 1
+
+        qsort(items, count, sizeof(SortItem), compare_feet)
+
+        mesh.start_sorting()
+        for t in range(count):
+            item = &items[t]
+            batch = <IndexedBatch>item.batch
+            model = <VertexModel>item.component.model
+            model_indices = <GLushort*>model.indices_block.data
+            indices = (<GLushort*>batch.get_indices_frame_to_draw() +
+                batch.sorted_count)
+            for i in range(model._index_count):
+                indices[i] = model_indices[i] + item.component.vert_index
+            mesh.add(batch, model._index_count)
+        for batch in batch_manager.batches:
+            batch.set_index_count_for_frame(batch.sorted_count)
+        mesh.flag_update()
 
     def on_shader_source(self, instance, value):
         '''
@@ -482,6 +609,7 @@ cdef class Renderer(StaticMemGameSystem):
         pointer.batch_id = -1
         pointer.vert_index = -1
         pointer.ind_index = -1
+        pointer.sort_offset = 0.
 
     cdef void* setup_batch_manager(self, Buffer master_buffer) except NULL:
         '''
@@ -509,6 +637,10 @@ cdef class Renderer(StaticMemGameSystem):
         '''
         super().allocate(master_buffer, reserve_spec)
         self.setup_batch_manager(master_buffer)
+        if self.y_sort:
+            self.sorted_mesh = SortedMesh(self.batch_manager.batches)
+            self.batch_manager.sorted_mesh = self.sorted_mesh
+            self.canvas.add(self.sorted_mesh)
 
     def get_system_size(self):
         '''
@@ -587,6 +719,8 @@ cdef class Renderer(StaticMemGameSystem):
             attribute will be set to the provided, otherwise it defaults to
             True.
 
+            sort_offset (float): See RenderComponent.sort_offset.
+
         Keep in mind that all RenderComponent will share the same VertMesh if
         they have the same vert_mesh_key or load the same sprite.
         '''
@@ -620,6 +754,9 @@ cdef class Renderer(StaticMemGameSystem):
         model_manager.register_entity_with_model(entity_id, self.system_id,
             model_key)
         self._init_component(component_index, entity_id, render, model, texkey)
+        cdef RenderStruct* pointer = <RenderStruct*>(
+            self.imz_components.memory_zone.get_pointer(component_index))
+        pointer.sort_offset = args.get('sort_offset', 0.)
 
     def update(self, force_update, dt):
         '''

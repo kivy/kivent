@@ -1,4 +1,4 @@
-from kivent_core.rendering.cmesh cimport CMesh
+from kivent_core.rendering.cmesh cimport CMesh, SortedMesh
 from kivent_core.systems.staticmemgamesystem cimport StaticMemGameSystem, MemComponent
 from kivent_core.rendering.batching cimport BatchManager
 from kivent_core.rendering.vertex_format cimport KEVertexFormat
@@ -16,6 +16,15 @@ ctypedef struct RenderStruct:
     int vert_index
     int ind_index
     bint render
+    float sort_offset
+
+
+# One entity while the renderer sorts by y
+ctypedef struct SortItem:
+    float y
+    unsigned int entity_id
+    RenderStruct* component
+    void* batch
 
 
 cdef class RenderComponent(MemComponent):
@@ -29,7 +38,12 @@ cdef class Renderer(StaticMemGameSystem):
     cdef object update_trigger
     #: True if the entities are drawn with a texture.
     cdef bint do_texture
+    #: Draws the batches in the order of **y_sort**, else None.
+    cdef SortedMesh sorted_mesh
+    cdef SortItem* sort_items
+    cdef unsigned int sort_space
 
+    cdef int _sort_by_y(self) except -1
     cdef void* _batch_entity(self, unsigned int entity_id,
         RenderStruct* component_data) except NULL
     cdef void* _unbatch_entity(self, unsigned int entity_id,

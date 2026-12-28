@@ -85,6 +85,13 @@ jobs:
             --extra-index-url https://kivy.org/downloads/simple/ \
             "kivy>=3.0.0.dev0,<4"
 
+      - name: Check what is drawn in front
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1024x24' \
+            python .github/scripts/check_y_sort.py
+
       - name: Run the examples
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'

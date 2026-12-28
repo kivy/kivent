@@ -23,7 +23,7 @@ from kivent_core.rendering.fixedvbo cimport FixedVBO
 from kivent_core.rendering.frame_objects cimport FixedFrameData
 from kivent_core.rendering.vertex_format cimport KEVertexFormat
 from cpython cimport bool
-from kivent_core.rendering.cmesh cimport CMesh
+from kivent_core.rendering.cmesh cimport CMesh, SortedMesh
 from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.systems.staticmemgamesystem cimport ComponentPointerAggregator
 from kivy.logger import Logger
@@ -412,9 +412,10 @@ cdef class BatchManager:
             cmesh = CMesh(batch=batch)
             batch.mesh_instruction = cmesh
         batch.batch_id = new_index
-        self.canvas.add(cmesh)
+        if self.sorted_mesh is None:
+            self.canvas.add(cmesh)
         cdef dict batch_groups = self.batch_groups
-        cmesh.texture = texture_manager.get_texture(tex_key)
+        cmesh.texture = batch.texture = texture_manager.get_texture(tex_key)
         if tex_key not in batch_groups:
             batch_groups[tex_key] = [batch]
         else:
@@ -432,7 +433,10 @@ cdef class BatchManager:
         cdef IndexedBatch batch = self.batches[batch_id]
         cdef unsigned int tex_key = batch.tex_key
         self.batch_groups[tex_key].remove(batch)
-        self.canvas.remove(batch.mesh_instruction)
+        if self.sorted_mesh is None:
+            self.canvas.remove(batch.mesh_instruction)
+        else:
+            (<SortedMesh>self.sorted_mesh).forget(batch)
         batch.clear_frames()
         self.free_batches.append(batch_id)
         return 1

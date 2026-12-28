@@ -305,12 +305,14 @@ def _load_tilesets(tilesets, tile_ids, load_atlas, load_model, load_animation):
             name = image.source
             atlas_data[name] = {}
             w, h = int(image.width), int(image.height)
-            rows = (w + s) // (tw + 2 * m + s)
-            cols = (h + s) // (th + 2 * m + s)
-            for tile in range(rows*cols):
+            columns = (w - 2 * m + s) // (tw + s)
+            rows = (h - 2 * m + s) // (th + s)
+            for tile in range(rows * columns):
                 if (tile + fgid) in tile_ids:
-                    x, y = tile % rows, cols - 1 - int(tile / rows)
-                    px, py = x * (tw + 2*m + s) + m, y * (th + 2*m + s) + m
+                    column, row = tile % columns, tile // columns
+                    px = m + column * (tw + s)
+                    # Tiled counts from the top, and an atlas from the bottom
+                    py = h - m - th - row * (th + s)
                     atlas_data[name][f'tile_{(tile + fgid)}'] = (px, py, tw, th)
                     model_data[f'tile_{(tile + fgid)}'] = (tw, th)
 

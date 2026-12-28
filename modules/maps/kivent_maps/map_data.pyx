@@ -27,6 +27,7 @@ from kivent_core.rendering.animation cimport FrameList
 from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_maps.map_manager cimport MapManager
+from libc.string cimport memset
 import math
 
 cdef class LayerTile:
@@ -254,12 +255,15 @@ cdef class TileMap:
             size_x * size_y * tile_layer_count * sizeof(TileStruct),
             tile_layer_count * sizeof(TileStruct), 1)
         tiles_block.allocate_memory_with_buffer(tile_buffer)
+        # An old map may have used this memory. Without data it is empty.
+        memset(tiles_block.data, 0, tiles_block.real_size)
         self.tiles_block = tiles_block
 
         cdef MemoryBlock objects_block = MemoryBlock(
             object_count * sizeof(ObjStruct),
             sizeof(ObjStruct), 1)
         objects_block.allocate_memory_with_buffer(tile_buffer)
+        memset(objects_block.data, 0, objects_block.real_size)
         self.objects_block = objects_block
 
     def __dealloc__(self):
@@ -286,7 +290,7 @@ cdef class TileMap:
             Tile: contains data of TileStruct array
 
         '''
-        if i >= self.size_x and j >= self.size_y:
+        if i >= self.size_x or j >= self.size_y:
             raise IndexError()
 
         cdef Tile tile = Tile(self.model_manager, self.animation_manager,
@@ -294,10 +298,10 @@ cdef class TileMap:
         tile._layers = <TileStruct *> self.tiles_block \
             .get_pointer(i * self.size_y + j)
 
-        cdef TileStruct tile_data
+        cdef TileStruct* tile_data
         if empty:
             for i in range(self.tile_layer_count):
-                tile_data = tile._layers[i]
+                tile_data = &tile._layers[i]
                 tile_data.model = NULL
                 tile_data.texkey = 0
                 tile_data.animation = NULL

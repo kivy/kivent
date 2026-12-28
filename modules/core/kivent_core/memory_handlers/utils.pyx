@@ -52,6 +52,8 @@ cdef class memrange:
         if zone is not None:
             start, end = memory_zone.get_pool_range(
                 memory_zone.get_pool_index_from_name(zone))
+            # The range includes its last slot
+            end += 1
         elif end is None or end > zone_count:
             end = zone_count
         self.start = start
@@ -83,20 +85,17 @@ cdef class memrange_iter:
         cdef IndexedMemoryZone memory_index = self.memory_index
         cdef MemoryZone memory_zone = memory_index.memory_zone
         cdef ZoneIndex zone_index = memory_index.zone_index
-        cdef unsigned int current = self.current
+        cdef unsigned int current
         cdef unsigned int pool_index, used
-        cdef void* pointer
-        if current >= self.end:
-            raise StopIteration
-        else:
+        while self.current < self.end:
+            current = self.current
             pool_index = memory_zone.get_pool_index_from_index(current)
             used = memory_zone.get_pool_end_from_pool_index(pool_index)
             if current >= used:
                 self.current = memory_zone.get_pool_range(pool_index)[1] + 1
-                return next(self)
-            else:
-                pointer = memory_zone.get_pointer(current)
-                self.current += 1
-                if <unsigned int>pointer == -1:
-                    return next(self)
+                continue
+            self.current += 1
+            if (<unsigned int*>memory_zone.get_pointer(current))[0] != (
+                    <unsigned int>-1):
                 return zone_index.get_component_from_index(current)
+        raise StopIteration

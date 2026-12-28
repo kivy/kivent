@@ -102,7 +102,7 @@ cdef class ParticleComponent(MemComponent):
 
     @start_pos.setter
     def start_pos(self, value):
-        cdef ParticleStruct* data = <ParticleStruct*>self.pointers
+        cdef ParticleStruct* data = <ParticleStruct*>self.pointer
         for i in range(2):
             data.start_pos[i] = value[i]
 

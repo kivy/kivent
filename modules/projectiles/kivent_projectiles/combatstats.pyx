@@ -138,7 +138,8 @@ cdef class CombatStatsSystem(StaticMemGameSystem):
         float armor_pen):
         '''
         Reduces the health of an entity by damage + armor_pen - armor, and
-        calls its on_hit_callback.
+        calls its on_hit_callback. If the armor is stronger than the hit, the
+        health stays the same.
 
         Args:
             entity_id (unsigned int): The entity that is hit.
@@ -149,7 +150,8 @@ cdef class CombatStatsSystem(StaticMemGameSystem):
         '''
         entity = self.gameworld.entities[entity_id]
         cdef CombatStatsComponent py_component = entity.combat_stats
-        py_component.health -= (damage + armor_pen - py_component.armor)
+        py_component.health -= max(
+            0., damage + armor_pen - py_component.armor)
         if py_component._on_hit_callback is not None:
             py_component._on_hit_callback(entity_id)
 

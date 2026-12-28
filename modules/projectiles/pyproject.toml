@@ -2,6 +2,7 @@
 name = "kivent-projectiles"
 dynamic = ["version"]
 description = "A game engine for the Kivy Framework"
+readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
@@ -41,6 +42,9 @@ classifiers = [
     "Topic :: Software Development :: User Interfaces",
 ]
 dependencies = ["kivent-core", "kivent-cymunk", "cymunk @ git+https://github.com/kivy/cymunk"]
+
+[project.urls]
+Homepage = "https://github.com/kivy/kivent"
 
 # To stay on one version of Kivy, such as kivent-projectiles[kivy2]
 [project.optional-dependencies]

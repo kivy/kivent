@@ -117,7 +117,7 @@ cymunk_extensions = build_extensions_for_modules_cython(
 
 setup(
     name='KivEnt Cymunk',
-    version='2.0.0',
+    version='3.0.0',
     ext_modules=cymunk_extensions,
     packages=['kivent_cymunk'],
     package_dir={'kivent_cymunk': 'kivent_cymunk'},

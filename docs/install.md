@@ -1,22 +1,176 @@
 ---
 title: Install KivEnt
-description: Install KivEnt with pip, check that it works, and play the first example.
+description: Install KivEnt with pip or uv, check that it works, and play the first example.
 ---
 
 # Install
 
-It takes four steps and a few minutes, and you only do it once.
+It takes three steps and a few minutes. You don't need a compiler or Git.
 
 You need **Python 3.11 to 3.14** on Windows, macOS or Linux.
 
-!!! tip "Don't want to build it yourself?"
-    There are ready-made [test builds](#test-builds). They need no compiler and no Git.
+!!! warning "These are test builds"
+    KivEnt isn't on PyPI yet, the place where `pip` normally looks. Until then, you
+    get ready-made packages of the newest code from a contributor's page. They are
+    not official, and something can be broken. The page goes away when KivEnt has
+    official packages.
 
-## Step 1: Get the tools
+## Step 1: Get Python
+
+Get it from [python.org](https://www.python.org/downloads/) and install it. On
+Windows, tick **Add python.exe to PATH** if the installer asks.
+
+## Step 2: Make a room for your game
+
+Open a terminal. That is the window where you type commands. On Windows it is
+called PowerShell. These commands make a folder for your game, and a private room
+in it, so KivEnt can't get in the way of your other projects.
+
+=== "Windows"
+
+    ```powershell
+    mkdir my-game
+    cd my-game
+    python -m venv .venv
+    .venv\Scripts\activate
+    ```
+
+=== "macOS"
+
+    ```bash
+    mkdir my-game
+    cd my-game
+    python3 -m venv .venv
+    source .venv/bin/activate
+    ```
+
+=== "Linux (Ubuntu or Debian)"
+
+    ```bash
+    sudo apt update
+    sudo apt install python3-venv
+    mkdir my-game
+    cd my-game
+    python3 -m venv .venv
+    source .venv/bin/activate
+    ```
+
+You now see `(.venv)` at the start of the line. When you open a new terminal
+later, go into the folder and type the **last** command again.
+
+## Step 3: Install KivEnt
+
+First Kivy, and two small packages that KivEnt needs:
+
+```bash
+python -m pip install "kivy>=2.3.1,<3" tmx six
+```
+
+Then KivEnt, with all its modules:
+
+```bash
+python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+```
+
+`--index-url` tells pip to look only on the page with the test builds. That's why
+Kivy has to be there already.
+
+??? info "Do you use uv?"
+    [uv](https://docs.astral.sh/uv/) is a faster alternative to `pip`. You don't
+    need it, but if you have it, use these commands instead of steps 2 and 3. They
+    install everything, also Kivy:
+
+    ```bash
+    uv init --python 3.14 my-game
+    cd my-game
+    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    ```
+
+    `[kivy2]` gives you Kivy 2. `[kivy3]` works when Kivy 3 is released. Don't write
+    `kivy` in this line, because uv would look for it on the page with the test
+    builds.
+
+    Put `uv run` in front of the commands that start with `python`, for example
+    `uv run python main.py`.
+
+## Does it work?
+
+```bash
+python -c "import kivent_core, kivent_cymunk; print('It works!')"
+```
+
+You see some lines from Kivy, and `It works!`. Now
+[make your first game](tutorial/first_game.md)!
+
+**Do you want to play the examples?**
+[Download KivEnt](https://github.com/kivy/kivent/archive/refs/heads/master.zip),
+unpack it in the folder of your game, and start one:
+
+```bash
+cd kivent-master/examples/5_interacting_with_physics
+python main.py
+```
+
+Press **Draw Some Stuff**, and drag the asteroids around.
+
+## Test builds
+
+There is a new test build after every day with changes. To get the newest one, run
+the last command of [step 3](#step-3-install-kivent) again, with `--upgrade` after
+`install`. With uv, run `uv sync --upgrade`, which also updates the other packages
+of your game.
+
+??? warning "Do you want to keep or share your game?"
+    Only the newest three test builds stay online. uv writes the exact versions into
+    the file `uv.lock`. When they are gone, your game still works on your computer,
+    but a new install, for example by a friend, stops with `404 Not Found`.
+
+    **To repair it,** take the newest test build, and try your game again afterwards,
+    because the code is newer:
+
+    ```bash
+    uv sync --upgrade
+    ```
+
+    **To be safe,** keep a copy of the packages. This needs pip, and puts them in the
+    folder `keep`:
+
+    ```bash
+    python -m pip download --no-deps -d keep --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk cymunk
+    ```
+
+    Add the other modules if you use them. The copy only fits the same system and the
+    same Python version. To install it later, install Kivy as in
+    [step 3](#step-3-install-kivent), and then:
+
+    ```bash
+    python -m pip install --no-index --find-links keep kivent-core kivent-cymunk
+    ```
+
+??? info "Python 3.15"
+    There are test builds for Python 3.15 on macOS and Linux, but not on Windows.
+    Kivy has no ready-made package for Python 3.15 yet, so your computer has to build
+    Kivy in [step 3](#step-3-install-kivent). For that you need a compiler and SDL2,
+    which Kivy uses to open its window. On macOS you can get SDL2 with [Homebrew](https://brew.sh/), before
+    that step:
+
+    ```bash
+    brew install sdl2 sdl2_image sdl2_mixer sdl2_ttf
+    ```
+
+    For Linux, see
+    [Kivy's install page](https://kivy.org/doc/stable/gettingstarted/installation.html).
+    Python 3.11 to 3.14 is easier.
+
+## Build it yourself
+
+Do this if you want to change KivEnt, or if there is no test build for your
+computer. A *compiler* turns KivEnt's code into something your computer can run.
+
+### 1. Get the tools
 
 Get [Python](https://www.python.org/downloads/) and
-[Git](https://git-scm.com/downloads), and a *compiler*. A compiler turns KivEnt's
-code into something your computer can run.
+[Git](https://git-scm.com/downloads), and a compiler.
 
 === "Windows"
 
@@ -43,19 +197,16 @@ code into something your computer can run.
         libgl1-mesa-dev libmtdev1
     ```
 
-## Step 2: Download KivEnt
+### 2. Download KivEnt
 
-Open a terminal. That is the window where you type commands. On Windows it is
-called PowerShell. Type:
+Open a terminal and type:
 
 ```bash
 git clone https://github.com/kivy/kivent.git
 cd kivent
 ```
 
-## Step 3: Make a room for KivEnt
-
-This makes a private room, so KivEnt can't get in the way of your other projects.
+### 3. Make a room for KivEnt
 
 === "Windows"
 
@@ -78,10 +229,7 @@ This makes a private room, so KivEnt can't get in the way of your other projects
     source .venv/bin/activate
     ```
 
-You now see `(.venv)` at the start of the line. When you open a new terminal
-later, type the **last** command again.
-
-## Step 4: Build it
+### 4. Build it
 
 === "Windows"
 
@@ -109,121 +257,7 @@ later, type the **last** command again.
 
 Get a drink while it works. :coffee:
 
-## Does it work?
-
-```bash
-cd examples/5_interacting_with_physics
-python main.py
-```
-
-Press **Draw Some Stuff**, and drag the asteroids around. Now
-[make your first game](tutorial/first_game.md)!
-
-## Test builds
-
-These are ready-made packages of KivEnt, so your computer doesn't have to build
-anything.
-
-!!! warning "Unofficial, and only for testing"
-    They come from a contributor's page, not from the Kivy team. They are made
-    from the newest code, so something can be broken. Old ones are deleted, and the
-    page goes away when KivEnt has official packages.
-
-**1.** Make a room for your game. Open a terminal in the folder of your game and do
-[step 3](#step-3-make-a-room-for-kivent) there.
-
-**2.** Install Kivy, and two small packages that KivEnt needs:
-
-```bash
-python -m pip install "kivy>=2.3.1,<3" tmx six
-```
-
-**3.** Install KivEnt:
-
-```bash
-python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk
-```
-
-`--index-url` tells pip to look only on that page. That's why Kivy has to be there
-already. You can add `kivent-maps`, `kivent-particles` and `kivent-projectiles` to
-the end of the line. Cymunk comes along by itself.
-
-**4.** Check that it works:
-
-```bash
-python -c "import kivent_core, kivent_cymunk; print('It works!')"
-```
-
-You see some lines from Kivy, and `It works!`. To try the examples too, [download
-KivEnt](https://github.com/kivy/kivent/archive/refs/heads/master.zip) and unpack it.
-
-To get a newer test build later, run the command from **3** again, with `--upgrade`
-after `install`.
-
-??? info "Do you use uv for your game?"
-    Then you need only one command to install everything, also Kivy:
-
-    ```bash
-    uv init --python 3.14 my-game
-    cd my-game
-    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk
-    ```
-
-    `[kivy2]` gives you Kivy 2. `[kivy3]` works when Kivy 3 is released. Don't write
-    `kivy` in this line, because uv would look for it on the page with the test
-    builds.
-
-    Check that it works:
-
-    ```bash
-    uv run python -c "import kivent_core, kivent_cymunk; print('It works!')"
-    ```
-
-    To get newer test builds later, run `uv sync --upgrade`. This also updates the
-    other packages of your game.
-
-??? warning "Do you want to keep or share your game?"
-    Only the newest three test builds stay online. uv writes the exact versions into
-    the file `uv.lock`. When they are gone, your game still works on your computer,
-    but a new install, for example by a friend, stops with `404 Not Found`.
-
-    **To repair it,** take the newest test build, and try your game again afterwards,
-    because the code is newer:
-
-    ```bash
-    uv sync --upgrade
-    ```
-
-    **To be safe,** keep a copy of the packages. This needs pip, and puts them in the
-    folder `keep`:
-
-    ```bash
-    python -m pip download --no-deps -d keep --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk cymunk
-    ```
-
-    Add the other modules if you use them. The copy only fits the same system and the
-    same Python version. To install it later, install Kivy as in step **2**, and then:
-
-    ```bash
-    python -m pip install --no-index --find-links keep kivent-core kivent-cymunk
-    ```
-
-??? info "Python 3.15"
-    There are test builds for Python 3.15 on macOS and Linux, but not on Windows.
-    Kivy has no ready-made package for Python 3.15 yet, so step **2** has to build
-    Kivy. For that you need a compiler and SDL2, which Kivy uses to open its
-    window. On macOS you can get SDL2 with [Homebrew](https://brew.sh/), before
-    step **2**:
-
-    ```bash
-    brew install sdl2 sdl2_image sdl2_mixer sdl2_ttf
-    ```
-
-    For Linux, see
-    [Kivy's install page](https://kivy.org/doc/stable/gettingstarted/installation.html).
-    Python 3.11 to 3.14 is easier.
-
-## More ways to install
+### More ways to build
 
 ??? info "Kivy 2 or Kivy 3?"
     KivEnt works with both, and your game can stay on the one you choose. If you
@@ -246,9 +280,9 @@ after `install`.
     Kivy 3 can still change before its release, so use Kivy 2 for a game that you
     want to publish now.
 
-??? info "Do you use uv?"
+??? info "Build with uv"
     [uv](https://docs.astral.sh/uv/) is a faster alternative to `pip`. You don't
-    need it, but if you have it, use these commands instead of steps 3 and 4:
+    need it, but if you have it, use these commands instead of parts 3 and 4:
 
     ```bash
     uv venv --python 3.14
@@ -266,14 +300,14 @@ after `install`.
     uv pip install kivy_deps.glew_dev kivy_deps.sdl2_dev
     ```
 
-    Then activate the environment as in step 3, with `source .venv/bin/activate` or
+    Then activate the environment as in part 3, with `source .venv/bin/activate` or
     `.venv\Scripts\activate`.
 
-??? info "Use KivEnt in your own project"
-    Steps 1 to 4 put KivEnt in the `kivent` folder, which is best for trying the
+??? info "Build it for your own project"
+    Parts 1 to 4 put KivEnt in the `kivent` folder, which is best for trying the
     examples. If your game has its own folder and you use uv, `uv add` can fetch and
     build KivEnt for it. You still need the tools from
-    [step 1](#step-1-get-the-tools), but you don't have to download KivEnt
+    [part 1](#1-get-the-tools), but you don't have to download KivEnt
     yourself.
 
     ```bash
@@ -325,5 +359,5 @@ after `install`.
         ```
 
     **Using pip?** `pip` can't install these modules straight from GitHub, because
-    they need each other to build. Follow steps 1 to 4, and run your game with that
+    they need each other to build. Follow parts 1 to 4, and run your game with that
     environment active.

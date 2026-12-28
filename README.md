@@ -32,13 +32,23 @@ This is a temporary address, until the documentation has
 
 ## Install
 
-You need Python 3.11 to 3.14, [Git](https://git-scm.com/downloads) and a C
-compiler. KivEnt works with Kivy 2 (2.3.1 or newer) and Kivy 3, on Windows, macOS
-and Linux. It also runs on Android, and on iOS as an experiment.
+You need Python 3.11 to 3.14 on Windows, macOS or Linux. KivEnt works with Kivy 2
+(2.3.1 or newer) and Kivy 3. It also runs on Android, and on iOS as an experiment.
 
-KivEnt isn't on PyPI yet, so your computer builds it. That takes a few minutes.
-If you don't want to build it, you can try the unofficial
-[test builds][test-builds].
+KivEnt isn't on PyPI yet, so this gets ready-made [test builds][test-builds] from a
+contributor's page. They are unofficial, and made from the newest code.
+
+```bash
+python -m pip install "kivy>=2.3.1,<3" tmx six
+python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+```
+
+The [install page][install] explains every step, and how to use uv.
+
+### Build it yourself
+
+Do this if you want to change KivEnt. You need [Git](https://git-scm.com/downloads)
+and a C compiler, and it takes a few minutes.
 
 **macOS and Linux**
 
@@ -70,6 +80,10 @@ The [install page][install] shows how to get a compiler, how to choose between
 Kivy 2 and Kivy 3, and how to use uv.
 
 ## Run an example
+
+The examples are in this repository.
+[Download it](https://github.com/kivy/kivent/archive/refs/heads/master.zip) if you
+didn't build KivEnt yourself, unpack it, and open a terminal in its folder:
 
 ```bash
 cd examples/5_interacting_with_physics

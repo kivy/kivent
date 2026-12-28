@@ -182,6 +182,32 @@ after `install`.
     To get newer test builds later, run `uv sync --upgrade`. This also updates the
     other packages of your game.
 
+??? warning "Do you want to keep or share your game?"
+    Only the newest three test builds stay online. uv writes the exact versions into
+    the file `uv.lock`. When they are gone, your game still works on your computer,
+    but a new install, for example by a friend, stops with `404 Not Found`.
+
+    **To repair it,** take the newest test build, and try your game again afterwards,
+    because the code is newer:
+
+    ```bash
+    uv sync --upgrade
+    ```
+
+    **To be safe,** keep a copy of the packages. This needs pip, and puts them in the
+    folder `keep`:
+
+    ```bash
+    python -m pip download --no-deps -d keep --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk cymunk
+    ```
+
+    Add the other modules if you use them. The copy only fits the same system and the
+    same Python version. To install it later, install Kivy as in step **2**, and then:
+
+    ```bash
+    python -m pip install --no-index --find-links keep kivent-core kivent-cymunk
+    ```
+
 ??? info "Python 3.15"
     There are test builds for Python 3.15 on macOS and Linux, but not on Windows.
     Kivy has no ready-made package for Python 3.15 yet, so step **2** has to build

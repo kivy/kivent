@@ -14,6 +14,24 @@ hide: [navigation, toc]
 [Install](install.md){ .md-button style="color: #fff; border-color: #fff" }
 </div>
 
+## Install it
+
+=== "pip"
+
+    ```bash
+    python -m pip install "kivy>=2.3.1,<3" tmx six
+    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    ```
+
+=== "uv"
+
+    ```bash
+    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    ```
+
+These are ready-made [test builds](install.md#test-builds), so you don't need a compiler or Git.
+New to this? The [install page](install.md) explains every step.
+
 ![All the KivEnt examples running at the same time](images/examples.gif){ .game }
 
 ## What can it do?

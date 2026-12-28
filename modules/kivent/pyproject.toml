@@ -1,0 +1,73 @@
+[project]
+name = "kivent"
+dynamic = ["version"]
+description = "The KivEnt game engine for Kivy, with all of its modules"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Kivy Team and other contributors", email = "kivy-dev@googlegroups.com" },
+]
+requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: X11 Applications",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: BSD :: FreeBSD",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Artistic Software",
+    "Topic :: Games/Entertainment",
+    "Topic :: Multimedia :: Graphics :: 2D Rendering",
+    "Topic :: Multimedia :: Graphics :: Capture :: Digital Camera",
+    "Topic :: Multimedia :: Graphics :: Presentation",
+    "Topic :: Multimedia :: Graphics :: Viewers",
+    "Topic :: Multimedia :: Sound/Audio :: Players :: MP3",
+    "Topic :: Multimedia :: Video :: Display",
+    "Topic :: Scientific/Engineering :: Human Machine Interfaces",
+    "Topic :: Scientific/Engineering :: Visualization",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Topic :: Software Development :: User Interfaces",
+]
+# A release needs exactly its own version of each, see .github/wheels/prepare.py
+dependencies = [
+    "kivent-core",
+    "kivent-cymunk",
+    "kivent-maps",
+    "kivent-particles",
+    "kivent-projectiles",
+]
+
+[project.urls]
+Homepage = "https://github.com/kivy/kivent"
+
+# To stay on one version of Kivy, such as kivent[kivy2]
+[project.optional-dependencies]
+kivy2 = ["kivent-core[kivy2]"]
+kivy3 = ["kivent-core[kivy3]"]
+
+[build-system]
+requires = [
+    "setuptools>=84.0.0",
+    "wheel~=0.47.0",
+]
+build-backend = "setuptools.build_meta"
+
+[tool.uv.sources]
+kivent-core = { path = "../core" }
+kivent-cymunk = { path = "../cymunk" }
+kivent-maps = { path = "../maps" }
+kivent-particles = { path = "../particles" }
+kivent-projectiles = { path = "../projectiles" }

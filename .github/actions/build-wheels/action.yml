@@ -17,15 +17,22 @@ inputs:
   arch:
     description: The processor, if there is a choice
     default: auto
+  release:
+    description: Set it to true to keep the versions as they are
+    default: 'false'
 
 runs:
   using: composite
   steps:
-    - name: Use the versions of a nightly build
+    - name: Prepare the packages
       shell: bash
       run: |
         python -m pip install cibuildwheel==4.4.0
-        python .github/wheels/prepare.py cymunk-src
+        options=()
+        if [ "$RELEASE" = true ]; then options=(--release); fi
+        python .github/wheels/prepare.py cymunk-src "${options[@]}"
+      env:
+        RELEASE: ${{ inputs.release }}
 
     - name: Build and test the wheels
       shell: bash

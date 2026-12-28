@@ -2,6 +2,7 @@
 name = "kivent-maps"
 dynamic = ["version"]
 description = "Module to render maps in the KivEnt game engine along with Tiled maps support"
+readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
@@ -41,6 +42,9 @@ classifiers = [
     "Topic :: Software Development :: User Interfaces",
 ]
 dependencies = ["kivent-core", "six>=1.17.0", "tmx>=1.10", ]
+
+[project.urls]
+Homepage = "https://github.com/kivy/kivent"
 
 # To stay on one version of Kivy, such as kivent-maps[kivy2]
 [project.optional-dependencies]

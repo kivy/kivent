@@ -1,0 +1,155 @@
+name: Release
+
+# Build and test everything for PyPI: the wheels, and the source packages.
+# They are uploaded only when a release is published on GitHub, and after an
+# admin has approved it. Started in any other way, this is a rehearsal: it does
+# the same, but uploads nothing. See .github/RELEASING.md
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/scripts/check_release.py
+      - .github/wheels/build_sources.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # Stops if the tag of the release isn't the version of every package
+      - run: python3 .github/scripts/check_release.py version "$TAG"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+
+  wheels:
+    name: Wheels
+    needs: version
+    uses: ./.github/workflows/wheels.yml
+    with:
+      release: true
+
+  source:
+    name: Source packages
+    needs: wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: kivy/cymunk
+          ref: ${{ needs.wheels.outputs.cymunk }}
+          path: cymunk-src
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-linux
+          path: dist
+
+      - name: Install Linux libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libmtdev1
+
+      - name: Build them, install them like a user, and load every extension
+        run: |
+          python -m pip install build
+          python .github/wheels/prepare.py cymunk-src --release
+          bash .github/wheels/build_sources.sh dist source
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: source
+          path: source/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  check:
+    name: Check the files
+    needs: [wheels, source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '{wheels-*,source}'
+          path: dist
+          merge-multiple: true
+
+      # Cymunk has its own release.
+      - name: Check that PyPI will accept them
+        run: |
+          rm dist/cymunk-*.whl
+          python -m pip install twine
+          python -m twine check --strict dist/*
+          python .github/scripts/check_release.py files dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Upload ${{ matrix.package }} to PyPI
+    needs: check
+    # Never for a rehearsal, and never in a fork
+    if: github.event_name == 'release' && github.repository == 'kivy/kivent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - kivent-core
+          - kivent-cymunk
+          - kivent-maps
+          - kivent-particles
+          - kivent-projectiles
+          - kivent  # No code, it installs the others
+    # An admin has to approve these environments. They have no password: PyPI
+    # trusts this workflow. Each package needs its own, because PyPI wants
+    # different settings for each new project.
+    environment:
+      name: pypi-${{ matrix.package }}
+      url: https://pypi.org/project/${{ matrix.package }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: all
+
+      - name: Take the files of this package
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          mkdir dist
+          mv all/"${PACKAGE//-/_}"-* dist
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # So it can be started again if the upload stops halfway
+          skip-existing: true

@@ -114,7 +114,7 @@ projectiles_extensions = build_extensions_for_modules_cython(
 
 setup(
     name='KivEnt projectiles',
-    version='2.0.0',
+    version='3.0.0',
     ext_modules=projectiles_extensions,
     packages=[
         'kivent_projectiles',

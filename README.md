@@ -37,6 +37,8 @@ compiler. KivEnt works with Kivy 2 (2.3.1 or newer) and Kivy 3, on Windows, macO
 and Linux. It also runs on Android, and on iOS as an experiment.
 
 KivEnt isn't on PyPI yet, so your computer builds it. That takes a few minutes.
+If you don't want to build it, you can try the unofficial
+[test builds][test-builds].
 
 **macOS and Linux**
 
@@ -136,6 +138,7 @@ which is in the `LICENSE` file in its folder.
 
 [docs]: https://kengoon.github.io/kivent/
 [install]: https://kengoon.github.io/kivent/install/
+[test-builds]: https://github.com/kivy/kivent/blob/master/docs/install.md#test-builds
 [tutorial]: https://kengoon.github.io/kivent/tutorial/
 [first game]: https://kengoon.github.io/kivent/tutorial/first_game/
 [guides]: https://kengoon.github.io/kivent/guides/

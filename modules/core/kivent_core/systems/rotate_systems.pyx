@@ -97,5 +97,24 @@ cdef class RotateSystem2D(StaticMemGameSystem):
         pointer.entity_id = -1
         pointer.r = 0.
 
+    cdef object fast_class(self):
+        '''This system has a fast way, see StaticMemGameSystem.'''
+        return RotateSystem2D
+
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1:
+        '''The same as **init_component**, see StaticMemGameSystem.'''
+        cdef RotateStruct2D* component = <RotateStruct2D*>pointer
+        component.r = args
+        component.entity_id = entity_id
+        return 0
+
+    cdef int wipe_component(self, void* pointer) except -1:
+        '''The same as **clear_component**, see StaticMemGameSystem.'''
+        cdef RotateStruct2D* component = <RotateStruct2D*>pointer
+        component.entity_id = -1
+        component.r = 0.
+        return 0
+
 
 Factory.register('RotateSystem2D', cls=RotateSystem2D)

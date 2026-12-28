@@ -288,6 +288,48 @@ cdef class GameSystem(CWidget):
         self.init_component(component_index, entity_id, zone, args)
         return component_index
 
+    def create_components(self, list entity_ids, str zone, list args):
+        '''
+        Makes this component for many entities. GameWorld.init_entities calls
+        it. Here it calls **create_component** for each entity, so it works
+        with every system. If one of them raises an exception, the components
+        that were already made are removed again.
+
+        Args:
+            entity_ids (list): The entities to make a component for.
+
+            zone (str): Zone of the entities.
+
+            args (list): The args of **create_component** for every entity.
+        '''
+        cdef unsigned int i
+        cdef unsigned int count = len(entity_ids)
+        for i in range(count):
+            try:
+                self.create_component(entity_ids[i], zone, args[i])
+            except:
+                self.remove_components(entity_ids[:i])
+                raise
+
+    def remove_components(self, list entity_ids):
+        '''
+        Removes this component from many entities. GameWorld.remove_entities
+        calls it. Here it calls **remove_component** for each entity that
+        still has one.
+
+        Args:
+            entity_ids (list): The entities that lose their component.
+        '''
+        cdef EntityManager entity_manager = self.get_entity_manager()
+        cdef unsigned int slot = self.system_index + 1
+        cdef unsigned int entity_id, component_index
+        for entity_id in entity_ids:
+            component_index = (<unsigned int*>(
+                entity_manager.memory_index.memory_zone.get_pointer(
+                    entity_id)))[slot]
+            if component_index != <unsigned int>-1:
+                self.remove_component(component_index)
+
     def copy_component(self, unsigned int entity_id, 
                        unsigned int component_index):
         '''

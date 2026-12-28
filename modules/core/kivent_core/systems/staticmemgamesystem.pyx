@@ -18,6 +18,7 @@ What is inside:
 - Exceptions: NotAllocatedError.
 '''
 from kivent_core.memory_handlers.zone cimport MemoryZone
+from kivent_core.memory_handlers.pool cimport MemoryPool
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
 from kivy.properties import (NumericProperty, ObjectProperty, ListProperty,
@@ -243,6 +244,101 @@ cdef class StaticMemGameSystem(GameSystem):
         self.clear_component(component_index)
         entity_manager.set_component(entity_id, -1, self.system_index)
         memory_zone.free_slot(component_index)
+
+    cdef object fast_class(self):
+        '''
+        The class that **write_component** and **wipe_component** belong to, or
+        None if this system has no fast way to make and remove many components.
+        '''
+        return None
+
+    cdef bint is_unchanged(self, tuple names) except -1:
+        '''
+        True if the functions with these **names** are still those of
+        **fast_class**. If a subclass has its own, it has to be called for
+        every component, so the fast way isn't possible.
+        '''
+        fast_class = self.fast_class()
+        if fast_class is None:
+            return False
+        own_class = type(self)
+        for name in names:
+            if getattr(own_class, name) is not getattr(fast_class, name):
+                return False
+        return True
+
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1:
+        '''
+        Does the work of **init_component** for the fast way. All values have
+        to be written, because the memory can still have old ones.
+        '''
+        raise NotImplementedError()
+
+    cdef int wipe_component(self, void* pointer) except -1:
+        '''
+        Does the work of **remove_component** and **clear_component** for the
+        fast way, but doesn't free the memory.
+        '''
+        raise NotImplementedError()
+
+    def create_components(self, list entity_ids, str zone, list args):
+        '''
+        Makes this component for many entities. Systems that have a
+        **fast_class** do it in one loop, without calling Python functions. All
+        others do it like GameSystem.create_components.
+        '''
+        if not self.is_unchanged(('get_component', 'create_component',
+                'init_component', 'clear_component', 'remove_component')):
+            super().create_components(entity_ids, zone, args)
+            return
+        cdef MemoryZone memory_zone = self.imz_components.memory_zone
+        cdef unsigned int pool_index = memory_zone.get_pool_index_from_name(
+            zone)
+        cdef unsigned int offset = memory_zone.get_pool_offset(pool_index)
+        cdef MemoryPool pool = memory_zone.get_pool_from_pool_index(pool_index)
+        cdef EntityManager entity_manager = self.get_entity_manager()
+        cdef unsigned int system_index = self.system_index
+        cdef unsigned int i, entity_id, slot
+        cdef unsigned int count = len(entity_ids)
+        for i in range(count):
+            entity_id = entity_ids[i]
+            try:
+                slot = pool.get_free_slot()
+                entity_manager.set_component(entity_id, slot + offset,
+                    system_index)
+                try:
+                    self.write_component(pool.get_pointer(slot), entity_id,
+                        args[i])
+                except:
+                    entity_manager.set_component(entity_id, -1, system_index)
+                    self.clear_component(slot + offset)
+                    pool.free_slot(slot)
+                    raise
+            except:
+                self.remove_components(entity_ids[:i])
+                raise
+
+    def remove_components(self, list entity_ids):
+        '''
+        Removes this component from many entities, in one loop if
+        **create_components** can do that too.
+        '''
+        if not self.is_unchanged(('clear_component', 'remove_component')):
+            super().remove_components(entity_ids)
+            return
+        cdef MemoryZone memory_zone = self.imz_components.memory_zone
+        cdef EntityManager entity_manager = self.get_entity_manager()
+        cdef unsigned int system_index = self.system_index
+        cdef unsigned int entity_id, component_index
+        for entity_id in entity_ids:
+            component_index = (<unsigned int*>(
+                entity_manager.memory_index.memory_zone.get_pointer(
+                    entity_id)))[system_index+1]
+            if component_index != <unsigned int>-1:
+                self.wipe_component(memory_zone.get_pointer(component_index))
+                entity_manager.set_component(entity_id, -1, system_index)
+                memory_zone.free_slot(component_index)
 
     def init_component(self, unsigned int component_index,
         unsigned int entity_id, args):

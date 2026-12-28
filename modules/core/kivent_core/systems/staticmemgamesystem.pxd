@@ -22,6 +22,12 @@ cdef class StaticMemGameSystem(GameSystem):
     #: **processor** is True.
     cdef ZonedAggregator entity_components
 
+    cdef object fast_class(self)
+    cdef bint is_unchanged(self, tuple names) except -1
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1
+    cdef int wipe_component(self, void* pointer) except -1
+
 
 cdef class ZonedAggregator:
     #: The actual container of the pointer data. Access via memory_block.data

@@ -504,6 +504,113 @@ class GameWorld(Widget):
             Logger.debug((debug_str).format(entity_id=str(entity_id)))
         return entity_id
 
+    def init_entities(self, list components_to_use, list component_order,
+        zone='general'):
+        '''
+        Makes many entities in one call. The result is the same as calling
+        **init_entity** for each of them, but it is faster if there are many:
+        every system makes all its components in a row.
+
+        Every system works. Those that come with KivEnt for positions,
+        rotation, scale, color and drawing are the fastest here.
+
+        If something is wrong, an exception is raised and no entity is left.
+
+        Args:
+            components_to_use (list): One dict for every entity, the same as
+            for **init_entity**. The same dict can be in the list several
+            times.
+
+            component_order (list): The order of the components, see
+            **init_entity**. It is the same for all of them.
+
+            zone (str): The zone for all of them. Defaults to 'general'.
+
+        Return:
+            list: The entity_id of every entity, in the order of
+            **components_to_use**.
+        '''
+        cdef EntityManager entity_manager = self.entity_manager
+        cdef SystemManager system_manager = self.system_manager
+        cdef GameSystem system
+        cdef Entity entity
+        cdef unsigned int entity_id
+        cdef list entity_ids = []
+        cdef list done = []
+        cdef list args_for_systems = []
+        cdef list args
+        # Find mistakes in the names before anything is made
+        for name in component_order:
+            system = system_manager.systems[
+                system_manager.get_system_index(name)]
+            args = [each[name] for each in components_to_use]
+            args_for_systems.append((name, system, args))
+        try:
+            for _ in components_to_use:
+                entity_id = entity_manager.generate_entity(zone)
+                entity_ids.append(entity_id)
+                entity = (
+                    entity_manager.memory_index.zone_index
+                    .get_component_from_index(entity_id))
+                entity._load_order = component_order[:]
+                entity.system_manager = system_manager
+            for name, system, args in args_for_systems:
+                self._create_components(name, system, entity_ids, zone, args)
+                done.append(name)
+        except:
+            # The system that failed has cleaned up already
+            for entity_id in entity_ids:
+                entity = (
+                    entity_manager.memory_index.zone_index
+                    .get_component_from_index(entity_id))
+                entity._load_order = done[:]
+            self.remove_entities(entity_ids)
+            raise
+        return entity_ids
+
+    def _create_components(self, str name, GameSystem system, list entity_ids,
+        str zone, list args):
+        '''
+        Makes the components of one system for **init_entities**. Args that are
+        an Entity share the component of that entity.
+        '''
+        cdef Entity entity_to_copy
+        cdef unsigned int i
+        cdef unsigned int count = len(entity_ids)
+        for each in args:
+            if isinstance(each, Entity):
+                break
+        else:
+            system.create_components(entity_ids, zone, args)
+            return
+        for i in range(count):
+            try:
+                if isinstance(args[i], Entity):
+                    entity_to_copy = args[i]
+                    system.copy_component(entity_ids[i],
+                        entity_to_copy.get_component_index(name))
+                else:
+                    system.create_components([entity_ids[i]], zone, [args[i]])
+            except:
+                self._remove_components(system, entity_ids[:i])
+                raise
+
+    def _remove_components(self, GameSystem system, list entity_ids):
+        '''
+        Removes the components of one system for **remove_entities**. Shared
+        components stay, because they belong to another entity.
+        '''
+        cdef list own
+        if system.copied_components:
+            own = []
+            for entity_id in entity_ids:
+                if entity_id in system.copied_components:
+                    del system.copied_components[entity_id]
+                else:
+                    own.append(entity_id)
+            entity_ids = own
+        system.remove_components(entity_ids)
+
     def timed_remove_entity(self, unsigned int entity_id, dt):
         '''
         Args:
@@ -584,8 +691,55 @@ class GameWorld(Widget):
                 system._update(dt)
         self.remove_entities()
 
-    def remove_entities(self):
-        '''Used internally to remove entities as part of the update tick'''
+    def remove_entities(self, entity_ids=None):
+        '''
+        Removes many entities in one call. The result is the same as calling
+        **remove_entity** for each of them, but it is faster if there are many.
+        Entities that are already removed are skipped.
+
+        Without **entity_ids**, it removes the entities of
+        **timed_remove_entity**. The GameWorld does that in every update.
+
+        Kwargs:
+            entity_ids (list): The entity_id of every entity to be removed.
+        '''
+        if entity_ids is None:
+            self._remove_waiting_entities()
+            return
+        cdef EntityManager entity_manager = self.entity_manager
+        cdef SystemManager system_manager = self.system_manager
+        cdef Entity entity
+        cdef unsigned int entity_id
+        cdef list groups = []
+        cdef list group = None
+        cdef list load_order = None
+        # Entities with the same components can be removed together. A dict
+        # finds numbers that are in the list twice.
+        for entity_id in dict.fromkeys(entity_ids):
+            entity = (
+                entity_manager.memory_index.zone_index
+                .get_component_from_index(entity_id))
+            if (<unsigned int*>entity.pointer)[0] == <unsigned int>-1:
+                continue
+            if load_order is None or entity._load_order != load_order:
+                load_order = entity._load_order[:]
+                group = []
+                groups.append((load_order, group))
+            group.append(entity_id)
+        for load_order, group in groups:
+            for name in reversed(load_order):
+                self._remove_components(system_manager.systems[
+                    system_manager.get_system_index(name)], group)
+            for entity_id in group:
+                entity = (
+                    entity_manager.memory_index.zone_index
+                    .get_component_from_index(entity_id))
+                if (<unsigned int*>entity.pointer)[0] != <unsigned int>-1:
+                    entity._load_order = []
+                    entity_manager.remove_entity(entity_id)
+
+    def _remove_waiting_entities(self):
+        '''Removes the entities of **timed_remove_entity**.'''
         original_ent_remove = self.entities_to_remove
         if len(original_ent_remove) == 0:
             return

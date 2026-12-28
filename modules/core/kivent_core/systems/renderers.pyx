@@ -864,6 +864,94 @@ cdef class Renderer(StaticMemGameSystem):
             pointer.entity_id, (<VertexModel>pointer.model)._name)
         super().remove_component(component_index)
 
+    cdef object fast_class(self):
+        '''This system has a fast way, see StaticMemGameSystem.'''
+        return Renderer
+
+    def create_components(self, list entity_ids, str zone, list args):
+        '''
+        Makes this component for many entities. If several entities in a row
+        have the same args, the model is only looked up for the first.
+        '''
+        self.last_args = None
+        try:
+            super().create_components(entity_ids, zone, args)
+        finally:
+            self.last_args = None
+            self.last_model = None
+
+    cdef VertexModel find_model(self, args, unsigned int* texkey):
+        '''
+        Finds or makes the model for the **args** of **init_component**, and
+        writes the key of the texture to **texkey**.
+        '''
+        cdef float w = 0., h = 0.
+        cdef bool copy = args.get('copy', False)
+        cdef ModelManager model_manager = self.get_model_manager()
+        texkey[0] = -1
+        texture_key = str(None)
+        if 'texture' in args:
+            texture_key = args['texture']
+            texkey[0] = texture_manager.get_texkey_from_name(texture_key)
+            w, h = texture_manager.get_size(texkey[0])
+        if 'size' in args:
+            w, h = args['size']
+        copy_name = args.get('copy_name', None)
+        model_key = args.get('model_key', None)
+        if model_key is None:
+            if copy_name is None:
+                copy_name = self.model_format + '_' + texture_key
+            model_key = model_manager.load_textured_rectangle(
+                self.model_format, w, h, texture_key, copy_name,
+                do_copy=copy)
+        elif copy:
+            model_key = model_manager.copy_model(model_key,
+                model_name=copy_name)
+        return model_manager._models[model_key]
+
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1:
+        '''The same as **init_component**, see StaticMemGameSystem.'''
+        cdef RenderStruct* component = <RenderStruct*>pointer
+        cdef ModelManager model_manager = self.get_model_manager()
+        cdef VertexModel model
+        cdef bool render = args.get('render', True)
+        # clear_component sets these, and they have to be right if we fail
+        component.entity_id = -1
+        component.model = NULL
+        if self.last_args is None or (
+                args is not self.last_args and args != self.last_args):
+            self.last_args = None
+            self.last_model = self.find_model(args, &self.last_texkey)
+            # Every copy needs its own model
+            if not args.get('copy', False):
+                self.last_args = args
+        model = self.last_model
+        component.model = <void*>model
+        component.renderer = <void*>self
+        component.texkey = self.last_texkey
+        component.render = render
+        component.sort_offset = args.get('sort_offset', 0.)
+        self._batch_entity(entity_id, component)
+        model_manager.register_entity_with_model(entity_id, self.system_id,
+            model._name)
+        component.entity_id = entity_id
+        return 0
+
+    cdef int wipe_component(self, void* pointer) except -1:
+        '''The same as **remove_component**, see StaticMemGameSystem.'''
+        cdef RenderStruct* component = <RenderStruct*>pointer
+        self._unbatch_entity(component.entity_id, component)
+        self.get_model_manager().unregister_entity_with_model(
+            component.entity_id, (<VertexModel>component.model)._name)
+        component.entity_id = -1
+        component.model = NULL
+        component.renderer = NULL
+        component.texkey = -1
+        component.render = 0
+        component.sort_offset = 0.
+        return 0
+
     def unbatch_entity(self, unsigned int entity_id):
         '''
         Python accessible function for unbatching the entity, the real work

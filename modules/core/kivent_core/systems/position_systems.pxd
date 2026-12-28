@@ -12,4 +12,7 @@ cdef class PositionComponent2D(MemComponent):
 
 
 cdef class PositionSystem2D(StaticMemGameSystem):
-    pass
+    cdef object fast_class(self)
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1
+    cdef int wipe_component(self, void* pointer) except -1

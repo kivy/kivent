@@ -120,5 +120,26 @@ cdef class PositionSystem2D(StaticMemGameSystem):
         pointer.x = 0.
         pointer.y = 0.
 
+    cdef object fast_class(self):
+        '''This system has a fast way, see StaticMemGameSystem.'''
+        return PositionSystem2D
+
+    cdef int write_component(self, void* pointer, unsigned int entity_id,
+        args) except -1:
+        '''The same as **init_component**, see StaticMemGameSystem.'''
+        cdef PositionStruct2D* component = <PositionStruct2D*>pointer
+        component.x = args[0]
+        component.y = args[1]
+        component.entity_id = entity_id
+        return 0
+
+    cdef int wipe_component(self, void* pointer) except -1:
+        '''The same as **clear_component**, see StaticMemGameSystem.'''
+        cdef PositionStruct2D* component = <PositionStruct2D*>pointer
+        component.entity_id = -1
+        component.x = 0.
+        component.y = 0.
+        return 0
+
 
 Factory.register('PositionSystem2D', cls=PositionSystem2D)

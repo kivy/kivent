@@ -67,10 +67,8 @@ a circle. For the other shapes, only `shape_type` and `shape_info` are different
 === "Line"
     ```python
     'shape_type': 'segment',
-    'shape_info': {'a': Vec2d(0, 0), 'b': Vec2d(400, 0), 'radius': 5, 'mass': 0}
+    'shape_info': {'a': (0, 0), 'b': (400, 0), 'radius': 5, 'mass': 0}
     ```
-
-    The two ends must be a `Vec2d`: `from cymunk import Vec2d`
 
 **A wall that never moves** has `'mass': 0` for the body and for the shape.
 

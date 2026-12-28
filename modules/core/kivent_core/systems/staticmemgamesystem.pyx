@@ -236,7 +236,7 @@ cdef class StaticMemGameSystem(GameSystem):
         duties to the IndexedMemoryZone. **clear_component** will be called
         prior to calling **free_slot** on the MemoryZone.'''
         cdef MemoryZone memory_zone = self.imz_components.memory_zone
-        cdef EntityManager entity_manager = self.gameworld.entity_manager
+        cdef EntityManager entity_manager = self.get_entity_manager()
         cdef unsigned int *pointer = <unsigned int*>memory_zone.get_pointer(
             component_index)
         cdef unsigned int entity_id = pointer[0]
@@ -413,7 +413,10 @@ cdef class ZonedAggregator:
             **memory_block**
         '''
         cdef unsigned int block_index = self.memory_block.add_data(1, zone_name)
-        cdef IndexedMemoryZone entities = self.gameworld.entities
+        if self.entities is None:
+            self.entities = self.gameworld.entities
+            self.system_manager = self.gameworld.system_manager
+        cdef IndexedMemoryZone entities = self.entities
         cdef unsigned int* entity = <unsigned int*>entities.get_pointer(
             entity_id)
         cdef unsigned int adjusted_index = block_index * self.count
@@ -424,7 +427,7 @@ cdef class ZonedAggregator:
         cdef str system_name
         cdef MemoryZone memory_zone
         cdef void** data = <void**>self.memory_block.data
-        cdef SystemManager system_manager = self.gameworld.system_manager
+        cdef SystemManager system_manager = self.system_manager
         cdef list systems = system_manager.systems
         for i, system_name in enumerate(self.system_names):
             pointer_loc = adjusted_index + i
@@ -557,7 +560,10 @@ cdef class ComponentPointerAggregator:
             **memory_block**
         '''
         cdef unsigned int block_index = self.memory_block.add_data(1)
-        cdef IndexedMemoryZone entities = self.gameworld.entities
+        if self.entities is None:
+            self.entities = self.gameworld.entities
+            self.system_manager = self.gameworld.system_manager
+        cdef IndexedMemoryZone entities = self.entities
         cdef unsigned int* entity = <unsigned int*>entities.get_pointer(
             entity_id)
         cdef unsigned int adjusted_index = block_index * self.count
@@ -568,7 +574,7 @@ cdef class ComponentPointerAggregator:
         cdef str system_name
         cdef MemoryZone memory_zone
         cdef void** data = <void**>self.memory_block.data
-        cdef SystemManager system_manager = self.gameworld.system_manager
+        cdef SystemManager system_manager = self.system_manager
         cdef list systems = system_manager.systems
         for i, system_name in enumerate(self.system_names):
             pointer_loc = adjusted_index + i

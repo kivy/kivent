@@ -4,6 +4,7 @@ from kivent_core.rendering.batching cimport BatchManager
 from kivent_core.rendering.vertex_format cimport KEVertexFormat
 from kivent_core.memory_handlers.membuffer cimport Buffer
 from kivent_core.rendering.model cimport VertexModel
+from kivent_core.managers.resource_managers cimport ModelManager
 from cpython cimport bool
 
 
@@ -42,7 +43,10 @@ cdef class Renderer(StaticMemGameSystem):
     cdef SortedMesh sorted_mesh
     cdef SortItem* sort_items
     cdef unsigned int sort_space
+    #: The ModelManager of **gameworld**, see **get_model_manager**.
+    cdef ModelManager _model_manager
 
+    cdef ModelManager get_model_manager(self)
     cdef int _sort_by_y(self) except -1
     cdef void* _batch_entity(self, unsigned int entity_id,
         RenderStruct* component_data) except NULL

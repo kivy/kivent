@@ -8,6 +8,8 @@ cdef class MemoryZone:
     #: Dict storing the MemoryPool for each zone. key is the index of the
     #: MemoryPool (the order in which it was initialized).
     cdef dict memory_pools
+    #: The same MemoryPool, in the order of their index.
+    cdef list pools
     #: List of tuples representing the start and ending indices of each
     #: individual MemoryPool.
     cdef list reserved_ranges

@@ -117,9 +117,12 @@ cdef class MemoryPool:
         Return:
             void*: Pointer to the data for that slot.
         '''
-        cdef MemoryBlock mem_block = self.get_memory_block_from_index(index)
-        cdef unsigned int slot_index = self.get_slot_index_from_index(index)
-        return mem_block.get_pointer(slot_index)
+        # The blocks lie next to each other in master_block, in their order
+        cdef size_t block_index = index // self.slots_per_block
+        cdef size_t slot_index = index % self.slots_per_block
+        return (<char*>self.master_block.data
+            + block_index*self.master_block.type_size
+            + slot_index*self.type_size)
 
     cdef unsigned int get_free_slot(self) except -1:
         '''Returns the first available slot in the pool. Use **get_pointer**

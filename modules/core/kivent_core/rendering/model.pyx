@@ -16,6 +16,7 @@ What is inside:
 
 cdef extern from "string.h":
     void *memcpy(void *dest, void *src, size_t n)
+    int memcmp(const void *a, const void *b, size_t n)
 from kivent_core.rendering.vertex_formats cimport VertexFormat4F, FormatConfig
 from kivent_core.rendering.vertex_formats import vertex_format_4f, vertex_format_7f
 from kivy.graphics.cgl cimport (GLfloat, GLbyte, GLubyte, GLint, GLuint,
@@ -557,6 +558,12 @@ cdef class VertexModel:
             normalized inside their texture.
 
         '''
+        cdef double[6] rectangle
+        rectangle[0] = width
+        rectangle[1] = height
+        rectangle[2], rectangle[3], rectangle[4], rectangle[5] = uvs
+        if self._is_rectangle(rectangle):
+            return
         self.vertex_count = 4
         self.index_count = 6
         self.indices = [0, 1, 2, 2, 3, 0]
@@ -575,6 +582,26 @@ cdef class VertexModel:
         vertex4 = self[3]
         vertex4.pos = [w, -h]
         vertex4.uvs = [u1, v0]
+        self._rectangle = rectangle
+        self._rectangle_vertices = (<char*>self.vertices_block.data)[
+            :4*self._format_config._size]
+
+    cdef bint _is_rectangle(self, double* rectangle) except -1:
+        '''
+        True if the model still is exactly what **set_textured_rectangle** made
+        from the same values. Every new entity with a texture asks for this.
+        '''
+        cdef GLushort* indices
+        if (self._rectangle_vertices is None or self._vertex_count != 4
+                or self._index_count != 6):
+            return False
+        indices = <GLushort*>self.indices_block.data
+        return (memcmp(self._rectangle, rectangle, 6*sizeof(double)) == 0
+            and indices[0] == 0 and indices[1] == 1 and indices[2] == 2
+            and indices[3] == 2 and indices[4] == 3 and indices[5] == 0
+            and memcmp(self.vertices_block.data,
+                <char*>self._rectangle_vertices,
+                4*self._format_config._size) == 0)
 
     @property
     def vertices(self):

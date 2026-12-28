@@ -2,6 +2,7 @@ from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
 from kivent_core.systems.gamesystem cimport GameSystem
 from kivent_core.memory_handlers.block cimport MemoryBlock
 from kivent_core.memory_handlers.zonedblock cimport ZonedBlock
+from kivent_core.managers.system_manager cimport SystemManager
 from cpython cimport bool
 
 
@@ -35,6 +36,9 @@ cdef class ZonedAggregator:
     cdef dict entity_block_index
     #: Reference to the GameWorld for access to entities and system_manager.
     cdef object gameworld
+    #: Both are taken from **gameworld** when the first entity is added.
+    cdef IndexedMemoryZone entities
+    cdef SystemManager system_manager
     #: The systems that components will be retrieved from per entity.
     cdef list system_names
 
@@ -52,6 +56,9 @@ cdef class ComponentPointerAggregator:
     cdef MemoryBlock memory_block
     #: Reference to the GameWorld for access to entities and system_manager.
     cdef object gameworld
+    #: Both are taken from **gameworld** when the first entity is added.
+    cdef IndexedMemoryZone entities
+    cdef SystemManager system_manager
     #: The number of systems being tracked by this aggregator.
     cdef unsigned int count
     #: The number of entitys data can be collected from summing all zones. The

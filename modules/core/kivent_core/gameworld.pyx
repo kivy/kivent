@@ -474,7 +474,10 @@ class GameWorld(Widget):
         keep track of Entities linked in this way on your own.
         '''
         cdef unsigned int entity_id = self.get_entity(zone)
-        cdef Entity entity = self.entities[entity_id]
+        cdef EntityManager entity_manager = self.entity_manager
+        cdef Entity entity = (
+            entity_manager.memory_index.zone_index.get_component_from_index(
+                entity_id))
         entity.load_order = list(component_order)
         cdef SystemManager system_manager = self.system_manager
         entity.system_manager = system_manager
@@ -484,8 +487,8 @@ class GameWorld(Widget):
         if debug:
             debug_str = 'KivEnt: Entity {entity_id} created with components: '
         for component in component_order:
-            system = system_manager[component]
             system_id = system_manager.get_system_index(component)
+            system = system_manager.systems[system_id]
             component_args = components_to_use[component]
             if isinstance(component_args, Entity):
                 entity_to_copy = component_args
@@ -530,8 +533,10 @@ class GameWorld(Widget):
         nothing.
         '''
 
-        cdef Entity entity = self.entities[entity_id]
         cdef EntityManager entity_manager = self.entity_manager
+        cdef Entity entity = (
+            entity_manager.memory_index.zone_index.get_component_from_index(
+                entity_id))
         cdef SystemManager system_manager = self.system_manager
         cdef GameSystem system
         # The first slot is <unsigned int>-1 if the entity is not active.
@@ -540,11 +545,13 @@ class GameWorld(Widget):
             return
         entity._load_order.reverse()
         load_order = entity._load_order
+        cdef unsigned int* components = <unsigned int*>entity.pointer
+        cdef unsigned int system_index
         for system_name in load_order:
-            system = system_manager[system_name]
+            system_index = system_manager.get_system_index(system_name)
+            system = system_manager.systems[system_index]
             if entity_id not in system.copied_components:
-                system_manager[system_name].remove_component(
-                    entity.get_component_index(system_name))
+                system.remove_component(components[system_index+1])
             else:
                 del system.copied_components[entity_id]
             if debug:

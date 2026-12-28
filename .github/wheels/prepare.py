@@ -74,8 +74,9 @@ def main(cymunk, *options):
         text = re.sub(r'^(name = "[\w-]+)==[^"]*"', r'\1"', text, flags=re.M)
         if release:
             # These folders are only there in the repository.
-            text = re.sub(r'^\[tool\.uv\.sources\](\r?\n.+)+\r?\n', '', text,
-                          flags=re.M)
+            # The part ends at the empty line, also with Windows line endings.
+            text = re.sub(r'^\[tool\.uv\.sources\](\r?\n[^\r\n]+)+\r?\n', '',
+                          text, flags=re.M)
         if 'name = "kivent"' in text:  # Nothing to compile
             return text
         return re.sub(r'^requires = \[\r?\n', lambda m: m[0] + WINDOWS, text,

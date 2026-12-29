@@ -146,6 +146,9 @@ cdef class EntityManager(GameManager):
         cdef unsigned int new_id = memory_zone.get_free_slot(zone)
         self.clear_entity(new_id)
         self.set_entity_active(new_id)
+        cdef Entity entity = memory_index.zone_index.get_component_from_index(
+            new_id)
+        entity._times_used += 1
         return new_id
 
     def get_entity_entry(self, entity_id):

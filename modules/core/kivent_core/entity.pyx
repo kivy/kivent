@@ -94,6 +94,16 @@ cdef class Entity(MemComponent):
         return self._id
 
     @property
+    def times_used(self):
+        '''
+        unsigned int: How many entities had this entity_id until now. An
+        entity_id is used again after its entity was removed. If a system
+        remembers an entity for longer, it should remember this number as
+        well: if it is different now, the entity_id belongs to somebody else.
+        '''
+        return self._times_used
+
+    @property
     def load_order(self):
         '''
         list: The load order is the order in which GameSystem components should

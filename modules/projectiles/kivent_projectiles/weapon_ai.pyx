@@ -47,18 +47,17 @@ cdef class WeaponAIComponent:
 
     @property
     def target_id(self):
-        '''unsigned int: The entity to shoot at.'''
+        '''
+        unsigned int: The entity to shoot at. <unsigned int>-1 means none, and
+        it is set to that when the target was removed.
+        '''
         cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
         return data.target_id
 
     @target_id.setter
     def target_id(self, value):
         cdef WeaponAIStruct* data = <WeaponAIStruct*>self.pointer
-        # None and -1 both mean that there is no target
-        if value is None or value == -1:
-            data.target_id = <unsigned int>-1
-        else:
-            data.target_id = value
+        (<WeaponAISystem>data.system).set_target(data, value)
 
     @property
     def line_of_sight(self):
@@ -127,6 +126,27 @@ cdef class WeaponAISystem(StaticMemGameSystem):
     be the system itself, not a proxy such as an id in a kv file.
     '''
 
+    cdef void set_target(self, WeaponAIStruct* component,
+                         object target_id) except *:
+        '''
+        Sets the target, and remembers which entity has this entity_id now. It
+        can belong to another one after the target was removed, often to the
+        next bullet.
+
+        Args:
+            component (WeaponAIStruct*): The component that gets the target.
+
+            target_id (unsigned int): The entity to shoot at. None and -1 both
+            mean that there is no target.
+        '''
+        cdef Entity target
+        if target_id is None or target_id == -1:
+            component.target_id = <unsigned int>-1
+        else:
+            target = self.gameworld.entities[target_id]
+            component.target_id = target_id
+            component.target_times_used = target._times_used
+
     def init_component(self, unsigned int component_index, 
                        unsigned int entity_id, str zone, dict args):
         '''
@@ -150,11 +170,8 @@ cdef class WeaponAISystem(StaticMemGameSystem):
         component.team = args.get('team', -1)
         component.active = args.get('active', True)
         component.cone_size = args.get('cone_size', 10.)
-        target_id = args.get('target_id')
-        if target_id is None or target_id == -1:
-            component.target_id = <unsigned int>-1
-        else:
-            component.target_id = target_id
+        component.system = <void*>self
+        self.set_target(component, args.get('target_id'))
         return self.entity_components.add_entity(entity_id, zone)
 
 
@@ -196,11 +213,12 @@ cdef class WeaponAISystem(StaticMemGameSystem):
                 continue
             target_entity = entities[ai_component.target_id]
             # system_manager is None if there never was an entity with this id
-            if (target_entity.system_manager is None
+            if (target_entity._times_used != ai_component.target_times_used
+                    or target_entity.system_manager is None
                     or target_entity.get_component_index('cymunk_physics')
                     == <unsigned int>-1):
-                # The target was removed, forget it before its entity_id is
-                # used again.
+                # The target was removed. Its entity_id can already belong to
+                # another entity.
                 ai_component.target_id = <unsigned int>-1
                 continue
             if not ai_component.active:

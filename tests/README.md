@@ -1,7 +1,7 @@
 # Tests
 
 These tests check that KivEnt gives the right results: entities, physics, steering,
-dragging, maps, particles and weapons.
+dragging, maps, particles, weapons, sounds and music.
 
 Install KivEnt from this folder first, see
 [Build it yourself](https://github.com/kivy/kivent#build-it-yourself). Then:

@@ -1,8 +1,15 @@
 """Health, weapons, bullets, and weapons that shoot by themselves."""
 import math
+from types import SimpleNamespace
 
 import pytest
+from kivent_core.managers import sound_manager
 from kivent_projectiles.weapons import TooManyWeapons
+
+try:
+    from kivy.core.audio_output import Sound
+except ImportError:     # Kivy 2
+    from kivy.core.audio import Sound
 
 SINGLESHOT, MISSLE, MULTISHOT = 1, 2, 3
 TARGET = 50
@@ -301,3 +308,51 @@ def test_shooter_is_removed_before_the_bullet_hits(world, arm):
     world.gameworld.remove_entity(ship.entity_id)
     world.run(1)
     assert target.combat_stats.health == 88
+
+
+class Ears:
+    """Says how loud a sound is, from where the player is"""
+
+    def __init__(self):
+        self.places = []
+
+    def get_distance_from_player_scalar(self, position, max_distance):
+        self.places.append((round(position[0]), round(position[1])))
+        return .5
+
+
+def test_sounds(world, arm, monkeypatch):
+    """A shot, a hit, and both sounds of reloading"""
+    played = []
+
+    class Silent(Sound):
+        def play(self):
+            played.append((self.source, self.volume))
+
+    monkeypatch.setattr(sound_manager, 'SoundLoader', SimpleNamespace(
+        load=lambda path: Silent(source=path)))
+    sounds = world.gameworld.sound_manager
+    sounds.sound_volume = 1
+    numbers = {name: sounds.load_sound(name, name, track_count=1)
+               for name in ('other', 'fire', 'hit', 'begin', 'end')}
+    ears = Ears()
+    world['projectiles'].player_system = ears
+    world['projectile_weapons'].player_system = ears
+    ship = arm(clip_size=1, ammo_count=1, reload_time=.5,
+               fire_sound=numbers['fire'], reload_begin_sound=numbers['begin'],
+               reload_end_sound=numbers['end'])
+    world.add_ball(100, 0, collision_type=TARGET, combat_stats={})
+
+    fire(world, ship)
+    bullet, = find_bullets(world)
+    bullet.projectiles.hit_sound = numbers['hit']
+    assert played == [('fire', .5)]
+    world.run(.5)
+    assert played[1:] == [('hit', .5)]
+    fire(world, ship)
+    assert played[2:] == [('begin', .5)]
+    world.run(.6)
+    assert played[3:] == [('end', .5)]
+    # The hit is where the bullet was, and the others are at the ship
+    assert ears.places[0] == ears.places[2] == ears.places[3] == (0, 0)
+    assert 80 < ears.places[1][0] < 100

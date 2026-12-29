@@ -786,18 +786,17 @@ cdef class SteeringAIComponent:
 
     @property
     def target_id(self):
-        '''unsigned int: The entity to follow. <unsigned int>-1 means none.'''
+        '''
+        unsigned int: The entity to follow. <unsigned int>-1 means none, and
+        it is set to that when the target was removed.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.target_id
 
     @target_id.setter
     def target_id(self, value):
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
-        # None and -1 both mean that there is no target
-        if value is None or value == -1:
-            data.target_id = <unsigned int>-1
-        else:
-            data.target_id = value
+        (<SteeringAISystem>data.system).set_target(data, value)
 
     @property
     def desired_angle(self):
@@ -990,11 +989,8 @@ cdef class SteeringAISystem(StaticMemGameSystem):
         cdef SteeringAIStruct* component = <SteeringAIStruct*>(
             memory_zone.get_pointer(component_index))
         component.entity_id = entity_id
-        target = args.get('target')
-        if target is None or target == -1:
-            component.target_id = <unsigned int>-1
-        else:
-            component.target_id = target
+        component.system = <void*>self
+        self.set_target(component, args.get('target'))
         component.desired_angle = args.get('desired_angle', radians(180.))
         component.desired_distance = args.get('desired_distance', 250.)
         component.angle_variance = args.get('angle_variance', radians(45.))
@@ -1005,6 +1001,26 @@ cdef class SteeringAISystem(StaticMemGameSystem):
         component.query_radius = args.get('query_radius', 150.)
         component.recalculate_time = args.get('recalculate_time', 30.)
         return self.entity_components.add_entity(entity_id, zone)
+
+    cdef void set_target(self, SteeringAIStruct* component,
+                         object target_id) except *:
+        '''
+        Sets the target, and remembers which entity has this entity_id now. It
+        can belong to another one after the target was removed.
+
+        Args:
+            component (SteeringAIStruct*): The component that gets the target.
+
+            target_id (unsigned int): The entity to follow. None and -1 both
+            mean that there is no target.
+        '''
+        cdef Entity target
+        if target_id is None or target_id == -1:
+            component.target_id = <unsigned int>-1
+        else:
+            target = self.gameworld.entities[target_id]
+            component.target_id = target_id
+            component.target_times_used = target._times_used
 
     cdef cpVect calculate_avoid_vector(self, list obstacles,
                                        PhysicsStruct* entity_physics,
@@ -1105,11 +1121,12 @@ cdef class SteeringAISystem(StaticMemGameSystem):
             if ai_component.target_id != <unsigned int>-1:
                 target_entity = entities[ai_component.target_id]
                 # system_manager is None if there never was an entity with this id
-                if (target_entity.system_manager is None
+                if (target_entity._times_used != ai_component.target_times_used
+                        or target_entity.system_manager is None
                         or target_entity.get_component_index('cymunk_physics')
                         == <unsigned int>-1):
-                    # The target was removed, forget it before its entity_id
-                    # is used again.
+                    # The target was removed. Its entity_id can already belong
+                    # to another entity.
                     ai_component.target_id = <unsigned int>-1
             if ai_component.target_id != <unsigned int>-1:
                 target_physics = target_entity.cymunk_physics

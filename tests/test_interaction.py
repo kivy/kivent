@@ -4,11 +4,7 @@ import pytest
 STEERING = {'turn_speed': 10, 'stability': 900000, 'max_force': 200000,
             'speed': 150, 'arrived_radius': 50}
 # A body falls asleep after 5 seconds without moving
-RESTS = [
-    1,
-    pytest.param(7, marks=pytest.mark.xfail(
-        strict=False, reason='needs kivy/kivent#335')),
-]
+RESTS = [1, 7]
 
 
 class Finger:

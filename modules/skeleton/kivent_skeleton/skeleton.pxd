@@ -38,6 +38,10 @@ cdef class Skeleton:
     cdef readonly dict areas
     cdef list area_names
     cdef list old_moves
+    # Only for a character from another program, see SkeletonSystem.load_rig
+    cdef readonly object rig
+    cdef readonly list skins
+    cdef readonly list notes
     cdef int bone_count
     cdef int part_count
     cdef int area_count
@@ -100,6 +104,9 @@ cdef class SkeletonComponent(MemComponent):
 
 cdef class SkeletonSystem(StaticMemGameSystem):
     cdef readonly dict skeletons
+    # For every character from load_rig: its skin, and the parts it shows
+    cdef dict outfits
+    cdef object dress(self, SkeletonStruct* data)
     cdef SkeletonStruct* find(self, unsigned int entity_id) except NULL
     cdef void start(self, SkeletonStruct* data, Move move, float blend,
         float rate) noexcept

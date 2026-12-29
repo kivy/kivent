@@ -157,6 +157,10 @@ work together: a move that you load later is added, or replaces the one with the
 | A file for every move | Making a game: you change one move without touching the others |
 | All in the skeleton file | Sharing a character: one file has everything but the pictures |
 
+!!! tip "Do you want to use the mouse?"
+    You can also make the bones and the moves in a program, and
+    [open its file in KivEnt](rigs.md).
+
 ## Make a character
 
 ```python

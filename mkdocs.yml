@@ -118,6 +118,7 @@ nav:
       - Maps: guides/maps.md
       - Weapons and bullets: guides/projectiles.md
       - Characters made of bones: guides/skeleton.md
+      - Characters from Rigby2D: guides/rigs.md
       - Memory and zones: guides/memory.md
       - Fast Python: guides/fast_python.md
   - Examples: examples.md

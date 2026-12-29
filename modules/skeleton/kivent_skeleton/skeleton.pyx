@@ -18,6 +18,7 @@ from math import cos as pcos, sin as psin, degrees, pi, radians
 
 from cpython.mem cimport PyMem_Free, PyMem_Malloc
 from kivy.factory import Factory
+from kivy.logger import Logger
 from kivy.properties import (
     BooleanProperty, ListProperty, NumericProperty, ObjectProperty,
     StringProperty)
@@ -274,6 +275,8 @@ cdef class Skeleton:
         self.bones = {}
         self.moves = {}
         self.old_moves = []
+        self.rig = None
+        self.skins, self.notes = [], []
         self.bone_count = len(bones)
         self.part_count = len(parts)
         for i, bone in enumerate(bones):
@@ -451,6 +454,7 @@ cdef class SkeletonSystem(StaticMemGameSystem):
 
     def __init__(self, **kwargs):
         self.skeletons = {}
+        self.outfits = {}
         super().__init__(**kwargs)
 
     def load_skeleton(self, str name, data):
@@ -490,6 +494,81 @@ cdef class SkeletonSystem(StaticMemGameSystem):
             f'skeleton_{name}', indices=indices, vertices=vertices)
         self.skeletons[name] = skeleton
         return skeleton
+
+    def load_rig(self, str name, file):
+        """
+        Adds a character that was made in another program, together with its
+        pictures and all its moves. It finds out by itself which program the
+        file is from. Now it knows Rigby2D.
+
+        Pictures that change during a move, such as a sword, change by
+        themselves.
+
+        Args:
+            name (str): Name of the skeleton.
+
+            file (path): The exported JSON file. For Rigby2D, the .atlas has to
+            be next to it, with the same name.
+
+        Return:
+            Skeleton: Its 'moves' and 'skins' tell what you can use, and its
+            'notes' what KivEnt can't show.
+        """
+        from kivent_skeleton.rigs import read_rig
+        if name in self.skeletons:
+            raise ValueError(f'There already is a skeleton {name!r}')
+        rig = read_rig(file, name)
+        for page in rig.atlas:
+            if page in texture_manager.loaded_textures:
+                raise ValueError(f'{name}: there already is a picture {page}. '
+                                 'Export it with another name.')
+        texture_manager.load_atlas(rig.atlas, 'dict', str(rig.file.parent))
+        cdef Skeleton skeleton = self.load_skeleton(
+            name, {**rig.skeleton, 'moves': rig.moves})
+        skeleton.rig = rig
+        skeleton.skins = ['default', *rig.skins]
+        skeleton.notes = rig.notes
+        if rig.notes:
+            Logger.warning('KivEnt: %s: this can not be shown: %s', name,
+                           '; '.join(rig.notes))
+        return skeleton
+
+    def wear(self, unsigned int entity_id, str skin='default'):
+        """
+        Puts other clothes on a character from **load_rig**.
+
+        Args:
+            entity_id (unsigned int): The character.
+
+            skin (str): One of the 'skins' of its skeleton.
+        """
+        cdef SkeletonStruct* data = self.find(entity_id)
+        cdef Skeleton skeleton = <Skeleton>data.skeleton
+        if skin not in skeleton.skins:
+            raise ValueError(f'{skeleton.name}: there is no skin {skin!r}, '
+                             f'only {skeleton.skins}')
+        self.outfits[entity_id][0] = skin
+        self.dress(data)
+        self.place_bones(data, 0.)
+
+    cdef object dress(self, SkeletonStruct* data):
+        """Shows the pictures that belong to this moment of the move"""
+        cdef Skeleton skeleton = <Skeleton>data.skeleton
+        cdef list outfit = self.outfits[data.entity_id]
+        cdef Move move = <Move>data.move
+        cdef float time = data.time
+        cdef int p
+        if move.loop and time < 0:      # It plays backwards
+            time += move.length
+        now = skeleton.rig.seen(move.name, time, outfit[0])
+        if now is outfit[1]:
+            return
+        # Only what changes, so what show has done stays
+        for p in range(skeleton.part_count):
+            part = skeleton.part_names[p]
+            if (part in now) != (part in outfit[1]):
+                data.hidden[p] = part not in now
+        outfit[1] = now
 
     def add_character(self, str skeleton, position, str move, facing=1,
                       scale=1., zone='general'):
@@ -537,6 +616,9 @@ cdef class SkeletonSystem(StaticMemGameSystem):
         data.move = <void*>move
         for p in range(skeleton.part_count):
             data.hidden[p] = skeleton.hidden[p]
+        if skeleton.rig is not None:
+            self.outfits[entity_id] = ['default', skeleton.rig.shown()]
+            self.dress(data)
         move.sample(0., data.pose)
         self.place_bones(data, 0.)
         self.entity_components.add_entity(entity_id, zone)
@@ -555,6 +637,7 @@ cdef class SkeletonSystem(StaticMemGameSystem):
         cdef SkeletonStruct* data = <SkeletonStruct*>(
             memory_zone.get_pointer(component_index))
         cdef str model = (<VertexModel>data.model)._name
+        self.outfits.pop(data.entity_id, None)
         self.entity_components.remove_entity(data.entity_id)
         super().remove_component(component_index)
         self.gameworld.model_manager.unload_model(model)
@@ -871,6 +954,8 @@ cdef class SkeletonSystem(StaticMemGameSystem):
                     move = <Move>data.move
             elif move.loop:
                 data.time = fmodf(data.time, move.length)
+            if (<Skeleton>data.skeleton).rig is not None:
+                self.dress(data)
             move.sample(data.time, pose)
             pose[TRAVEL] *= data.rate
             data.blend_time += dt

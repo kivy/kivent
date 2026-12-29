@@ -47,6 +47,9 @@ the message: `'destruction_callback': self.on_dead`. It gets the number of the e
 5. It hits something. [Cymunk](cymunk.md#do-something-on-a-bump) tells `ProjectileSystem`, and that
    takes health from both.
 
+A bullet has as much health as damage. If two bullets of different ships hit each other, each one
+loses the damage of the other one. So the strong bullet flies on, and the weak one is gone.
+
 For bullets and weapons you first make a **template**: the plan of one kind. These jobs do it:
 
 - [`register_projectile_template`](../reference/projectiles.md#ProjectileSystem.register_projectile_template)

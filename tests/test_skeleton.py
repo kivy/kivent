@@ -113,6 +113,35 @@ def test_mistakes_in_a_skeleton(bones, words):
         Skeleton('s', {'bones': bones, 'parts': []})
 
 
+def test_moves_in_the_file_of_the_skeleton(world, picture, tmp_path):
+    def turn(angle):
+        return {'poses': [{'time': 0, 'angles': {'a': angle}}]}
+
+    file = tmp_path / 'stick.json'
+    file.write_text(json.dumps({
+        'bones': [{'name': 'a'}],
+        'parts': [{'bone': 'a', 'image': picture, 'width': 9, 'height': 9}],
+        'moves': {'up': turn(90), 'back': turn(180)}}))
+    skeleton = world['skeleton'].load_skeleton('stick', str(file))
+    assert list(skeleton.moves) == ['up', 'back']
+    body = add(world, 'up', skeleton='stick').skeleton
+    assert body.point_on('a', 10) == pytest.approx((0, 10), abs=1e-4)
+    # A move from a file of its own is added, or replaces the first one
+    for name, angle in ('new', 0), ('back', 270):
+        move = tmp_path / f'{name}.json'
+        move.write_text(json.dumps(turn(angle)))
+        skeleton.load_move(move)
+    assert list(skeleton.moves) == ['up', 'back', 'new']
+    body = add(world, 'back', skeleton='stick').skeleton
+    assert body.point_on('a', 10) == pytest.approx((0, -10), abs=1e-4)
+
+
+def test_a_mistake_in_a_move_of_the_skeleton():
+    with pytest.raises(ValueError, match='no bone'):
+        Skeleton('s', {'bones': [{'name': 'a'}], 'parts': [], 'moves': {
+            'wag': {'poses': [{'time': 0, 'angles': {'tail': 1}}]}}})
+
+
 def test_parts_have_to_be_in_one_atlas(world, picture, robot_pictures):
     part = {'bone': 'a', 'width': 1, 'height': 1}
     for parts, words in (

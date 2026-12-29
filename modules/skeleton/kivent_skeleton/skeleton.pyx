@@ -259,6 +259,9 @@ cdef class Skeleton:
         'areas' (list): Optional. A dict for every touch area, with 'name',
         'bone', 'start' and 'end', which are its x seen from the bone,
         'radius', and optionally 'y'. See SkeletonSystem.touch.
+
+        'moves' (dict): Optional. The moves by their names, see Move. You can
+        add more with add_move and load_move.
     """
 
     def __init__(self, str name, dict data):
@@ -312,6 +315,9 @@ cdef class Skeleton:
             self.area_end[i] = area['end']
             self.area_y[i] = area.get('y', 0.)
             self.area_radius[i] = area['radius']
+
+        for move_name, move in data.get('moves', {}).items():
+            self.add_move(move_name, move)
 
     def add_move(self, str name, dict data):
         """

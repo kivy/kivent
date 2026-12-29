@@ -25,7 +25,7 @@ Until KivEnt 3 is on PyPI, add the address of the [test builds](../install.md).
 |---|---|
 | An atlas | One picture with all the parts of the body |
 | A skeleton file | Where the bones are, and which picture is on which bone |
-| Move files | One for every move, such as `walk.json` |
+| Moves | A file for every move, such as `walk.json`, or all of them in the skeleton file |
 
 ## The systems
 
@@ -123,6 +123,39 @@ A move can also have these words:
 | `length` | Only for a loop: after how many seconds it starts again. |
 | `travel` | How fast the character moves forward, in pixels per second. |
 | `start` | Where a loop begins when it follows another move, in seconds. |
+
+### All moves in the skeleton file
+
+You don't need a file for every move. You can also write the moves into the skeleton file, under
+`moves`, each with its name:
+
+```json
+{
+ "bones": [{"name": "body"}, {"name": "arm", "parent": "body", "y": 80}],
+ "parts": [{"bone": "arm", "image": "robot_arm", "width": 26, "height": 60}],
+ "moves": {
+  "stand": {"poses": [{"time": 0}]},
+  "wave": {
+   "poses": [
+    {"time": 0},
+    {"time": 0.4, "angles": {"arm": 120}},
+    {"time": 0.8}
+   ]
+  }
+ }
+}
+```
+
+- `stand` has only one pose, so the robot stands still.
+- `wave` lifts the arm and takes it down again.
+
+`load_skeleton` reads them together with the bones, so you don't need `load_move` for them. Both ways
+work together: a move that you load later is added, or replaces the one with the same name.
+
+| | Good for |
+|---|---|
+| A file for every move | Making a game: you change one move without touching the others |
+| All in the skeleton file | Sharing a character: one file has everything but the pictures |
 
 ## Make a character
 

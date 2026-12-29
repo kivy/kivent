@@ -83,6 +83,7 @@ sounds.play('jump', volume=.5)
 - KivEnt loads each sound 4 times, so you can hear it 4 times at once. Do you only need it once?
   `track_count=1`
 - So never load a sound for each monster! Load it one time, and let all monsters use the name.
+- You hear nothing? Look at the log. If the file isn't there, it says `There is no sound file`.
 
 ## Music
 

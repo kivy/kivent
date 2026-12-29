@@ -136,9 +136,12 @@ After you change the code, build and test it with:
 ```bash
 scripts/install_all.sh
 scripts/test_all.sh
+python -m pip install pytest
+python -m pytest tests
 ```
 
-The second script opens every example for a few seconds.
+The second script opens every example for a few seconds. The [tests](tests) check
+that the results are right, and take only a moment.
 
 The documentation is in [`docs`](docs), and the lessons are made by a script in
 [`scripts/lessons`](scripts/lessons). To see the pages while you change them:

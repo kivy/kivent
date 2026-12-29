@@ -205,8 +205,8 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         **add_collision_handler**.
 
         Args:
-            type_name (str): Name for the type. It can be looked up in
-            collision_type_index.
+            type_name (str): Name for the type. **add_collision_handler** also
+            accepts this name.
 
         Return:
             int: The new collision_type.
@@ -216,16 +216,16 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         self.collision_type_count += 1
         return count
 
-    def add_collision_handler(self, int type_a, int type_b, begin_func=None,
+    def add_collision_handler(self, type_a, type_b, begin_func=None,
                               pre_solve_func=None, post_solve_func=None,
                               separate_func=None):
         '''
         Args:
-            type_a (int): the collision_type for the first Shape in the
-            collision
+            type_a (int or str): the collision_type for the first Shape in the
+            collision, or its name from **register_collision_type**
 
-            type_b (int): the collision_type for the second Shape in the
-            collision
+            type_b (int or str): the collision_type for the second Shape in the
+            collision, or its name
 
         Kwargs:
 
@@ -479,8 +479,8 @@ cdef class CymunkPhysics(StaticMemGameSystem):
                 elif a_shape['shape_type'] == 'segment':
                     moment += cymunk.moment_for_segment(
                         shape_info['mass'],
-                        shape_info['a'],
-                        shape_info['b'])
+                        Vec2d(shape_info['a']),
+                        Vec2d(shape_info['b']))
         if args['mass'] == 0:
             body = Body(None, None)
         else:

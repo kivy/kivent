@@ -85,6 +85,15 @@ jobs:
             --extra-index-url https://kivy.org/downloads/simple/ \
             "kivy>=3.0.0.dev0,<4"
 
+      - name: Run the tests
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_AUDIODRIVER: dummy
+        run: |
+          python -m pip install pytest
+          xvfb-run -a -s '-screen 0 1280x1024x24' \
+            python -m pytest -v tests
+
       - name: Check what is drawn in front
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'

@@ -659,7 +659,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
 
 
         system_comp.cooldown += weapon.rate_of_fire
-        weapon.in_clip -= weapon.barrel_count
+        weapon.in_clip = max(0, weapon.in_clip - weapon.barrel_count)
         system_comp.firing = 0
         body = physics_comp.body
         for c in range(weapon.shot_count):
@@ -698,7 +698,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
 
 
         system_comp.cooldown += weapon.rate_of_fire
-        weapon.in_clip -= weapon.barrel_count
+        weapon.in_clip = max(0, weapon.in_clip - weapon.barrel_count)
         system_comp.firing = 0
         body = physics_comp.body
         for c in range(weapon.shot_count):
@@ -768,7 +768,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
                 system_comp.firing = 0
                 weapon.current_shot = 0
                 system_comp.cooldown += weapon.rate_of_fire
-                weapon.in_clip -= weapon.barrel_count
+                weapon.in_clip = max(0, weapon.in_clip - weapon.barrel_count)
 
     def update(self, float dt):
         '''
@@ -818,7 +818,7 @@ cdef class ProjectileWeaponSystem(StaticMemGameSystem):
                 system_comp.cooldown += .5 + weapon.rate_of_fire
                 system_comp.firing = 0
             if system_comp.firing and system_comp.cooldown <= threshold:
-                if weapon.in_clip == 0 and not system_comp.reloading:
+                if weapon.in_clip <= 0 and not system_comp.reloading:
                     system_comp.cooldown += weapon.reload_time
                     system_comp.reloading = 1
                     system_comp.firing = 0

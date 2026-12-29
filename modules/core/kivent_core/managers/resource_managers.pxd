@@ -8,6 +8,7 @@ cdef class TextureManager(GameManager):
     cdef dict _groups
     cdef dict _key_index
     cdef dict _texkey_index
+    cdef dict _atlas_pictures
     cdef int _key_count
 
 cdef class ModelManager(GameManager):

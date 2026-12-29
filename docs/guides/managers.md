@@ -29,7 +29,7 @@ texture_manager.load_atlas('assets/people.atlas')      # many pictures in one fi
 
 - The name of a picture is the name of the file, without `.png`.
 - Two pictures can't have the same name. You get a `KeyError`. That also happens if you load the
-  same file again.
+  same picture again. Loading the same atlas again is fine: KivEnt uses the one it already has.
 - For pixel pictures, add `mag_filter='nearest'`. Then they stay sharp when they are big.
 - How big is it? `texture_manager.get_size_by_name('star')`
 

@@ -11,9 +11,31 @@ except ImportError:     # Kivy 2
     from kivy.core.audio import SoundLoader
 from kivy._event cimport EventDispatcher
 from kivy.clock import Clock
+from kivy.logger import Logger
 from kivy.properties import NumericProperty, StringProperty, BooleanProperty
+from kivy.resources import resource_find
 from random import choice, uniform
 from kivent_core.managers.game_manager cimport GameManager
+
+def load_file(file_address):
+    '''
+    Loads a sound with Kivy. If that isn't possible, there is a warning in the
+    log. The game goes on without this sound, because a computer may not be
+    able to play sounds at all.
+
+    Args:
+        file_address (str): Location of the file.
+
+    Return:
+        Sound: The Kivy sound, or None if Kivy can't load it.
+    '''
+    sound = SoundLoader.load(file_address)
+    if '://' not in file_address and resource_find(file_address) is None:
+        Logger.warning(f'KivEnt: There is no sound file {file_address}')
+    elif sound is None:
+        Logger.warning(f"KivEnt: Can't load the sound {file_address}")
+    return sound
+
 
 cdef class SoundManager(GameManager):
     '''
@@ -68,7 +90,8 @@ cdef class SoundManager(GameManager):
         Loads a music track under the provided name from the provided address.
         The entry into **music_dict** will be a dict containing both the track
         object loaded by SoundLoader and the file_address, found under those 
-        keys.
+        keys. If the file can't be loaded, the track is None, and playing it
+        is silent.
 
         Args:
             track_name (string): Name to load music under.
@@ -80,8 +103,9 @@ cdef class SoundManager(GameManager):
             as provided arg.
 
         '''
-        track = SoundLoader.load(file_address)
-        track.bind(on_stop=self.on_track_stop)
+        track = load_file(file_address)
+        if track is not None:
+            track.bind(on_stop=self.on_track_stop)
         self.music_dict[track_name] = {
             'file_address': file_address,
             'track': track
@@ -115,11 +139,16 @@ cdef class SoundManager(GameManager):
         self.current_track = None
         if self.loop_music:
             self._next_track = Clock.schedule_once(
-                lambda dt: self.play_track(
-                    choice(list(self.music_dict.keys()))),
-                uniform(0., self.max_wait_for_music)
-                )
-            
+                self._play_next_track, uniform(0., self.max_wait_for_music))
+
+    def _play_next_track(self, dt):
+        '''Plays a random track, unless **loop_music** was turned off.'''
+        self._next_track = None
+        if self.loop_music:
+            self.play_track(choice([
+                name for name, data in self.music_dict.items()
+                if data['track'] is not None]))
+
     def on_music_volume(self, instance, value):
         '''
         Callback called when music_volume is changed, will change volume for
@@ -151,6 +180,8 @@ cdef class SoundManager(GameManager):
         '''
         track = self.music_dict[track_name]['track']
         self.stop_current_track()
+        if track is None:
+            return
         track.volume = self.music_volume
         track.play()
         self.current_track = track_name
@@ -183,6 +214,7 @@ cdef class SoundManager(GameManager):
         with the higher performance **play_direct**, **play_direct_loop**, 
         and **stop_direct** functions as well as making it easier to 
         store sounds in high performance C components for your entities.
+        If the file can't be loaded, playing the sound is silent.
 
         Args:
             sound_name (str): The name to load the sound file under.
@@ -205,7 +237,11 @@ cdef class SoundManager(GameManager):
             'sounds': sound_list,
         } 
         for x in range(track_count):
-            sound = SoundLoader.load(file_address)
+            # Only the first copy warns about a wrong file
+            sound = (SoundLoader.load(file_address) if sound_list
+                     else load_file(file_address))
+            if sound is None:
+                break
             sound_list.append(sound)
         self.sound_keys[sound_name] = count
         self.sound_count += 1
@@ -238,6 +274,8 @@ cdef class SoundManager(GameManager):
                 continue
             else:
                 each.volume = volume * self.sound_volume
+                # It still loops if the game itself stopped a looping sound
+                each.loop = False
                 each.play()
                 return each
         else:
@@ -340,7 +378,7 @@ cdef class SoundManager(GameManager):
             sound was played.
             
         '''
-        self.play_direct_loop(self.sound_keys[sound_name], volume)
+        return self.play_direct_loop(self.sound_keys[sound_name], volume)
 
     def stop(self, sound_name):
         '''

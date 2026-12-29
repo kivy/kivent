@@ -24,7 +24,7 @@ from cymunk.cymunk cimport (
     GearJoint, PivotJoint, Vec2d, cpVect, cpv,
     cpFloat, cpBool, cpvunrotate, cpvrotate, cpvdot, cpvsub, cpvnear,
     cpBody, cpvmult, cpvlerp, Space, cpvforangle, cpvadd, cpvlength,
-    cpvnormalize,
+    cpvnormalize, cpBodyIsSleeping,
     )
 from kivy.properties import (
     ListProperty, NumericProperty, BooleanProperty,
@@ -45,7 +45,7 @@ from kivent_core.systems.rotate_systems cimport RotateComponent2D
 cimport cython
 from kivent_core.entity cimport Entity
 from kivy.factory import Factory
-from libc.math cimport atan2, pow as cpow
+from libc.math cimport atan2, fabs, pow as cpow
 from math import radians
 from random import uniform
 from kivent_core.managers.system_manager cimport SystemManager
@@ -422,6 +422,13 @@ cdef class CymunkTouchSystem(StaticMemGameSystem):
             new_vel = cpvmult(cpvsub(new_point, body_pos),  60.)
             body.v = new_vel
             body.p = new_point
+            # The touched body can fall asleep while the finger holds still,
+            # and moving the other end of the joint doesn't wake it up.
+            if (cpBodyIsSleeping(system_component.pivot.constraint.b)
+                    and not cpvnear(
+                        body_pos, cpv(pos_comp.x, pos_comp.y), .01)):
+                entity = gameworld.entities[system_component.entity_id]
+                getattr(entity, self.system_id).pivot.activate_bodies()
 
 
 cdef class SteeringComponent:
@@ -754,6 +761,13 @@ cdef class SteeringSystem(StaticMemGameSystem):
                 unrot = cpvunrotate(v1, move_delta)
                 turn = atan2(unrot.y, unrot.x)
                 steering_body.a = body.a - turn
+                # Moving the steering_body doesn't wake up a sleeping body.
+                if cpBodyIsSleeping(body) and (
+                        fabs(turn) > .01 or steering_component.do_movement
+                        and not cpvnear(target, body_pos,
+                                        steering_component.arrived_radius)):
+                    entity = gameworld.entities[steering_component.entity_id]
+                    getattr(entity, self.physics_system).body.activate()
                 if not steering_component.do_movement:
                     steering_body.v = cpv(0., 0.)
                     continue

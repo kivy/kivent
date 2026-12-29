@@ -1,0 +1,37 @@
+{
+ "bones": [
+  {"name": "body", "x": 0, "y": 101},
+  {"name": "head", "parent": "body", "x": 2, "y": 94, "follow": 4, "calm": 0.5},
+  {"name": "antenna", "parent": "head", "x": -14, "y": 62, "follow": 3, "calm": 0.15},
+  {"name": "arm_back", "parent": "body", "x": 24, "y": 80},
+  {"name": "hand_back", "parent": "arm_back", "x": 0, "y": -42, "follow": 5, "calm": 0.6},
+  {"name": "leg_back", "parent": "body", "x": 14, "y": 6},
+  {"name": "shin_back", "parent": "leg_back", "x": 0, "y": -46},
+  {"name": "foot_back", "parent": "shin_back", "x": 0, "y": -47},
+  {"name": "leg", "parent": "body", "x": -14, "y": 6},
+  {"name": "shin", "parent": "leg", "x": 0, "y": -46},
+  {"name": "foot", "parent": "shin", "x": 0, "y": -47},
+  {"name": "arm", "parent": "body", "x": -24, "y": 80},
+  {"name": "hand", "parent": "arm", "x": 0, "y": -42, "follow": 5, "calm": 0.6}
+ ],
+ "parts": [
+  {"bone": "arm_back", "image": "robot_arm_back", "x": 0, "y": -20, "width": 26, "height": 60},
+  {"bone": "hand_back", "image": "robot_hand_back", "x": 0, "y": -24, "width": 36, "height": 66},
+  {"bone": "leg_back", "image": "robot_leg_back", "x": 0, "y": -20, "width": 30, "height": 64},
+  {"bone": "foot_back", "image": "robot_foot_back", "x": 9, "y": -1, "width": 58, "height": 28},
+  {"bone": "shin_back", "image": "robot_shin_back", "x": 0, "y": -21, "width": 28, "height": 60},
+  {"bone": "leg", "image": "robot_leg", "x": 0, "y": -20, "width": 30, "height": 64},
+  {"bone": "foot", "image": "robot_foot", "x": 9, "y": -1, "width": 58, "height": 28},
+  {"bone": "shin", "image": "robot_shin", "x": 0, "y": -21, "width": 28, "height": 60},
+  {"bone": "antenna", "image": "robot_antenna", "x": 0, "y": 18, "width": 24, "height": 50},
+  {"bone": "body", "image": "robot_body", "x": 0, "y": 48, "width": 90, "height": 100},
+  {"bone": "head", "image": "robot_head", "x": 4, "y": 32, "width": 100, "height": 72},
+  {"bone": "head", "image": "robot_hat", "x": 2, "y": 90, "width": 64, "height": 66, "name": "hat", "hidden": true},
+  {"bone": "arm", "image": "robot_arm", "x": 0, "y": -20, "width": 26, "height": 60},
+  {"bone": "hand", "image": "robot_hand", "x": 0, "y": -24, "width": 36, "height": 66}
+ ],
+ "areas": [
+  {"name": "hand", "bone": "hand", "start": 0, "end": 0, "y": -36, "radius": 16},
+  {"name": "head", "bone": "head", "start": -12, "end": 20, "y": 32, "radius": 32}
+ ]
+}

@@ -87,6 +87,7 @@ nav:
       - 15. Turn the world: tutorial/spinning.md
       - 16. Drawings that bump: tutorial/bumpy_drawings.md
       - "17. Hold on tight!": tutorial/holding.md
+      - "18. Hello, robot!": tutorial/robot.md
       - A faster helper: tutorial/cython.md
       - The haunted forest:
           - tutorial/forest/index.md
@@ -116,6 +117,7 @@ nav:
       - Smoke and fire: guides/particles.md
       - Maps: guides/maps.md
       - Weapons and bullets: guides/projectiles.md
+      - Characters made of bones: guides/skeleton.md
       - Memory and zones: guides/memory.md
       - Fast Python: guides/fast_python.md
   - Examples: examples.md
@@ -137,6 +139,7 @@ nav:
       - Particles (kivent_particles): reference/particles.md
       - Maps (kivent_maps): reference/maps.md
       - Projectiles (kivent_projectiles): reference/projectiles.md
+      - Skeletons (kivent_skeleton): reference/skeleton.md
       - Inside the drawing: reference/drawing.md
       - Inside the memory: reference/memory.md
   - Help: help.md

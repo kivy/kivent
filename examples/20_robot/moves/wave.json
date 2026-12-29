@@ -1,0 +1,12 @@
+{
+ "poses": [
+  {"time": 0, "x": 0, "y": -4, "angles": {"leg": 17.1, "shin": -33.7, "foot": 16.6, "leg_back": 17.1, "shin_back": -33.7, "foot_back": 16.6, "arm": -8, "hand": 14, "arm_back": 10, "hand_back": 14}},
+  {"time": 0.35, "x": 0, "y": -6, "angles": {"body": 3, "leg": 19.4, "shin": -43.9, "foot": 21.5, "leg_back": 16.8, "shin_back": -38.8, "foot_back": 19.0, "arm": -14, "hand": 14, "arm_back": 118, "hand_back": 25}},
+  {"time": 0.55, "x": 0, "y": -6, "angles": {"body": 3, "leg": 19.4, "shin": -43.9, "foot": 21.5, "leg_back": 16.8, "shin_back": -38.8, "foot_back": 19.0, "arm": -14, "hand": 14, "arm_back": 118, "hand_back": 62, "head": -5}},
+  {"time": 0.75, "x": 0, "y": -6, "angles": {"body": 3, "leg": 19.4, "shin": -43.9, "foot": 21.5, "leg_back": 16.8, "shin_back": -38.8, "foot_back": 19.0, "arm": -14, "hand": 14, "arm_back": 118, "hand_back": 5, "head": 3}},
+  {"time": 0.95, "x": 0, "y": -6, "angles": {"body": 3, "leg": 19.4, "shin": -43.9, "foot": 21.5, "leg_back": 16.8, "shin_back": -38.8, "foot_back": 19.0, "arm": -14, "hand": 14, "arm_back": 118, "hand_back": 62, "head": -5}},
+  {"time": 1.15, "x": 0, "y": -6, "angles": {"body": 3, "leg": 19.4, "shin": -43.9, "foot": 21.5, "leg_back": 16.8, "shin_back": -38.8, "foot_back": 19.0, "arm": -14, "hand": 14, "arm_back": 118, "hand_back": 5, "head": 3}},
+  {"time": 1.35, "x": 0, "y": -6, "angles": {"body": 3, "leg": 19.4, "shin": -43.9, "foot": 21.5, "leg_back": 16.8, "shin_back": -38.8, "foot_back": 19.0, "arm": -14, "hand": 14, "arm_back": 118, "hand_back": 62, "head": -5}},
+  {"time": 1.8, "x": 0, "y": -4, "angles": {"leg": 17.1, "shin": -33.7, "foot": 16.6, "leg_back": 17.1, "shin_back": -33.7, "foot_back": 16.6, "arm": -8, "hand": 14, "arm_back": 10, "hand_back": 14}}
+ ]
+}

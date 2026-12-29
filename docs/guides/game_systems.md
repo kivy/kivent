@@ -171,6 +171,12 @@ renderers for shapes without a picture have `poly` in their name. They only want
 These have `do_components: False` or fill themselves. Asking an entity for its camera is an
 error.
 
+### Characters
+
+| Name | System | Its message |
+|---|---|---|
+| `skeleton` | [SkeletonSystem](../reference/skeleton.md#SkeletonSystem) | `add_character` writes it [for you](skeleton.md) |
+
 ### Fight
 
 | Name | System | Its message |

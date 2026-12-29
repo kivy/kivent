@@ -19,6 +19,7 @@ PACKAGES = {
     'kivent_maps': 'maps',
     'kivent_particles': 'particles',
     'kivent_projectiles': 'projectiles',
+    'kivent_skeleton': 'skeleton',
 }
 SUFFIXES = tuple(importlib.machinery.EXTENSION_SUFFIXES)
 

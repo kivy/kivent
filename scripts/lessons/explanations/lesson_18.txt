@@ -1,0 +1,65 @@
+# from pathlib import Path => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+from pathlib import Path => `Path` finds files on your computer.
+import kivent_skeleton => The helper for characters with bones. Loading it is enough: now the kv file knows `SkeletonSystem`.
+# texture_manager.load_atlas('assets/robot.atlas') => Get the pictures | All parts of the robot are in one big picture. That is called an **atlas**.
+texture_manager.load_atlas('assets/robot.atlas') => Load the head, the arms, the legs and the hat.
+robot = None => The number of our robot. There is none yet.
+target = 0 => The place it walks to.
+has_hat = False => Does it wear the party hat? Not now.
+['position', 'skeleton', 'renderer'], callback=self.init_game) => ...these three: one knows the place, one moves the bones, and one draws. Then call `init_game`.
+systems_added=['renderer']) => In this screen, the drawing helper is shown.
+self.skeletons = self.ids.skeletons => Get the bone helper from the kv file, and give it a short name.
+skeleton = self.skeletons.load_skeleton('robot', 'robot.json') => Read the bones from the file `robot.json`, and call them "robot".
+for file in Path('moves').glob('*.json'): => Look at every file in the folder `moves`, one after the other.
+skeleton.load_move(file) => Teach the robot this move. The move has the name of its file, such as `walk`.
+self.target = self.width / 2 => The middle of the window.
+self.robot = self.skeletons.add_character( => Make a robot, and remember its number:
+'robot', (self.target, self.height * .25), 'stand', => it has the bones "robot", its feet are in the middle, a quarter up, and it stands.
+scale=self.height / 450) => It is larger in a larger window.
+# def on_touch_down(self, touch): => Walk to your finger
+def on_touch_down(self, touch): => Kivy calls this when you tap or click.
+if super().on_touch_down(touch): => Did you press a button?
+[on_touch_down] return True => Then the tap is done, and nobody else has to look at it.
+[on_touch_down] if self.robot is not None: => Is there a robot already?
+self.target = touch.x => Remember where you tapped. `x` is how far to the right.
+self.skeletons.play(self.robot, 'walk') => Walk! It goes over from any other move smoothly.
+# def look(self, dt): => Are we there yet?
+def look(self, dt): => The bone helper calls this after every step. The kv file says so. `dt` is the time that went by.
+[look] if self.robot is None: => No robot yet?
+[look] return => Then there is nothing to do.
+entity = self.gameworld.entities[self.robot] => Get the robot by its number.
+if entity.skeleton.move != 'walk': => Is it doing something else than walking?
+far = self.target - entity.position.x => How far is it to the place? Less than 0 means: it is on the left.
+if abs(far) < 5: => `abs` forgets the minus. Is it closer than 5 pixels?
+self.skeletons.play(self.robot, 'stand') => Then it has arrived, and stands.
+[look] else: => If not...
+entity.skeleton.facing = far => ...look that way. More than 0 is right, and less than 0 is left. The walk moves it forward by itself.
+# def play(self, move): => Wave and jump
+def play(self, move): => The buttons call this with `'wave'` or `'jump'`.
+self.skeletons.play(self.robot, move, then='stand') => Do it one time, and then stand again.
+# def change_hat(self): => The party hat
+def change_hat(self): => The button **Party hat** calls this.
+self.has_hat = not self.has_hat => `not` turns it around: yes becomes no, and no becomes yes.
+self.skeletons.show(self.robot, 'hat', self.has_hat) => Show the hat, or hide it.
+self.skeletons.show(self.robot, 'antenna', not self.has_hat) => The antenna doesn't fit under the hat, so it does the opposite.
+Window.clearcolor = (.62, .82, .93, 1) => The color of the sky: light blue.
+SkeletonSystem: => The helper that moves the bones.
+id: skeletons => Python can find it with this name.
+system_id: 'skeleton' => Its name in the game.
+update_callback: root.look => After every step, call `look` in `main.py`.
+Renderer: => The helper that draws. It comes after the bones, so the picture is never late.
+system_id: 'renderer' => Its name in the game.
+def on_kv_post(self, base_widget): => Kivy calls this when the kv file is read.
+self.gameworld.add_state( => A **state** is like a screen of the game. Make one:
+state_name='main', screenmanager_screen='main', => its name is `main`, and it shows the screen `main`.
+return TestGame() => Make the game, and show it.
+# BoxLayout: => The buttons
+BoxLayout: => Puts the buttons next to each other.
+size_hint: 1, None => As wide as the window. The next line says how high.
+height: '60sp' => High enough for a finger.
+text: 'Wave' => The word on the first button.
+on_release: root.play('wave') => Let go of it, and the robot waves.
+text: 'Jump' => The word on the second button.
+on_release: root.play('jump') => This one makes it jump.
+text: 'Party hat' => The word on the third button.
+on_release: root.change_hat() => And this one is for the hat.

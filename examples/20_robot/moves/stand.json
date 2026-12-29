@@ -1,0 +1,8 @@
+{
+ "loop": true,
+ "length": 2.4,
+ "poses": [
+  {"time": 0, "x": 0, "y": -4, "angles": {"leg": 17.1, "shin": -33.7, "foot": 16.6, "leg_back": 17.1, "shin_back": -33.7, "foot_back": 16.6, "arm": -8, "hand": 14, "arm_back": 10, "hand_back": 14}},
+  {"time": 1.2, "x": 0, "y": -7, "angles": {"leg": 22.6, "shin": -44.7, "foot": 22.1, "leg_back": 22.6, "shin_back": -44.7, "foot_back": 22.1, "arm": -12, "hand": 14, "arm_back": 14, "hand_back": 14, "head": -2}}
+ ]
+}

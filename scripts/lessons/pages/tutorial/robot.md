@@ -62,3 +62,6 @@ Change one thing, save the file, run the game again, and look.
 **Give it a wobbly head.** In `robot.json`, find the bone `head`, and change `"follow": 4` to `"follow": 1.5`.
 
 **Wave faster.** In `moves/wave.json`, change the times.
+
+!!! success "You know all the tricks!"
+    Now use them. The [haunted forest](forest/index.md) is waiting...

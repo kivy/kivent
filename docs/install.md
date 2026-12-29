@@ -5,7 +5,23 @@ description: Install KivEnt with pip or uv, check that it works, and play the fi
 
 # Install
 
-It takes three steps and a few minutes. You don't need a compiler or Git.
+=== "pip"
+
+    ```bash
+    python -m pip install "kivy>=2.3.1,<3" tmx six
+    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent
+    ```
+
+=== "uv"
+
+    ```bash
+    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent[kivy2]"
+    ```
+
+That's all, if you already have Python and a project. You don't need a compiler or
+Git.
+
+**New to this?** Follow the three steps below. They take a few minutes.
 
 You need **Python 3.11 to 3.14** on Windows, macOS or Linux.
 
@@ -69,11 +85,29 @@ python -m pip install "kivy>=2.3.1,<3" tmx six
 Then KivEnt, with all its modules:
 
 ```bash
-python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent
 ```
 
 `--index-url` tells pip to look only on the page with the test builds. That's why
 Kivy has to be there already.
+
+??? info "Do you only want some of the modules?"
+    `kivent` brings all five. You can also name the ones you need. `kivent-core` is
+    the engine, and always comes along:
+
+    ```bash
+    python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kivent-core kivent-cymunk
+    ```
+
+    | Module | What it does |
+    |---|---|
+    | `kivent-core` | The engine: graphics and animation |
+    | `kivent-cymunk` | Physics: things fall, bump and bounce |
+    | `kivent-maps` | Maps made with Tiled |
+    | `kivent-particles` | Fire, smoke and sparks |
+    | `kivent-projectiles` | Weapons and bullets |
+
+    With uv: `uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk`
 
 ??? info "Do you use uv?"
     [uv](https://docs.astral.sh/uv/) is a faster alternative to `pip`. You don't
@@ -83,7 +117,7 @@ Kivy has to be there already.
     ```bash
     uv init --python 3.14 my-game
     cd my-game
-    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk kivent-maps kivent-particles kivent-projectiles
+    uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent[kivy2]"
     ```
 
     `[kivy2]` gives you Kivy 2. `[kivy3]` works when Kivy 3 is released. Don't write
@@ -92,6 +126,15 @@ Kivy has to be there already.
 
     Put `uv run` in front of the commands that start with `python`, for example
     `uv run python main.py`.
+
+    **Does uv say that there is no wheel for macOS?** The Mac packages of a new test build sometimes come
+    some hours later. Add this to the end of your `pyproject.toml`, and run `uv add` again. uv then takes
+    the newest build that has them:
+
+    ```toml
+    [tool.uv]
+    required-environments = ["sys_platform == 'darwin'"]
+    ```
 
 ## Does it work?
 

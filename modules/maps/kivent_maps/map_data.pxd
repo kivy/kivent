@@ -12,8 +12,8 @@ ctypedef struct ObjStruct:
     void* model
     unsigned int texkey
     void * animation
-    unsigned int x
-    unsigned int y
+    float x
+    float y
 
 cdef class LayerTile:
     #: Pointer to a TileStruct which stores data required by the attributes.

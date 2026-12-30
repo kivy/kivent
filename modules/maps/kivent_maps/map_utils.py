@@ -30,8 +30,6 @@ from kivent_core.systems.animation_sys import AnimationSystem
 
 from math import sin, cos, radians
 
-obj_size = {}
-
 
 def load_map_systems(layer_count, gameworld, renderargs, animargs, polyargs):
     '''
@@ -154,9 +152,8 @@ def init_entities_from_map(tile_map, init_entity):
             if obj.texture:
                 # Object is an image
                 renderer_name = f'map_layer{z_map[obj.layer]}'
-                obj_h = obj_size[obj.texture][1]
                 comp_data = {
-                    'position': (obj.position[0], (mh - obj.position[1]) + obj_h),
+                    'position': (obj.position[0], mh - obj.position[1]),
                     renderer_name: {
                         'model': obj.model,
                         'texture': obj.texture,
@@ -192,6 +189,11 @@ def parse_tmx(filename, gameworld):
     Uses the tmx library to load the TMX into an object and then calls all the
     util functions with the relevant data.
 
+    You can load several maps. If they use the same picture, it is only loaded
+    once. The names of their textures, models and animations start with
+    **filename**, for example 'maps/forest.tmx/tile_5', so the tiles of one map
+    never replace the tiles of another one.
+
     Args:
         filename (str): Name of the tmx file.
 
@@ -209,19 +211,32 @@ def parse_tmx(filename, gameworld):
     # Get tilemap object with all the data from tmx
     tilemap = tmx.TileMap.load(filename)
 
+    # Every map has a tile 1, so the names have to say which map it is
+    prefix = f'{filename}/'
+
     # Get the tiles as a 3D list and the z_map, objects as a 2D list and the
     # z_map, the set of tile_ids which will be used in the map,
     # set of models of the objects in the map.
     tiles, tiles_z, objects, objects_z, tile_ids, objmodels = \
             _load_tile_map(tilemap.layers, tilemap.width, tilemap.height,
-                           _load_tile_properties(tilemap.tilesets))
+                           _load_tile_properties(tilemap.tilesets, prefix),
+                           prefix)
+
+    def load_animation(name, frame_count, frames):
+        # The entities of a map that is loaded again still use its animations,
+        # so these have to stay where they are in the memory
+        old = animation_manager.animations.get(name)
+        if old is not None and len(old.frames) == frame_count:
+            old.frames = frames
+        else:
+            animation_manager.load_animation(name, frame_count, frames)
 
     # Loads the models, textures and animations of the tileset into
     # corresponding managers
     _load_tilesets(tilemap.tilesets, tile_ids,
                    texture_manager.load_atlas,
                    model_manager.load_textured_rectangle,
-                   animation_manager.load_animation)
+                   load_animation, prefix)
 
     # Load the object models with model_manager
     _load_obj_models(objmodels, model_manager.load_textured_rectangle,
@@ -248,14 +263,16 @@ def parse_tmx(filename, gameworld):
     return name
 
 
-def _load_tilesets(tilesets, tile_ids, load_atlas, load_model, load_animation):
+def _load_tilesets(tilesets, tile_ids, load_atlas, load_model, load_animation,
+                   prefix=''):
     '''
     Tileset of the map contains an atlas of the images used by the tiles. We
     need to load all those images as textures and models. If they are animated
     tiles we also load an animation for them.
 
     The texture, model names are in the format tile_%d where %d is the tile's
-    gid. For animation the format is animation_tile_%d.
+    gid. For animation the format is animation_tile_%d. The prefix comes in
+    front of them.
 
     Args:
         tilesets (list): List of TileSet objects. We can create an atlas of
@@ -273,6 +290,8 @@ def _load_tilesets(tilesets, tile_ids, load_atlas, load_model, load_animation):
         load_animation (function): Takes frames of an animated tile and loads
         an animation.
 
+        prefix (str): Start of all names.
+
     '''
     atlas_data = {}
     model_data = {}
@@ -288,22 +307,24 @@ def _load_tilesets(tilesets, tile_ids, load_atlas, load_model, load_animation):
                 animation = []
                 for frame in tile.animation:
                     animation.append({
-                        'texture': f'tile_{(frame.tileid + fgid)}',
-                        'model': f'tile_{(frame.tileid + fgid)}',
+                        'texture': f'{prefix}tile_{frame.tileid + fgid}',
+                        'model': f'{prefix}tile_{frame.tileid + fgid}',
                         'duration': frame.duration
                     })
                     tile_ids.add(frame.tileid + fgid)
-                animation_name = f'animation_tile_{(tile.id + fgid)}'
+                animation_name = f'{prefix}animation_tile_{tile.id + fgid}'
                 animation_data[animation_name] = animation
             if not image:
                 img = tile.image
                 name = img.source
-                atlas_data[name] = {f'tile_{tile.id + fgid}': [0, 0, int(img.width), int(img.height)]}
-                model_data[f'tile_{tile.id + fgid}'] = (tw, th)
+                tile_name = f'{prefix}tile_{tile.id + fgid}'
+                atlas_data.setdefault(name, {})[tile_name] = (
+                    0, 0, int(img.width), int(img.height))
+                model_data[tile_name] = (tw, th)
 
         if image:
             name = image.source
-            atlas_data[name] = {}
+            images = atlas_data.setdefault(name, {})
             w, h = int(image.width), int(image.height)
             columns = (w - 2 * m + s) // (tw + s)
             rows = (h - 2 * m + s) // (th + s)
@@ -313,8 +334,9 @@ def _load_tilesets(tilesets, tile_ids, load_atlas, load_model, load_animation):
                     px = m + column * (tw + s)
                     # Tiled counts from the top, and an atlas from the bottom
                     py = h - m - th - row * (th + s)
-                    atlas_data[name][f'tile_{(tile + fgid)}'] = (px, py, tw, th)
-                    model_data[f'tile_{(tile + fgid)}'] = (tw, th)
+                    tile_name = f'{prefix}tile_{tile + fgid}'
+                    images[tile_name] = (px, py, tw, th)
+                    model_data[tile_name] = (tw, th)
 
     load_atlas(atlas_data, 'dict', None)
     for model in model_data:
@@ -352,7 +374,7 @@ def _load_obj_models(objmodels,
                             indices=obj['indices'])
 
 
-def _load_tile_map(layers, width, height, tile_properties):
+def _load_tile_map(layers, width, height, tile_properties, prefix=''):
     '''
     Loads data for all the tiles and objects of the tilemap as dicts
     which will directly be passed to map_manager. While looping through all
@@ -369,6 +391,8 @@ def _load_tile_map(layers, width, height, tile_properties):
         width (unsigned int): Number of columns.
 
         tile_properties (dict): A map for specific tile properties to be loaded.
+
+        prefix (str): Start of the names of all textures and models.
 
     '''
     # height = int(len(layers[0].tiles)/width)
@@ -392,8 +416,8 @@ def _load_tile_map(layers, width, height, tile_properties):
                         tile = tile_properties[tile.gid].copy()
                     else:
                         tile = {
-                            'texture': f'tile_{tile.gid}',
-                            'model': f'tile_{tile.gid}'
+                            'texture': f'{prefix}tile_{tile.gid}',
+                            'model': f'{prefix}tile_{tile.gid}'
                         }
                     tile['layer'] = tile_layer_count
                     tiles[n%width][int(n/width)].append(tile)
@@ -406,12 +430,13 @@ def _load_tile_map(layers, width, height, tile_properties):
             else:
                 color = (0, 0, 0, 255)
             for n, obj in enumerate(layer.objects):
-                model = f'obj_{obj_layer_count}_{n}'
+                model = f'{prefix}obj_{obj_layer_count}_{n}'
                 if obj.gid:
                     tile_ids.add(obj.gid)
                     gid, w, h = obj.gid, obj.width, obj.height
-                    texture = f'tile_{gid}'
-                    position = (obj.x + w/2, obj.y + h/2)
+                    texture = f'{prefix}tile_{gid}'
+                    # Tiled gives the bottom left corner of a picture
+                    position = (obj.x + w/2, obj.y - h/2)
                     if obj.gid in tile_properties:
                         obj = tile_properties[obj.gid].copy()
                     else:
@@ -421,7 +446,6 @@ def _load_tile_map(layers, width, height, tile_properties):
                     objmodel = {'texture': texture,
                                 'width': w,
                                 'height': h}
-                    obj_size[texture] = (w, h)
                 elif obj.polygon:
                     x_coords = [v[0] for v in obj.polygon]
                     y_coords = [v[1] for v in obj.polygon]
@@ -491,7 +515,7 @@ def _load_tile_map(layers, width, height, tile_properties):
 
     return tiles, tile_zindex, objects, obj_zindex, tile_ids, objmodels
 
-def _load_tile_properties(tilesets):
+def _load_tile_properties(tilesets, prefix=''):
     '''
     Finds the tiles that are animated.
 
@@ -507,5 +531,6 @@ def _load_tile_properties(tilesets):
         for tile in tileset.tiles:
             if tile.animation:
                 gid = tile.id + tileset.firstgid
-                tile_properties[gid] = {'animation': f'animation_tile_{gid}'}
+                tile_properties[gid] = {
+                    'animation': f'{prefix}animation_tile_{gid}'}
     return tile_properties

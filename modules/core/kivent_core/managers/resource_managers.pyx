@@ -594,6 +594,8 @@ cdef class TextureManager(GameManager):
         self._uvs = {}
         #maps actual texture key to all subtexture texkey (for atlas)
         self._groups = {}
+        #maps the full path of an atlas picture to its texkey
+        self._atlas_pictures = {}
 
     @property
     def loaded_textures(self):
@@ -688,8 +690,13 @@ cdef class TextureManager(GameManager):
                 del self._key_index[key]
                 del self._uvs[key]
                 del self._texkey_index[key]
-                del self._keys[name]
+                # A newer image can have the same name
+                if self._keys.get(name) == key:
+                    del self._keys[name]
                 del self._sizes[key]
+            for file_path, key in list(self._atlas_pictures.items()):
+                if key == key_index:
+                    del self._atlas_pictures[file_path]
             del self._groups[key_index]
             del self._textures[key_index]
 
@@ -763,6 +770,13 @@ cdef class TextureManager(GameManager):
         '''
         Loads the images of an atlas.
 
+        A picture is only loaded once. If another atlas already uses the same
+        file, the new images are added to the texture that is there, and it
+        keeps its **mag_filter**.
+
+        The name of the picture is its file name, or its path if another
+        picture already has that file name.
+
         Args:
             source (str or dict): Path of the .atlas file, or its content
             if datatype is 'dict'.
@@ -793,29 +807,43 @@ cdef class TextureManager(GameManager):
         uvs = self._uvs
         loaded_keys = {}
         for imgname in atlas_data:
-            texture = CoreImage(
-                path.join(dirname, imgname), nocache=True).texture
-            texture.mag_filter = mag_filter
-            name = str(path.basename(imgname))
-            size = texture.size
+            source_path = path.join(dirname, imgname)
+            full_path = path.abspath(source_path)
+            atlas_key = self._atlas_pictures.get(full_path)
+            if atlas_key is None:
+                texture = CoreImage(source_path, nocache=True).texture
+                texture.mag_filter = mag_filter
+                name = str(path.basename(imgname))
+                if name in keys:
+                    name = str(source_path)
+                atlas_key = self.load_texture(name, texture)
+                self._atlas_pictures[full_path] = atlas_key
+            size = self._sizes[atlas_key]
             w = <float> size[0]
             h = <float> size[1]
             atlas_content = atlas_data[imgname]
-            atlas_key = self.load_texture(name, texture)
             group_list = self._groups[atlas_key]
             group_list_a = group_list.append
             for key in atlas_content:
                 key = str(key)
                 kx, ky, kw, kh = atlas_content[key]
+                x1, y1 = kx, ky
+                x2, y2 = x1 + kw, y1 + kh
+                place = [x1 / w, 1. - y1 / h, x2 / w, 1. - y2 / h]
+                key_index = keys.get(key)
+                if (key_index is not None
+                        and self._texkey_index[key_index] == atlas_key
+                        and uvs[key_index] == place):
+                    # This image was loaded before
+                    loaded_keys[key] = key_index
+                    continue
                 key_index = self._key_count
                 loaded_keys[key] = key_index
                 self._keys[key] = key_index
                 self._key_index[key_index] = key
                 self._texkey_index[key_index] = atlas_key
                 self._sizes[key_index] = kw, kh
-                x1, y1 = kx, ky
-                x2, y2 = x1 + kw, y1 + kh
-                self._uvs[key_index] = [x1 / w, 1. - y1 / h, x2 / w, 1. - y2 / h]
+                uvs[key_index] = place
                 self._key_count += 1
                 group_list_a(key_index)
         return loaded_keys

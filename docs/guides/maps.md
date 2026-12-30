@@ -39,6 +39,20 @@ Look at step 3: it gets **`init_entity`**. For each tile, it packs the
 
 You get two lists of names. Put all of them in `init_gameworld`, and in your [state](states.md).
 
+## More than one map
+
+Most games have many maps. Load each of them with `parse_tmx`:
+
+```python
+for level in ('forest', 'cave'):
+    map_utils.parse_tmx(f'assets/maps/{level}.tmx', self.gameworld)
+```
+
+- The maps can use the same picture. KivEnt loads it only one time.
+- Every map has a tile 1. So the names start with the file: `assets/maps/forest.tmx/tile_1`
+- Two maps need two file names. With `forest/map.tmx` and `cave/map.tmx`, `maps['map']` is the one
+  you loaded last.
+
 ## Which tile is here?
 
 ```python

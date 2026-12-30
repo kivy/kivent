@@ -1,0 +1,41 @@
+<TestGame>:
+    gameworld: gameworld
+    GameWorld:
+        id: gameworld
+        gamescreenmanager: gamescreenmanager
+        size_of_gameworld: 100 * 1024
+        zones: {'general': 100}
+        PositionSystem2D:
+            system_id: 'position'
+            gameworld: gameworld
+            zones: ['general']
+        SkeletonSystem:
+            id: skeletons
+            system_id: 'skeleton'
+            gameworld: gameworld
+            zones: ['general']
+            update_callback: root.look
+        Renderer:
+            system_id: 'renderer'
+            gameworld: gameworld
+            zones: ['general']
+            shader_source: '../assets/glsl/positionshader.glsl'
+    GameScreenManager:
+        id: gamescreenmanager
+        size: root.size
+        pos: root.pos
+        gameworld: gameworld
+        GameScreen:
+            name: 'main'
+            BoxLayout:
+                size_hint: 1, None
+                height: '60sp'
+                Button:
+                    text: 'Wave'
+                    on_release: root.play('wave')
+                Button:
+                    text: 'Jump'
+                    on_release: root.play('jump')
+                Button:
+                    text: 'Party hat'
+                    on_release: root.change_hat()

@@ -106,6 +106,7 @@ Kivy has to be there already.
     | `kivent-maps` | Maps made with Tiled |
     | `kivent-particles` | Fire, smoke and sparks |
     | `kivent-projectiles` | Weapons and bullets |
+    | `kivent-skeleton` | Characters made of bones |
 
     With uv: `uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk`
 
@@ -284,6 +285,7 @@ cd kivent
     python -m pip install --no-build-isolation ./modules/maps
     python -m pip install --no-build-isolation ./modules/particles
     python -m pip install --no-build-isolation ./modules/projectiles
+    python -m pip install --no-build-isolation ./modules/skeleton
     ```
 
 === "macOS"
@@ -335,6 +337,7 @@ Get a drink while it works. :coffee:
     uv pip install --no-build-isolation ./modules/maps
     uv pip install --no-build-isolation ./modules/particles
     uv pip install --no-build-isolation ./modules/projectiles
+    uv pip install --no-build-isolation ./modules/skeleton
     ```
 
     On Windows, also run this after the second command:
@@ -399,6 +402,7 @@ Get a drink while it works. :coffee:
         kivent-maps = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         kivent-particles = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         kivent-projectiles = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
+        kivent-skeleton = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         ```
 
     **Using pip?** `pip` can't install these modules straight from GitHub, because

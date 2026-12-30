@@ -23,6 +23,8 @@ Read the first three in this order. Pick the others when you need them.
 | [Smoke and fire](particles.md) | How do I make particles? |
 | [Maps](maps.md) | How do I show a map from Tiled? |
 | [Weapons and bullets](projectiles.md) | What is in the projectiles module? |
+| [Characters made of bones](skeleton.md) | How does my hero walk and wave without a hundred pictures? |
+| [Characters from Rigby2D](rigs.md) | How do I open a character that I made with the mouse? |
 | [Memory and zones](memory.md) | Which numbers do I write in `size_of_gameworld` and `zones`? |
 | [Fast Python](fast_python.md) | My game is slow. What now? |
 

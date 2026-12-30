@@ -53,6 +53,7 @@ after lesson 1, and come back to the other lessons when you need them.
 | [15. Turn the world](spinning.md) | A camera that turns |
 | [16. Drawings that bump](bumpy_drawings.md) | Any shape can bump |
 | [17. Hold on tight!](holding.md) | Things that hold hands |
+| [18. Hello, robot!](robot.md) | A character made of bones |
 | [A faster helper](cython.md) | Cython, for big kids |
 | [The haunted forest](forest/index.md) | A whole game |
 | [The gem forest](objects/index.md) | A whole game made of classes, and how to keep it fast |

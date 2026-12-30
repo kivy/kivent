@@ -885,5 +885,4 @@ Change one thing, save the file, run the game again, and look.
 
 **Make a small green ball.** In line 161 of `main.py`, change `100, 'greencircle'` to `50, 'greencircle'`.
 
-!!! success "You know all the tricks!"
-    Now use them. The [haunted forest](forest/index.md) is waiting...
+**Next:** meet a [robot made of bones](robot.md) that can wave.

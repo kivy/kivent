@@ -77,6 +77,7 @@ python -m pip install --no-build-isolation ./modules/cymunk
 python -m pip install --no-build-isolation ./modules/maps
 python -m pip install --no-build-isolation ./modules/particles
 python -m pip install --no-build-isolation ./modules/projectiles
+python -m pip install --no-build-isolation ./modules/skeleton
 ```
 
 The [install page][install] shows how to get a compiler, how to choose between
@@ -114,6 +115,7 @@ KivEnt is split into modules, so a game only needs the ones it uses.
 | `kivent_maps` | Maps from the Tiled editor | `kivent_core`, tmx, six |
 | `kivent_particles` | Particle effects, such as fire and smoke | `kivent_core` |
 | `kivent_projectiles` | Weapons and bullets | `kivent_core`, `kivent_cymunk`, `kivent_particles` |
+| `kivent_skeleton` | Characters made of bones, with smooth moves | `kivent_core` |
 
 ## Get help
 

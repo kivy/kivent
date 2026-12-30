@@ -19,6 +19,7 @@ import kivent_cymunk
 import kivent_maps.map_system
 import kivent_particles
 import kivent_projectiles
+import kivent_skeleton
 from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.memory_handlers.utils import memrange
 
@@ -27,6 +28,7 @@ ASSETS = pathlib.Path(__file__).parents[1] / 'examples' / 'assets'
 PARTICLE_SHADER = str(
     ASSETS.parent / '10_particles_demo' / 'assets' / 'glsl'
     / 'positionrotatecolorscale.glsl')
+SHADER = str(ASSETS / 'glsl' / 'positionshader.glsl')
 ROTATE_SHADER = str(ASSETS / 'glsl' / 'positionrotateshader.glsl')
 SYSTEMS = {
     'position': 'PositionSystem2D',
@@ -47,11 +49,14 @@ SYSTEMS = {
     'projectile_weapons': 'ProjectileWeaponSystem',
     'weapon_ai': 'WeaponAISystem',
     'tile_map': 'MapSystem',
+    'skeleton': 'SkeletonSystem',
+    'renderer': 'Renderer',
 }
 # What some systems need to know, such as another system
 SETTINGS = {
     'particles': ["particle_zone: 'general'"],
     'particle_renderer': [f'shader_source: {PARTICLE_SHADER!r}'],
+    'renderer': [f'shader_source: {SHADER!r}'],
     'rotate_renderer': [f'shader_source: {ROTATE_SHADER!r}'],
     'emitters': ['particle_system: particles.__self__'],
     'projectiles': [

@@ -7,10 +7,13 @@ ctypedef struct WeaponAIStruct:
     int team
     bint active
     unsigned int target_id
+    unsigned int target_times_used
     float cone_size
+    void* system
 
 cdef class WeaponAISystem(StaticMemGameSystem):
-    pass
+    cdef void set_target(self, WeaponAIStruct* component,
+        object target_id) except *
 
 cdef class WeaponAIComponent(MemComponent):
     pass

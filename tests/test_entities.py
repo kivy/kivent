@@ -181,3 +181,24 @@ def test_shared_component(world):
     assert copy.position.pos == (9, 2)
     world.gameworld.remove_entity(copy.entity_id)
     assert owner.position.pos == (9, 2)
+
+
+@pytest.mark.parametrize('many', [False, True])
+def test_times_used(make_world, many):
+    """An old entity and a new one with the same number can be told apart"""
+    world = make_world('position', general=3)
+    gameworld = world.gameworld
+    seen = {}
+    for _ in range(4):
+        if many:
+            ids = gameworld.init_entities(
+                [{'position': (0, 0)}] * 2, ['position'])
+        else:
+            ids = [world.add(position=(0, 0)).entity_id for _ in range(2)]
+        for entity_id in ids:
+            entity = gameworld.entities[entity_id]
+            assert entity.times_used == seen.get(entity_id, 0) + 1
+            seen[entity_id] = entity.times_used
+        gameworld.remove_entities(ids)
+        # Removing doesn't change it
+        assert gameworld.entities[ids[0]].times_used == seen[ids[0]]

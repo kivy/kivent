@@ -280,25 +280,83 @@ def test_weapon_ai(world, arm, x, y, seen):
     assert bool(find_bullets(world)) is seen
 
 
+def take_id(world, entity_id, **components):
+    """Make entities until one gets this entity_id, which was used before"""
+    others = []
+    while True:
+        entity = world.add(**components)
+        if entity.entity_id == entity_id:
+            break
+        others.append(entity.entity_id)
+    for each in others:
+        world.gameworld.remove_entity(each)
+    return entity
+
+
 def test_weapon_ai_forgets_a_removed_target(world, arm):
     target = world.add_ball(200, 0, collision_type=TARGET, combat_stats={})
     ship = arm(ai={'target_id': target.entity_id}, rate_of_fire=.01)
     world.run(.1)
+    assert find_bullets(world)
     world.gameworld.remove_entity(target.entity_id)
-    # Without this, the next bullet would get the entity_id of the target
-    ship.projectile_weapons.firing = False
-    world.run(.1)
-    before = len(find_bullets(world))
-    # Somebody else gets the same entity_id, once all others are in use
+    world.gameworld.update(1 / 60)
+    assert ship.weapon_ai.target_id == 2 ** 32 - 1
+
+
+def test_weapon_ai_does_not_aim_at_its_own_bullet(world, arm):
+    """The next bullet gets the entity_id of the dead target"""
+    target = world.add_ball(200, 0, collision_type=TARGET, combat_stats={})
     target_id = target.entity_id
-    while world.add().entity_id != target_id:
-        pass
+    ship = arm(ai={'target_id': target_id}, rate_of_fire=.01)
+    ship.projectile_weapons.firing = False
     world.gameworld.remove_entity(target_id)
-    friend = world.add_ball(200, 0, collision_type=TARGET, combat_stats={})
-    assert friend.entity_id == target_id
-    assert ship.weapon_ai.target_id != target_id
-    world.run(.2)
+    # Fire again and again in the same frame, until a bullet has this number
+    weapons = world['projectile_weapons']
+    for _ in range(100):
+        ship.projectile_weapons.firing = True
+        weapons.update(1 / 60)
+        if target_id in [each.entity_id for each in find_bullets(world)]:
+            break
+    else:
+        pytest.fail('No bullet got the entity_id')
+    ship.projectile_weapons.firing = False
+    before = len(find_bullets(world))
+    world.run(.3)
+    assert ship.weapon_ai.target_id == 2 ** 32 - 1
     assert len(find_bullets(world)) <= before
+
+
+@pytest.mark.parametrize('set_later', [False, True])
+def test_weapon_ai_leaves_a_stranger_alone(world, arm, set_later):
+    """Somebody else has the entity_id of the target, before the weapon
+    looked again"""
+    target = world.add_ball(200, 0, collision_type=TARGET, combat_stats={})
+    target_id = target.entity_id
+    ship = arm(ai={'target_id': None if set_later else target_id})
+    if set_later:
+        ship.weapon_ai.target_id = target_id
+    world.gameworld.remove_entity(target_id)
+    take_id(world, target_id)
+    world.gameworld.remove_entity(target_id)
+    stranger = world.add_ball(200, 0, collision_type=TARGET, combat_stats={})
+    assert stranger.entity_id == target_id
+    world.run(.5)
+    assert find_bullets(world) == []
+    # Unless the game says so
+    ship.weapon_ai.target_id = target_id
+    world.run(.1)
+    assert find_bullets(world)
+
+
+def test_weapon_ai_gets_a_new_target(world, arm):
+    first = world.add_ball(200, 0, collision_type=TARGET, combat_stats={})
+    second = world.add_ball(0, 200, collision_type=TARGET, combat_stats={})
+    ship = arm(ai={'target_id': first.entity_id}, angle=math.pi / 2)
+    world.run(.2)
+    assert find_bullets(world) == []
+    ship.weapon_ai.target_id = second.entity_id
+    world.run(.2)
+    assert find_bullets(world)
 
 
 def test_shooter_is_removed_before_the_bullet_hits(world, arm):

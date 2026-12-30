@@ -112,3 +112,28 @@ def test_remove_while_steering(world):
     world.run(1)
     assert world.count == 0
     assert world['cymunk_physics'].space.constraints == []
+
+
+@pytest.mark.parametrize('set_later', [False, True])
+def test_do_not_follow_a_stranger(chase, set_later):
+    """Somebody else gets the entity_id, before the ship looked again"""
+    world, _, ball = chase
+    ball_id = ball.entity_id
+    ship = world.add_ball(0, 200, steering=STEERING, steering_ai={
+        'target': None if set_later else ball_id, 'query_radius': 1})
+    if set_later:
+        ship.steering_ai.target_id = ball_id
+    world.gameworld.remove_entity(ball_id)
+    for _ in range(world.gameworld.zones['general']):
+        stranger = world.add_ball(1000, 200)
+        if stranger.entity_id == ball_id:
+            break
+    assert stranger.entity_id == ball_id
+    world.run(2)
+    assert ship.steering_ai.target_id == 2 ** 32 - 1
+    assert ship.position.pos == pytest.approx((0, 200), abs=1)
+    # Unless the game says so
+    ship.steering_ai.target_id = ball_id
+    world.run(2)
+    assert ship.steering_ai.target_id == ball_id
+    assert ship.position.x > 50

@@ -39,6 +39,7 @@ cdef class SteeringSystem(StaticMemGameSystem):
 ctypedef struct SteeringAIStruct:
     unsigned int entity_id
     unsigned int target_id
+    unsigned int target_times_used
     float desired_angle
     float desired_distance
     float angle_variance
@@ -48,10 +49,13 @@ ctypedef struct SteeringAIStruct:
     float current_time
     float recalculate_time
     float query_radius
+    void* system
 
 cdef class SteeringAIComponent(MemComponent):
     pass
 
 cdef class SteeringAISystem(StaticMemGameSystem):
+    cdef void set_target(self, SteeringAIStruct* component,
+        object target_id) except *
     cdef cpVect calculate_avoid_vector(self, list obstacles,
         PhysicsStruct* entity_physics, SteeringAIStruct* entity_ai) except *

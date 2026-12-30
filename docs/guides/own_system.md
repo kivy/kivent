@@ -333,7 +333,16 @@ This is what `PositionSystem2D` does too. It wants two numbers, because somebody
 
 ## Good to know
 
-- **Skip `None`.** `self.components` has holes where entities were removed.
+- **Skip `None`.** `self.components` has holes where entities were removed. This is also so for the
+  systems of KivEnt, such as `position`. `memrange` skips the holes for you:
+
+    ```python
+    from kivent_core.memory_handlers.utils import memrange
+
+    for place in memrange(self.gameworld.system_manager['position'].components):
+        print(place.pos)
+    ```
+
 - **Order.** If your `init_component` looks at the position, `position` must come first in the
   list of `init_entity`.
 - **Remove entities safely.** Don't call `remove_entity` for the entity that your loop is

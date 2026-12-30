@@ -32,6 +32,9 @@ cdef class MemoryPool:
     #: The number of slots of **type_size** that will fit in each MemoryBlock
     #: in the pool.
     cdef unsigned int slots_per_block
+    #: One mark for each slot: 1 from **get_free_slot** until **free_slot**,
+    #: otherwise 0.
+    cdef unsigned char* used_marks
 
     cdef unsigned int get_block_from_index(self, unsigned int index) except? -1
     cdef unsigned int get_slot_index_from_index(self, unsigned int index) except? -1
@@ -41,5 +44,6 @@ cdef class MemoryPool:
     cdef void* get_pointer(self, unsigned int index) except NULL
     cdef unsigned int get_free_slot(self) except -1
     cdef void free_slot(self, unsigned int index) except *
+    cdef bint is_used(self, unsigned int index) noexcept
     cdef void clear(self) except *
     cdef unsigned int get_size(self) noexcept

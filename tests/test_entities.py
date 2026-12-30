@@ -4,6 +4,7 @@ from functools import partial
 import pytest
 from kivent_core.entity import NoComponentActiveError
 from kivent_core.memory_handlers.utils import memrange
+from kivent_core.systems.position_systems import PositionSystem2D
 
 
 @pytest.fixture
@@ -115,6 +116,87 @@ def test_memrange_skips_removed_entities(world):
         world.gameworld.entities)] == ids[140:]
     assert [each.x for each in memrange(world['position'].components)] == (
         list(range(140, 150)))
+
+
+def test_no_component_there(world):
+    """Removed and never used places are None, like in a normal list"""
+    ids = [world.add(position=(i, i)).entity_id for i in range(5)]
+    places = world['position'].components
+    assert places[5] is places[150] is None
+    world.gameworld.remove_entity(ids[1])
+    assert places[1] is None
+    assert [each and each.x for each in places[0:6]] == [0, None, 2, 3, 4, None]
+    # The next entity gets the hole
+    assert world.add(position=(7, 7)).position.x == places[1].x == 7
+    world.gameworld.remove_entities(ids)
+    assert places[0:150] == [None] * 150
+    with pytest.raises(IndexError):
+        places[100000]
+
+
+def test_no_component_there_with_many(world):
+    places = world['position'].components
+    ids = world.gameworld.init_entities(
+        [{'position': (i, i)} for i in range(150)], ['position'])
+    assert [each.x for each in places[0:150]] == list(range(150))
+    world.gameworld.remove_entities(ids[::2])
+    assert [each and each.x for each in places[0:150]] == [
+        i if i % 2 else None for i in range(150)]
+    with pytest.raises(TypeError):
+        world.gameworld.init_entities(
+            [{'position': (9, 9)}, {'position': 'wrong'}], ['position'])
+    assert places[0:150].count(None) == 75
+
+
+def test_no_component_there_in_other_zones(make_world):
+    world = make_world('position', 'cymunk_touch', 'cymunk_physics', 'rotate')
+    other = world.gameworld.init_entity(
+        {'position': (3, 4)}, ['position'], zone='touch')
+    places = world['position'].components
+    there = [i for i, each in enumerate(places) if each is not None]
+    assert len(there) == 1 and places[there[0]].pos == (3, 4)
+    world.gameworld.remove_entity(other)
+    assert places[there[0]] is None
+
+
+def test_removed_entity_has_a_clear_error(world):
+    entity_id = world.add(position=(1, 1)).entity_id
+    world.gameworld.remove_entity(entity_id)
+    with pytest.raises(NoComponentActiveError):
+        world.gameworld.entities[entity_id].position
+
+
+class Tagged(PositionSystem2D):
+    """Uses its component while it is made and removed, like in the docs"""
+    seen = []
+
+    def init_component(self, component_index, entity_id, zone, args):
+        self.seen = [self.components[component_index]]
+        super().init_component(component_index, entity_id, zone, args)
+        self.seen.append(self.components[component_index].entity_id)
+
+    def remove_component(self, component_index):
+        self.seen.append(self.components[component_index].x)
+        super().remove_component(component_index)
+        self.seen.append(self.components[component_index])
+
+    def clear_component(self, component_index):
+        self.seen.append(self.components[component_index].y)
+        super().clear_component(component_index)
+
+
+def test_own_system_uses_its_component(make_world):
+    def before_start(gameworld):
+        gameworld.add_widget(Tagged(
+            system_id='tagged', gameworld=gameworld, zones=['general']))
+        return ['tagged']
+
+    world = make_world('position', before_start=before_start)
+    entity_id = world.add(tagged=(5, 6)).entity_id
+    tagged = world['tagged']
+    world.gameworld.remove_entity(entity_id)
+    assert tagged.seen[0] is not None
+    assert tagged.seen[1:] == [entity_id, 5, 6, None]
 
 
 def test_clear_entities_of_a_system(world):

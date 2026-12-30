@@ -23,6 +23,9 @@ cdef class IndexedMemoryZone:
     cdef MemoryZone memory_zone
     #: The ZoneIndex for the memory_zone.
     cdef ZoneIndex zone_index
+    #: If True, **__getitem__** returns None for slots that are not in use.
+    cdef bint skip_unused
 
+    cdef object get_component(self, unsigned int index)
     cdef void* get_pointer(self, unsigned int index) except NULL
     cdef unsigned int get_size(self) except? -1

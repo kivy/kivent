@@ -130,6 +130,10 @@ cdef class StaticMemGameSystem(GameSystem):
         stored in the more complex IndexedMemoryZone which supports both direct
         C access to the underlying struct arrays and python level access to the
         **component_type** objects that wrap the C data.
+
+        ``components[index]`` is None if there is no component at that index:
+        it was removed, or never made. Use **memrange** to go through all that
+        are there.
         '''
         if self.imz_components == None:
             raise NotAllocatedError('''{system_id} has not been
@@ -182,6 +186,7 @@ cdef class StaticMemGameSystem(GameSystem):
         self.imz_components = IndexedMemoryZone(master_buffer,
             self.size_of_component_block, self.type_size,
             reserve_spec, self.component_type)
+        self.imz_components.skip_unused = True
         if self.processor:
             self.entity_components = ZonedAggregator(
                 [x for x in self.system_names], reserve_spec,

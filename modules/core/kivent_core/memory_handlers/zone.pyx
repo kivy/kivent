@@ -271,6 +271,21 @@ cdef class MemoryZone:
             index -= pool.count
         raise IndexError('There is no slot with this index')
 
+    cdef bint is_used(self, unsigned int index) except -1:
+        '''True if the slot was given out by **get_free_slot** and isn't free
+        again.
+        Args:
+            index (unsigned int): Slot index in the MemoryZone.
+        Return:
+            bool: True if the slot is in use.
+        '''
+        cdef MemoryPool pool
+        for pool in self.pools:
+            if index < pool.count:
+                return pool.is_used(index)
+            index -= pool.count
+        raise IndexError('There is no slot with this index')
+
     cdef void* get_pointer(self, unsigned int index) except NULL:
         '''Returns a pointer to the data held in the slot at index.
         Args:

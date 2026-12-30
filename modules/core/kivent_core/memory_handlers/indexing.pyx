@@ -264,6 +264,11 @@ cdef class IndexedMemoryZone:
 
         component_objects = self[start_index:end_index:step]
 
+    For the components of a system you get None for a slot that is not in use:
+    it was never used, or its component was removed. The entities of the
+    GameWorld don't do that. A removed Entity raises an error if you ask it for
+    a component.
+
     In Cython:
 
         cdef void* pointer = self.get_pointer(component_index)
@@ -294,23 +299,28 @@ cdef class IndexedMemoryZone:
         cdef ZoneIndex zone_index = ZoneIndex(memory_zone, ComponentToCreate)
         self.zone_index = zone_index
         self.memory_zone = memory_zone
+        self.skip_unused = False
+
+    cdef object get_component(self, unsigned int index):
+        '''Does the work of **__getitem__** for one slot.'''
+        if self.skip_unused and not self.memory_zone.is_used(index):
+            return None
+        return self.zone_index.get_component_from_index(index)
 
     def __getitem__(self, value):
         '''
-        Returns the object that wraps the slot **index**. A slice returns a
-        list of objects.
+        Returns the object that wraps the slot **index**, or None if
+        **skip_unused** is True and the slot is not in use. A slice returns a
+        list of them.
         '''
-        cdef ZoneIndex zone_index
         if isinstance(value, slice):
-            zone_index = self.zone_index
-            get_component_from_index = zone_index.get_component_from_index
             step = value.step
             if step is None:
                 step = 1
-            return [get_component_from_index(i) for i in range(value.start,
+            return [self.get_component(i) for i in range(value.start,
                 value.stop, step)]
         else:
-            return self.zone_index.get_component_from_index(value)
+            return self.get_component(value)
 
     def get_active_count_in_zone(self, str zone):
         '''Returns the count of all active components of this

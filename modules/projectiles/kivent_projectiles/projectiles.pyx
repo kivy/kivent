@@ -349,8 +349,8 @@ cdef class ProjectileSystem(StaticMemGameSystem):
 
     def on_collision_begin_projectiles(self, space, arbiter):
         '''
-        Collision handler for two projectiles. Both are damaged if they were
-        fired by different entities.
+        Collision handler for two projectiles. If they were fired by different
+        entities, each one gets the damage of the other one.
         '''
         bullet_id = arbiter.shapes[0].body.data
         collision_id = arbiter.shapes[1].body.data
@@ -364,8 +364,8 @@ cdef class ProjectileSystem(StaticMemGameSystem):
                 collision_id,
                 bullet_comp.damage, bullet_comp.armor_pierce)
             self.combat_stats_system.damage_entity(
-                bullet_id, bullet_comp.damage,
-                bullet_comp.armor_pierce)
+                bullet_id, bullet_comp2.damage,
+                bullet_comp2.armor_pierce)
         return True
 
     def on_collision_begin_origin_entity(self, space, arbiter):

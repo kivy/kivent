@@ -162,6 +162,47 @@ def test_bullet_does_not_hurt_its_own_ship(world, arm):
     assert len(find_bullets(world)) == 1
 
 
+@pytest.mark.parametrize('swap', [False, True])
+@pytest.mark.parametrize('kinds', [
+    (SINGLESHOT, SINGLESHOT), (SINGLESHOT, MISSLE), (MISSLE, MULTISHOT)])
+@pytest.mark.parametrize('damage, left', [
+    ((30, 10), (18, None)), ((10, 30), (None, 18)), ((10, 10), (None, None))])
+def test_two_bullets_meet(world, arm, damage, left, kinds, swap):
+    """Each one loses the damage of the other one, and 2 for armor_pierce. A
+    bullet has as much health as damage. It doesn't matter who is first."""
+    # Not too fast, or they jump past each other between two frames
+    ships = [arm(kinds[0], accel=100),
+             arm(kinds[1], accel=100, x=200, angle=math.pi)]
+    bullets = [None, None]
+    for i in (1, 0) if swap else (0, 1):
+        fire(world, ships[i])
+        bullets[i] = find_bullets(world)[-1]
+        bullets[i].projectiles.damage = damage[i]
+        bullets[i].combat_stats.health = damage[i]
+    numbers = [each.entity_id for each in bullets]
+    # A missile starts slowly
+    world.run(1.4)
+    health = {each.entity_id: each.combat_stats.health
+              for each in find_bullets(world)}
+    assert tuple(health.get(number) for number in numbers) == left
+    assert [ship.combat_stats.health for ship in ships] == [100, 100]
+
+
+def test_bullets_of_the_same_ship_meet(world, arm):
+    ship = arm(barrel_count=2, barrel_offsets=[(0, 20), (1, 22)])
+    meetings = []
+    on_meet = world['projectiles'].on_collision_begin_projectiles
+    kind = world['projectiles'].collision_type_index[SINGLESHOT]
+    world['cymunk_physics'].add_collision_handler(
+        kind, kind,
+        begin_func=lambda *args: meetings.append(1) or on_meet(*args))
+    fire(world, ship)
+    world.run(.3)
+    assert meetings
+    assert [each.combat_stats.health for each in find_bullets(world)] == [
+        10, 10]
+
+
 def test_custom_collision_type(world, arm):
     hits = []
 

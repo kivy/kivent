@@ -321,11 +321,12 @@ cdef class CymunkTouchSystem(StaticMemGameSystem):
         if any touches occur withtin a square of x +- **touch_radius**, y +-
         **touch_radius**.
 
-        If we do collide with an entity, we will take the first one and
-        bind a new rogue body (unattached from the physics Space) together
-        with the touched entity's physics Body by creating a PivotJoint.
-        The new entity representing the PivotJoint will be created in zone:
-        **zone_to_use**.
+        If we do collide with an entity, we will take the first one that can
+        move and bind a new rogue body (unattached from the physics Space)
+        together with the touched entity's physics Body by creating a
+        PivotJoint. The new entity representing the PivotJoint will be created
+        in zone: **zone_to_use**. Entities with a mass of 0, such as a floor,
+        can't be dragged.
 
         '''
         cdef object gameworld = self.gameworld
@@ -340,8 +341,15 @@ cdef class CymunkTouchSystem(StaticMemGameSystem):
         cdef list touch_box = [tx-radius, ty-radius, tx+radius, ty+radius]
         cdef list touched_ids = physics_system.query_bb(touch_box,
             ignore_groups=self.ignore_groups)
-        if len(touched_ids) > 0:
-            entity_id = touched_ids[0]
+        cdef str physics_id = self.physics_system
+        cdef PhysicsComponent physics_data
+        for entity_id in touched_ids:
+            # A floor or a wall can't be dragged. A joint between two bodies
+            # that nothing can move makes their velocity nan, and then
+            # everything falls through them.
+            physics_data = getattr(gameworld.entities[entity_id], physics_id)
+            if physics_data._body._body.m_inv == 0:
+                continue
             creation_dict = {system_id:
                 {'touched_ent': entity_id, 'touch_pos': (tx, ty),
                 'max_force': max_force, 'max_bias':max_bias},
@@ -351,8 +359,7 @@ cdef class CymunkTouchSystem(StaticMemGameSystem):
             touch.ud['ent_id'] = touch_ent
             touch.ud['touched_ent_id'] = entity_id
             return True
-        else:
-            return False
+        return False
 
     def on_touch_move(self, touch):
         '''
@@ -660,8 +667,12 @@ cdef class SteeringSystem(StaticMemGameSystem):
         gear.max_force = args.get('stability', 360.0)
         pivot.max_force = args.get('max_force', 1000.0)
         cdef Space space = physics_system.space
-        space.add(pivot)
-        space.add(gear)
+        # Something that nothing can move, such as a wall, gets no joints. They
+        # would make its velocity nan, and everything would fall through it.
+        py_component._has_joints = body._body.m_inv != 0
+        if py_component._has_joints:
+            space.add(pivot)
+            space.add(gear)
         component.gear = gear._gearjoint
         component.pivot = pivot._pivotjoint
         component.steering_body = steering_body._body
@@ -718,8 +729,9 @@ cdef class SteeringSystem(StaticMemGameSystem):
         cdef str physics_id = self.physics_system
         cdef CymunkPhysics physics_system = gameworld.system_manager[physics_id]
         cdef Space space = physics_system.space
-        space.remove(py_component._pivot)
-        space.remove(py_component._gear)
+        if py_component._has_joints:
+            space.remove(py_component._pivot)
+            space.remove(py_component._gear)
         self.entity_components.remove_entity(py_component.entity_id)
         super().remove_component(component_index)
         

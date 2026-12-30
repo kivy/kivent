@@ -32,6 +32,7 @@ cdef class SteeringComponent(MemComponent):
     cdef Body _steering_body
     cdef PivotJoint _pivot
     cdef GearJoint _gear
+    cdef bint _has_joints
 
 cdef class SteeringSystem(StaticMemGameSystem):
     pass

@@ -606,7 +606,8 @@ cdef class CymunkPhysics(StaticMemGameSystem):
         cdef Body body = component._body
         for shape in component._shapes:
             space.remove(shape)
-        if not body.is_static:
+        # A body with a mass of 0 was never added to the space
+        if not body.is_rogue:
             space.remove(body)
         self.entity_components.remove_entity(component.entity_id)
         super().remove_component(component_index)

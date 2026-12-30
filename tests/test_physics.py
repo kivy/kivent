@@ -11,6 +11,23 @@ def world(make_world):
     return make_world('position', 'rotate', 'cymunk_physics')
 
 
+def test_remove_a_floor(world):
+    """Something with a mass of 0 isn't in the space, only its shapes are"""
+    world['cymunk_physics'].gravity = 0, -300
+    floor = world.add(
+        position=(0, 0), rotate=0, cymunk_physics=physics(
+            (0, 0), 0, (0, 0), 0, 0, 'box',
+            {'width': 100, 'height': 30, 'mass': 0}))
+    ball = world.add_ball(0, 26)
+    world.run(.2)
+    assert ball.position.y == pytest.approx(26, abs=2)
+    world.gameworld.remove_entity(floor.entity_id)
+    assert not world['cymunk_physics'].space.shapes.keys() - {
+        shape._hashid_private for shape in ball.cymunk_physics.shapes}
+    world.run(1)
+    assert ball.position.y < -50
+
+
 def test_moves_with_its_velocity(world):
     ball = world.add_ball(0, 0, velocity=(60, -30))
     world.run(1)

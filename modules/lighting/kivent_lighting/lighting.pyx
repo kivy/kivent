@@ -65,10 +65,11 @@ cdef enum:
     LIGHT_CORNERS = 6
     SIDE_CORNERS = 9
     MOST_PICTURES = 16383
-    # So many pieces a shadow can have, if it climbs up walls
-    MOST_PIECES = 16
     # A corner of a shadow, see SHADOW_FORMAT
     SHADOW_FLOATS = 25
+
+# A piece of a shadow that is on no wall
+cdef unsigned int GROUND = <unsigned int>-1
 
 LIGHT_FORMAT = [
     # On the screen, and seen from the light, where 1 is as far as it reaches
@@ -275,6 +276,20 @@ void main(void) {
     gl_FragColor = vec4(mix(vec3(1.0), min(vec3(1.0), left), dark), 1.0);
 }
 '''
+
+
+def make_canvas():
+    """Something to draw shadows on"""
+    canvas = RenderContext(use_parent_projection=True)
+    canvas.shader.vs = SHADOW_VERTEX
+    canvas.shader.fs = SHADOW_FRAGMENT
+    if not canvas.shader.success:
+        raise RuntimeError('The shader for the shadows does not work here')
+    with canvas.before:
+        Callback(_multiply)
+    with canvas.after:
+        Callback(_normal)
+    return canvas
 
 
 def _add(instruction):
@@ -613,16 +628,9 @@ cdef class ShadowSystem(StaticMemGameSystem):
         self.meshes = {}
         self.sheets = {}
         self.corners = array('H')
-        self.canvas = RenderContext(use_parent_projection=True)
-        self.canvas.shader.vs = SHADOW_VERTEX
-        self.canvas.shader.fs = SHADOW_FRAGMENT
-        if not self.canvas.shader.success:
-            raise RuntimeError('The shader for the shadows does not work here')
+        self.layers = {}
+        self.canvas = make_canvas()
         super().__init__(**kwargs)
-        with self.canvas.before:
-            Callback(_multiply)
-        with self.canvas.after:
-            Callback(_normal)
 
     def __dealloc__(self):
         PyMem_Free(self.data)
@@ -771,6 +779,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
         cdef bint is_wall, upright
         cdef int pieces, piece, things_drawn = 0
         cdef bint climbs = False
+        cdef dict on_walls = {}
+        cdef set fronts = set(), middle = None
         cdef float across
         # Where the feet of someone with a light are
         cdef dict feet = {}
@@ -797,10 +807,13 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 sun_x, sun_y = sun_x / far, sun_y / far
         for i in range(walls.count):
             if (<BlockerStruct*>walls.data[i * walls.width]).front > 0:
-                climbs = True
+                fronts.add(
+                    (<BlockerStruct*>walls.data[i * walls.width]).entity_id)
             if not (<BlockerStruct*>walls.data[i * walls.width]).beam:
                 walled.add(
                     (<BlockerStruct*>walls.data[i * walls.width]).entity_id)
+        climbs = bool(fronts)
+        middle = self._in_the_middle(fronts)
         for j in range(count):
             if shines[j].shadows:
                 feet[shines[j].entity_id] = None
@@ -867,8 +880,9 @@ cdef class ShadowSystem(StaticMemGameSystem):
                             drawn, walls, data.entity_id, x, y, sun_x, sun_y,
                             sun_length, high, wide, NULL,
                             view if upright else None)
-                    places.setdefault(self.sheet_of(render.texkey), []).extend(
-                        range(drawn, drawn + pieces))
+                    self.sort_pieces(
+                        self.sheet_of(render.texkey), drawn, pieces, middle,
+                        places, on_walls)
                     drawn += pieces
                     things_drawn += 1
                 # Its blocker or its beam already stops the lamps
@@ -904,11 +918,12 @@ cdef class ShadowSystem(StaticMemGameSystem):
                             drawn, walls, data.entity_id, x, y, dx, dy,
                             stretch, high, wide, shine,
                             view if upright else None)
-                    places.setdefault(self.sheet_of(render.texkey), []).extend(
-                        range(drawn, drawn + pieces))
+                    self.sort_pieces(
+                        self.sheet_of(render.texkey), drawn, pieces, middle,
+                        places, on_walls)
                     drawn += pieces
                     things_drawn += 1
-        self.show(places, night)
+        self.show(places, on_walls, night)
         self.visible_shadows = things_drawn
         return 0
 
@@ -933,10 +948,14 @@ cdef class ShadowSystem(StaticMemGameSystem):
         # they are on. On the ground, it is their top.
         cdef float[MOST_PIECES][5] pieces
         cdef float[MOST_PIECES][5] before
+        cdef unsigned int[MOST_PIECES] on_before
         cdef float[4] box
         cdef int count = 1, old, i, k
         cdef unsigned int w
-        cdef float left, right, foot, top, up, px, py, far, zoom
+        cdef Front[MOST_FRONTS] fronts
+        cdef Front wall
+        cdef int hits = 0, j, last
+        cdef float left, right, foot, up, px, py, far, zoom, hid_from, hid_to
         cdef float grows = 0, farthest = y, length = stretch * high
         if dy <= 0:
             return 1
@@ -948,14 +967,23 @@ cdef class ShadowSystem(StaticMemGameSystem):
             out = data + i * SHADOW_FLOATS
             box[0], box[2] = min(box[0], out[0]), max(box[2], out[0])
             box[1], box[3] = min(box[1], out[1]), max(box[3], out[1])
+        for w in range(walls.count):
+            if hits < MOST_FRONTS and front_of(walls, w, entity_id, y, box,
+                                               &wall):
+                # The nearest one first
+                k = hits
+                while k > 0 and fronts[k - 1].foot > wall.foot:
+                    fronts[k] = fronts[k - 1]
+                    k -= 1
+                fronts[k] = wall
+                hits += 1
+        if hits == 0:
+            return 1
         if shine != NULL and view is None:
-            for w in range(walls.count):
-                if not front_of(walls, w, entity_id, y, box, &left, &right,
-                                &foot, &top):
-                    continue
+            for w in range(hits):
                 # From the feet to the wall, in the direction of the shadow
-                far = (foot - y) / dy
-                farthest = max(farthest, foot)
+                far = (fronts[w].foot - y) / dy
+                farthest = max(farthest, fronts[w].foot)
                 grows = max(grows, min(1., (length - far) / (.4 * length)))
             # The lamp is far away from the feet by stretch * its height
             grows *= wide / (stretch * max(1., shine.height) * dy)
@@ -969,45 +997,84 @@ cdef class ShadowSystem(StaticMemGameSystem):
         for k in range(4):
             pieces[0][k] = box[k]
         pieces[0][4] = box[3]
-        for w in range(walls.count):
-            if not front_of(walls, w, entity_id, y, box, &left, &right, &foot,
-                            &top):
-                continue
-            # Each piece can become three, and one is on the wall
-            if 3 * count + 1 > MOST_PIECES:
+        self.piece_on[0] = GROUND
+        for w in range(hits):
+            wall = fronts[w]
+            left, right, foot = wall.left, wall.right, wall.foot
+            # Each piece can become three, and some are on the wall
+            if 3 * count + 1 + w > MOST_PIECES:
                 break
             old, count = count, 0
             for i in range(old):
                 before[i] = pieces[i]
+                on_before[i] = self.piece_on[i]
             for i in range(old):
-                if (before[i][4] < before[i][3] or before[i][3] <= foot
+                if (on_before[i] != GROUND or before[i][3] <= foot
                         or before[i][2] <= left or before[i][0] >= right):
                     # It is on another wall, or this one doesn't hide it
                     pieces[count] = before[i]
+                    self.piece_on[count] = on_before[i]
                     count += 1
                     continue
                 if before[i][1] < foot:
                     pieces[count] = before[i]
+                    self.piece_on[count] = on_before[i]
                     pieces[count][3] = pieces[count][4] = foot
                     count += 1
                 if before[i][0] < left:
                     pieces[count] = before[i]
+                    self.piece_on[count] = on_before[i]
                     pieces[count][1] = max(foot, before[i][1])
                     pieces[count][2] = left
                     count += 1
                 if before[i][2] > right:
                     pieces[count] = before[i]
+                    self.piece_on[count] = on_before[i]
                     pieces[count][1] = max(foot, before[i][1])
                     pieces[count][0] = right
                     count += 1
-            pieces[count][0] = max(left, box[0] - fabs(dx) * stretch * (top - foot))
-            pieces[count][2] = min(right, box[2] + fabs(dx) * stretch * (top - foot))
+            pieces[count][0] = max(left, box[0]
+                                   - fabs(dx) * stretch * (wall.top - foot))
+            pieces[count][2] = min(right, box[2]
+                                   + fabs(dx) * stretch * (wall.top - foot))
             pieces[count][1] = pieces[count][4] = foot
-            pieces[count][3] = top
+            pieces[count][3] = wall.top
+            self.piece_on[count] = wall.entity_id
+            last = count
             count += 1
-        if count == 1 and pieces[0][3] == box[3]:
-            # No wall near it, so it stays as it is
-            return 1
+            # A wall in front of it can stop the light
+            for j in range(w):
+                far = foot - fronts[j].foot
+                if far <= 0:
+                    continue
+                if shine == NULL:
+                    hid_from = fronts[j].left + far * dx / dy
+                    hid_to = fronts[j].right + far * dx / dy
+                elif fronts[j].foot > shine.y:
+                    zoom = (foot - shine.y) / (fronts[j].foot - shine.y)
+                    hid_from = shine.x + (fronts[j].left - shine.x) * zoom
+                    hid_to = shine.x + (fronts[j].right - shine.x) * zoom
+                else:
+                    continue
+                i = last
+                while i < count:
+                    if hid_to <= pieces[i][0] or hid_from >= pieces[i][2]:
+                        i += 1
+                    elif hid_from > pieces[i][0]:
+                        if hid_to < pieces[i][2] and count < MOST_PIECES:
+                            # Only its middle is hidden
+                            pieces[count] = pieces[i]
+                            pieces[count][0] = hid_to
+                            self.piece_on[count] = wall.entity_id
+                            count += 1
+                        pieces[i][2] = hid_from
+                        i += 1
+                    elif hid_to < pieces[i][2]:
+                        pieces[i][0] = hid_to
+                        i += 1
+                    else:
+                        count -= 1
+                        pieces[i] = pieces[count]
         for i in range(count):
             for k in range(CORNERS):
                 out = data + (i * CORNERS + k) * SHADOW_FLOATS
@@ -1021,7 +1088,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 if view is not None:
                     px, py = (px * view.turn_cos - py * view.turn_sin,
                               px * view.turn_sin + py * view.turn_cos)
-                if up > 0 or pieces[i][4] < pieces[i][3]:
+                if self.piece_on[i] != GROUND:
                     # A wall is equally far away everywhere
                     zoom = 1 + grows * (pieces[i][4] - y) / wide
                     px, py = px / zoom, py / zoom
@@ -1035,33 +1102,89 @@ cdef class ShadowSystem(StaticMemGameSystem):
     def _update(self, dt):
         pass
 
-    def show(self, places, night):
-        """Gives the shadows to the graphics card, one mesh for each texture.
+    def sort_pieces(self, sheet, int first, int count, middle, places,
+                    on_walls):
+        """Notes where the pieces of a shadow are drawn: on the ground, which is
+        also right for a wall that is a part of the ground, or on a wall in the
+        middle."""
+        cdef int i
+        if count == 1 or not middle:
+            places.setdefault(sheet, []).extend(range(first, first + count))
+            return
+        for i in range(count):
+            wall = self.piece_on[i]
+            where = (on_walls.setdefault(wall, {}) if wall in middle
+                     else places)
+            where.setdefault(sheet, []).append(first + i)
+
+    cdef object _in_the_middle(self, walls):
+        """Which of these walls are sorted together with other things, so that
+        someone can stand in front of them and behind them."""
+        cdef set found = set()
+        name = self.system_names[2]
+        renderer = None
+        if walls or self.layers:
+            renderer = self.gameworld.system_manager[name]
+            if renderer.y_sort:
+                for wall in walls:
+                    entity = self.gameworld.entities[wall]
+                    if entity.get_component_index(name) != GROUND:
+                        found.add(wall)
+        for wall in [wall for wall in self.layers if wall not in found]:
+            renderer.draw_after(wall, None)
+            del self.layers[wall]
+        # Also without a shadow, so that the first one isn't a frame late
+        for wall in found:
+            if wall not in self.layers:
+                self.layers[wall] = (make_canvas(), {})
+                renderer.draw_after(wall, self.layers[wall][0])
+        return found
+
+    def show(self, places, on_walls, night):
+        """Gives the shadows to the graphics card.
 
         Args:
-            places (dict): The numbers of the shadows for each texture.
+            places (dict): The numbers of the shadows on the ground, for each
+            texture.
+
+            on_walls (dict): The same for each wall in the middle.
 
             night (list): The color of the night.
         """
-        cdef int number, count, k, start = 0
-        cdef int size = CORNERS * SHADOW_FLOATS
+        cdef int start = 0
         cdef float* sorted_data
-        self.canvas['night'] = [min(1., max(0., part)) for part in night]
-        self.canvas['blur'] = float(self.blur)
-        for sheet in places:
-            if sheet not in self.meshes:
-                with self.canvas:
-                    self.meshes[sheet] = Mesh(
-                        fmt=SHADOW_FORMAT, mode='triangles',
-                        texture=texture_manager.get_texture(sheet))
-        if len(places) > 1 and self.space > self.sorted_space:
+        cdef bint copied = (
+            len(places) + sum(map(len, on_walls.values())) > 1)
+        if copied and self.space > self.sorted_space:
             sorted_data = <float*>PyMem_Realloc(
-                self.sorted_data, self.space * size * sizeof(float))
+                self.sorted_data,
+                self.space * CORNERS * SHADOW_FLOATS * sizeof(float))
             if sorted_data == NULL:
                 raise MemoryError()
             self.sorted_data = sorted_data
             self.sorted_space = self.space
-        for sheet, mesh in self.meshes.items():
+        for canvas in [self.canvas, *(c for c, _ in self.layers.values())]:
+            canvas['night'] = [min(1., max(0., part)) for part in night]
+            canvas['blur'] = float(self.blur)
+        start = self.give(self.canvas, self.meshes, places, start, copied)
+        for wall, (canvas, meshes) in self.layers.items():
+            start = self.give(canvas, meshes, on_walls.get(wall, {}), start,
+                              copied)
+
+    cdef int give(self, canvas, dict meshes, dict places, int start,
+                  bint copied) except -1:
+        """Fills one mesh for each texture. Returns where the next shadow has
+        its place."""
+        cdef int count, k
+        cdef int size = CORNERS * SHADOW_FLOATS
+        cdef float* data
+        for sheet in places:
+            if sheet not in meshes:
+                with canvas:
+                    meshes[sheet] = Mesh(
+                        fmt=SHADOW_FORMAT, mode='triangles',
+                        texture=texture_manager.get_texture(sheet))
+        for sheet, mesh in meshes.items():
             numbers = places.get(sheet, [])[:MOST_PICTURES]
             if not numbers:
                 if mesh.indices:
@@ -1069,17 +1192,17 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     mesh.vertices = []
                 continue
             count = len(numbers)
-            sorted_data = self.data
-            if len(places) > 1:
+            data = self.data
+            if copied:
                 # Each mesh needs its own shadows next to each other. It only
                 # reads them later, so every mesh has its own place.
-                sorted_data = self.sorted_data + start * size
+                data = self.sorted_data + start * size
                 start += count
                 for k in range(count):
-                    number = numbers[k]
-                    memcpy(sorted_data + k * size, self.data + number * size,
+                    memcpy(data + k * size,
+                           self.data + <int>numbers[k] * size,
                            size * sizeof(float))
-            mesh.vertices = <float[:count * size]>sorted_data
+            mesh.vertices = <float[:count * size]>data
             if count * 6 > len(self.corners):
                 self.corners = array('H', [
                     4 * i + corner
@@ -1087,11 +1210,11 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     for corner in (0, 1, 2, 2, 3, 0)])
             if len(mesh.indices) != count * 6:
                 mesh.indices = self.corners[:count * 6]
+        return start
 
 
 cdef bint front_of(Walls* walls, unsigned int number, unsigned int entity_id,
-                   float y, float* box, float* left, float* right, float* foot,
-                   float* top) noexcept nogil:
+                   float y, float* box, Front* front) noexcept nogil:
     """If this is a wall whose front a shadow in this box can reach. Finds the
     borders of the front."""
     cdef BlockerStruct* wall = <BlockerStruct*>walls.data[number * walls.width]
@@ -1100,18 +1223,20 @@ cdef bint front_of(Walls* walls, unsigned int number, unsigned int entity_id,
     if wall.front <= 0 or wall.entity_id == entity_id:
         return False
     position = <PositionStruct2D*>walls.data[number * walls.width + 1]
-    left[0] = right[0] = wall.points[0]
-    foot[0] = wall.points[1]
+    front.left = front.right = wall.points[0]
+    front.foot = wall.points[1]
     for k in range(1, wall.count):
-        left[0] = min(left[0], wall.points[2 * k])
-        right[0] = max(right[0], wall.points[2 * k])
-        foot[0] = min(foot[0], wall.points[2 * k + 1])
-    left[0] += position.x
-    right[0] += position.x
-    foot[0] += position.y
-    top[0] = foot[0] + wall.front
+        front.left = min(front.left, wall.points[2 * k])
+        front.right = max(front.right, wall.points[2 * k])
+        front.foot = min(front.foot, wall.points[2 * k + 1])
+    front.left += position.x
+    front.right += position.x
+    front.foot += position.y
+    front.top = front.foot + wall.front
+    front.entity_id = wall.entity_id
     # The thing stands in front of it, and the shadow is long enough
-    return (y < foot[0] < box[3] and left[0] < box[2] and right[0] > box[0])
+    return (y < front.foot < box[3] and front.left < box[2]
+            and front.right > box[0])
 
 
 cdef void write_shadow(float* out, float[4]* corner, float* borders, float foot,

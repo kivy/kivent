@@ -223,7 +223,7 @@ def shadow_part(scene, x, y):
     without = bright(scene, x, y)
     for each in things:
         each.shadow.on = True
-    return 1 - there / without
+    return 1 - there / without if without else 0
 
 
 def sun_scene(scene, sun=(0, 1), length=3):
@@ -349,3 +349,99 @@ def test_the_number_of_shadows_is_the_number_of_things(scene):
     wall(scene)
     scene.look(0, 0)
     assert scene.world['shadow'].visible_shadows == 1
+
+
+@pytest.fixture
+def middle(make_world):
+    """Things and walls that are sorted, so that someone can stand in front of a
+    wall. They are white, and the ground is gray."""
+    def before_start(gameworld):
+        gameworld.ids.renderer.y_sort = True
+        return []
+
+    def sorted_world(*names):
+        return make_world(*names, before_start=before_start)
+
+    scene = Scene(sorted_world, 'color', 'blocker', 'shadow', 'renderer')
+    if 'thing' not in texture_manager.loaded_textures:
+        texture = Texture.create(size=(WIDTH, HEIGHT))
+        texture.blit_buffer(b'\xff' * WIDTH * HEIGHT * 4, colorfmt='rgba')
+        texture_manager.load_texture('thing', texture)
+    models = scene.world.gameworld.model_manager
+    models.load_textured_rectangle(
+        'vertex_format_4f', WIDTH, HEIGHT, 'thing', 'thing')
+    models.load_textured_rectangle(
+        'vertex_format_4f', 200, 60, 'thing', 'wall')
+    canvas, names = scene.world.gameworld.canvas, ('shadow', 'renderer', 'light')
+    # First the ground, then the things, and then the light
+    for name in names:
+        canvas.remove(scene.world[name].canvas)
+    for name in names:
+        canvas.add(scene.world[name].canvas)
+    return scene
+
+
+def sorted_wall(scene, x=200, foot=230):
+    return scene.world.add(
+        position=(x, foot + 30),
+        renderer={'texture': 'thing', 'model_key': 'wall'},
+        blocker={'width': 200, 'height': 60, 'front': 60})
+
+
+def test_a_shadow_on_a_wall_in_the_middle(middle):
+    sun_scene(middle)
+    sorted_wall(middle)
+    assert bright(middle, 150, 240) == 255
+    # It is on the wall, and not under it
+    assert bright(middle, 200, 245) < 210
+    assert bright(middle, 200, 280) == 255
+
+
+def test_someone_in_front_of_it_is_over_the_shadow(middle):
+    sun_scene(middle)
+    sorted_wall(middle)
+    # From 210 to 250, so in front of the wall, and without a shadow
+    middle.world.add(position=(195, 230), renderer={
+        'texture': 'thing', 'model_key': 'thing'})
+    assert bright(middle, 195, 245) == 255
+    assert bright(middle, 208, 245) < 210
+
+
+def test_a_wall_in_the_middle_can_go_away(middle):
+    sun_scene(middle)
+    entity = sorted_wall(middle)
+    # Here the lights come after the renderer, so a new wall needs a frame
+    middle.look(0, 0)
+    assert bright(middle, 200, 245) < 210
+    entity.blocker.front = 0
+    middle.look(0, 0)
+    assert bright(middle, 200, 245) == 255
+    entity.blocker.front = 60
+    middle.look(0, 0)
+    assert bright(middle, 200, 245) < 210
+    middle.world.gameworld.remove_entity(entity.entity_id)
+    middle.look(0, 0)
+    # Only the ground is left, with the flat shadow
+    assert bright(middle, 200, 245) < 110
+    # Someone else gets its number
+    other = thing(middle, 100, 100, on=False)
+    assert other.entity_id == entity.entity_id
+    assert bright(middle, 100, 100) == 255
+
+
+@pytest.mark.parametrize('lamp', [False, True])
+def test_a_wall_hides_the_wall_behind_it(scene, lamp):
+    if lamp:
+        scene.world['shadow'].blur = 0
+        scene.add(200, 100, radius=600, shadows=True, height=25)
+        thing(scene, 200, 200)
+    else:
+        sun_scene(scene, length=6)
+    wall(scene, foot=270)
+    assert shadow_part(scene, 200, 276) > .2
+    first = wall(scene, foot=210, front=40)
+    assert shadow_part(scene, 200, 216) > .2
+    assert shadow_part(scene, 200, 276) < .02
+    # It is wider than the shadow, but now it is only next to it
+    first.position.x = 320
+    assert shadow_part(scene, 200, 276) > .2

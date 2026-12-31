@@ -165,8 +165,8 @@ cdef class ParticleRenderer(Renderer):
                                     vertex.v_color[i] = color_comp.color[i]
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 
 Factory.register('ParticleRenderer', cls=ParticleRenderer)

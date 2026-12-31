@@ -107,6 +107,8 @@ light comes along by itself.
 | `glow` | How much the air around it shines, from 0 to 1. | 0 |
 | `offset` | Moves the light away from the position, such as `(20, 40)` for a lantern in a hand. | `(0, 0)` |
 | `on` | `False` makes a light that is still off. | `True` |
+| `shadows` | `True` makes [shadows](shadows.md). | `False` |
+| `height` | How high above the ground it is. Only for shadows: a high light makes short ones. | Half of the `radius` |
 
 ## Light or glow?
 
@@ -148,6 +150,8 @@ Animation(darkness=(1, 1, 1), d=10).start(light_system)
 - `system_manager['light']` is the light system.
 - `darkness=(1, 1, 1)` is a bright day: your pictures look as they always do. `d=10` means that it takes 10 seconds.
 
+The sun can have [shadows](shadows.md#the-sun) too.
+
 | `darkness` | It looks like |
 |---|---|
 | `(1, 1, 1)` | Day |
@@ -179,7 +183,8 @@ LightSystem:
 
 `detail` is its size: 1 is as large as the window, and .5 is the normal value.
 
-!!! note "No shadows yet"
-    Trees and walls don't stop the light.
+## What next?
+
+Walls that stop the light, a shadow for your hero, and a sun: go on with [Shadows](shadows.md).
 
 Everything about these classes: [Lights](../reference/lighting.md).

@@ -89,6 +89,7 @@ nav:
       - "17. Hold on tight!": tutorial/holding.md
       - "18. Hello, robot!": tutorial/robot.md
       - "19. Good night, forest!": tutorial/night.md
+      - "20. The room with the fire": tutorial/room.md
       - A faster helper: tutorial/cython.md
       - The haunted forest:
           - tutorial/forest/index.md
@@ -121,6 +122,7 @@ nav:
       - Characters made of bones: guides/skeleton.md
       - Characters from Rigby2D: guides/rigs.md
       - Night and lights: guides/lighting.md
+      - Shadows: guides/shadows.md
       - Memory and zones: guides/memory.md
       - Fast Python: guides/fast_python.md
   - Examples: examples.md

@@ -1,0 +1,77 @@
+<Room>:
+    GameWorld:
+        id: gameworld
+        gamescreenmanager: screens
+        size_of_gameworld: 100 * 1024
+        system_count: 12
+        zones: {'general': 400}
+        PositionSystem2D:
+            gameworld: gameworld
+            zones: ['general']
+        AnimationSystem:
+            system_names: ['animation', 'color_renderer']
+            gameworld: gameworld
+            zones: ['general']
+        Walker:
+            system_id: 'walker'
+            gameworld: gameworld
+            updateable: True
+            do_components: False
+        GameView:
+            id: camera
+            system_id: 'camera'
+            gameworld: gameworld
+            size: root.size
+            window_size: root.size
+            camera_scale: max(1000 / max(1, root.width), 660 / max(1, root.height))
+            do_scroll_lock: False
+            do_scroll: False
+            touch_pass_through: True
+            render_system_order: ['color_renderer', 'light', 'shadow', 'ground']
+        Renderer:
+            system_id: 'ground'
+            system_names: ['ground', 'position']
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            shader_source: '../assets/glsl/positionshader.glsl'
+        ColorSystem:
+            gameworld: gameworld
+            zones: ['general']
+        LitSystem:
+            gameworld: gameworld
+            zones: ['general']
+        ColorRenderer:
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            y_sort: True
+            shader_source: '../assets/glsl/positioncolor.glsl'
+        ShadowSystem:
+            system_names: ['shadow', 'position', 'color_renderer']
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+        BlockerSystem:
+            gameworld: gameworld
+            zones: ['general']
+        LightSystem:
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            darkness: .16, .2, .32
+            softness: root.softness
+    GameScreenManager:
+        id: screens
+        size: root.size
+        gameworld: gameworld
+        GameScreen:
+            name: 'main'
+    BoxLayout:
+        size: root.width, '60sp'
+        Button:
+            text: 'Soft or sharp'
+            on_press: root.change_softness()
+        Button:
+            text: 'Shape or beam'
+            on_press: root.change_kind()

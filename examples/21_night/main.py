@@ -1,4 +1,4 @@
-from math import cos, hypot, sin
+from math import cos, hypot, pi, sin
 from os.path import abspath, dirname, join
 from random import Random
 
@@ -10,20 +10,34 @@ from kivy.animation import Animation
 from kivy.app import App
 from kivy.core.window import Window
 from kivy.factory import Factory
-from kivy.properties import ListProperty
+from kivy.properties import ListProperty, NumericProperty
 from kivy.uix.widget import Widget
 
 EXAMPLES = dirname(dirname(abspath(__file__)))
 PICTURES = join(EXAMPLES, '19_gem_forest', 'assets', 'forest.atlas')
-NIGHT = (.07, .08, .2)
-DAY = (1, 1, 1)
+WALL = join(dirname(abspath(__file__)), 'assets', 'wall.png')
+NIGHT = (.15, .17, .32)
+# The color of the sky at each hour. Between two hours, it slowly changes.
+SKY = ((0, NIGHT), (5, NIGHT), (6.5, (1, .74, .66)), (9, (1, 1, 1)),
+       (15, (1, 1, 1)), (17.5, (1, .66, .4)), (19.5, NIGHT), (24, NIGHT))
+NOON, EVENING, MORNING = 12, 20, 5
 
 LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3,
-           'flicker': .12, 'glow': .1}
+           'flicker': .12, 'glow': .1, 'shadows': True, 'height': 70}
 GHOST_LIGHT = {'radius': 120, 'color': (150, 255, 190), 'strength': .8,
-               'flicker': .3, 'glow': .12}
+               'flicker': .3, 'glow': .12, 'shadows': True}
 FIREFLY = {'radius': 26, 'color': (255, 240, 120), 'strength': 1.2,
            'flicker': .9, 'glow': 1}
+
+# Where a thing stands on the ground, seen from the middle of its picture, and
+# how wide it is there
+SHADOWS = {
+    'tree1': {'foot': -56, 'base': .15}, 'tree2': {'foot': -56, 'base': .15},
+    'bush': {'foot': -18, 'base': .6}, 'stone': {'foot': -14, 'base': .8},
+    'down1': {'foot': -44, 'base': .5}, 'wall': {}}
+
+# Two pieces of an old wall, with a gate between them
+WALLS = ((830, 880), (1090, 880))
 
 
 class Walker(GameSystem):
@@ -35,26 +49,30 @@ Factory.register('Walker', cls=Walker)
 
 
 class Night(Widget):
+    hour = NumericProperty(EVENING)
     sky = ListProperty(NIGHT)
+    sun = ListProperty([1, -.3])
+    sun_length = NumericProperty(2)
     hero = None
 
     def on_kv_post(self, base_widget):
         self.gameworld = self.ids.gameworld
         self.gameworld.init_gameworld(
             ['position', 'animation', 'walker', 'camera', 'ground',
-             'renderer', 'light'], callback=self.start)
+             'renderer', 'shadow', 'blocker', 'light'], callback=self.start)
 
     def start(self):
         self.load_pictures()
         self.gameworld.add_state(
             state_name='main', screenmanager_screen='main',
-            systems_added=['ground', 'renderer', 'light'])
+            systems_added=['ground', 'shadow', 'renderer', 'light'])
         self.gameworld.state = 'main'
         self.make_forest()
 
     def load_pictures(self):
         world = self.gameworld
         pictures = texture_manager.load_atlas(PICTURES, mag_filter='nearest')
+        pictures['wall'] = texture_manager.load_image(WALL, 'nearest')
         for name, key in pictures.items():
             width, height = texture_manager.get_size(key)
             world.model_manager.load_textured_rectangle(
@@ -73,6 +91,10 @@ class Night(Widget):
             box['animation'] = {'name': animation, 'loop': True}
         if light:
             box['light'] = light
+        if picture == 'wall':
+            box['blocker'] = {'width': 192, 'height': 90}
+        if picture in SHADOWS:
+            box['shadow'] = SHADOWS[picture]
         entity_id = self.gameworld.init_entity(box, list(box))
         return self.gameworld.entities[entity_id]
 
@@ -87,9 +109,12 @@ class Night(Widget):
         for x in range(100, 1900, 190):
             for y in range(100, 1400, 210):
                 x2, y2 = x + lucky.randrange(90), y + lucky.randrange(90)
-                if hypot(x2 - 960, y2 - 700) > 170:
+                by_the_wall = abs(x2 - 960) < 300 and abs(y2 - 860) < 110
+                if hypot(x2 - 960, y2 - 700) > 170 and not by_the_wall:
                     self.make(lucky.choice((
                         'tree1', 'tree2', 'bush', 'stone')), x2, y2)
+        for x, y in WALLS:
+            self.make('wall', x, y)
         self.flying = []
         for _ in range(70):
             x, y = lucky.randrange(100, 1800), lucky.randrange(100, 1350)
@@ -134,8 +159,23 @@ class Night(Widget):
         self.hero.light.on = not self.hero.light.on
 
     def change_time(self):
-        is_night = self.sky[0] < .5
-        Animation(sky=DAY if is_night else NIGHT, d=2).start(self)
+        """Goes on to the next noon, or to the evening. Never backwards."""
+        Animation.cancel_all(self, 'hour')
+        if self.hour == EVENING:
+            # The rest of the night looks the same, so nobody has to wait
+            self.hour = MORNING
+        goal = NOON if self.hour < NOON else EVENING
+        Animation(hour=goal, d=goal - self.hour).start(self)
+
+    def on_hour(self, instance, hour):
+        for (start, old), (end, new) in zip(SKY, SKY[1:]):
+            if start <= hour <= end:
+                part = (hour - start) / (end - start)
+                self.sky = [a + (b - a) * part for a, b in zip(old, new)]
+        # It rises at 6 on the right, and it sets at 18 on the left
+        turn = pi * (min(18, max(6, hour)) - 6) / 12
+        self.sun = -cos(turn), -.3 - .7 * sin(turn)
+        self.sun_length = 2 - 1.5 * sin(turn)
 
 
 class YourAppNameApp(App):

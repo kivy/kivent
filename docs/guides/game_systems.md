@@ -168,6 +168,9 @@ renderers for shapes without a picture have `poly` in their name. They only want
 | `default_map` | [GameMap](../reference/camera.md#GameMap) | none: it knows how big the world is |
 | `tile_map` | [MapSystem](../reference/maps.md#MapSystem) | `init_entities_from_map` writes it [for you](maps.md) |
 | `light` | [LightSystem](../reference/lighting.md#LightSystem) | `{'radius': 200}`: makes [night and lights](lighting.md) |
+| `blocker` | [BlockerSystem](../reference/lighting.md#BlockerSystem) | `{'width': 40, 'height': 20}`: [stops the light](shadows.md#walls-that-stop-the-light) |
+| `shadow` | [ShadowSystem](../reference/lighting.md#ShadowSystem) | `{'foot': -44}`: lays a [shadow](shadows.md) on the ground |
+| `lit` | [LitSystem](../reference/lighting.md#LitSystem) | `{'foot': -44}`: makes a thing [bright or dark as a whole](shadows.md#bright-or-dark-as-a-whole) |
 
 These have `do_components: False` or fill themselves. Asking an entity for its camera is an
 error.

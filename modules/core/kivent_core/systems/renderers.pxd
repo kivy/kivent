@@ -45,6 +45,8 @@ cdef class Renderer(StaticMemGameSystem):
     cdef bint do_texture
     #: Draws the batches in the order of **y_sort**, else None.
     cdef SortedMesh sorted_mesh
+    #: What is drawn after which entity, see **draw_after**.
+    cdef dict extras
     cdef SortItem* sort_items
     cdef unsigned int sort_space
     #: How far the camera was turned when everything was drawn, if **upright**

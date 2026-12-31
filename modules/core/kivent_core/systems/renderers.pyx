@@ -71,6 +71,7 @@ from kivent_core.systems.scale_systems cimport ScaleStruct2D
 from kivent_core.systems.color_systems cimport ColorStruct
 from kivent_core.entity cimport Entity
 from kivent_core.rendering.model cimport VertexModel
+from kivy.graphics.instructions cimport Instruction
 from kivy.factory import Factory
 from libc.math cimport cos, fabs, sin
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
@@ -485,6 +486,7 @@ cdef class Renderer(StaticMemGameSystem):
         with self.canvas.after:
             Callback(self._reset_blend_func)
         self.update_trigger = Clock.create_trigger(self._redraw)
+        self.extras = {}
 
 
     @property
@@ -538,6 +540,27 @@ cdef class Renderer(StaticMemGameSystem):
         self._stand_up(self.get_turn())
         if self.sorted_mesh is not None:
             self._sort_by_y()
+
+    def draw_after(self, unsigned int entity_id, Instruction instruction):
+        '''
+        Draws a Kivy instruction right after an entity: over it, and under
+        everything that stands in front of it. Only for renderers with
+        **y_sort**. Use it for something that belongs to a thing, but needs its
+        own shader, like a shadow on a wall.
+
+        Args:
+            entity_id (unsigned int): The entity.
+
+            instruction (Instruction): What to draw, for example a
+            RenderContext with a Mesh. It stays there until you give another
+            one. None takes it away. Take it away before you remove the entity.
+        '''
+        if instruction is None:
+            self.extras.pop(entity_id, None)
+        elif not self.y_sort:
+            raise ValueError('draw_after needs a renderer with y_sort: True')
+        else:
+            self.extras[entity_id] = instruction
 
     cdef float get_turn(self) except? -1000:
         '''How far the camera is turned, or 0 if that changes nothing here.'''
@@ -662,6 +685,8 @@ cdef class Renderer(StaticMemGameSystem):
         qsort(items, count, sizeof(SortItem), compare_feet)
 
         mesh.start_sorting()
+        mesh.blend_source = self.blend_factor_source
+        mesh.blend_dest = self.blend_factor_dest
         for t in range(count):
             item = &items[t]
             batch = <IndexedBatch>item.batch
@@ -672,6 +697,8 @@ cdef class Renderer(StaticMemGameSystem):
             for i in range(model._index_count):
                 indices[i] = model_indices[i] + item.component.vert_index
             mesh.add(batch, model._index_count)
+            if self.extras and item.entity_id in self.extras:
+                mesh.add_extra(self.extras[item.entity_id])
         for batch in batch_manager.batches:
             batch.set_index_count_for_frame(batch.sorted_count)
         mesh.flag_update()

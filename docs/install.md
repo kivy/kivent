@@ -91,8 +91,21 @@ python -m pip install --index-url https://kengoon.github.io/kivent/simple/ kiven
 `--index-url` tells pip to look only on the page with the test builds. That's why
 Kivy has to be there already.
 
+??? info "Do you have a Mac?"
+    The Mac packages of a new test build sometimes come later than the others. Then pip takes the newest build
+    that has them, so yours can be some days old. A new module can be missing in it, such as `kivent-skeleton`.
+    This shows what you have:
+
+    ```bash
+    python -m pip list
+    ```
+
+    The numbers after `dev` are the day of the build: `dev202612281515` is from 28 December 2026. Do you need
+    something newer? [Build it yourself](#build-it-yourself), or try again later with `--upgrade` after
+    `install`.
+
 ??? info "Do you only want some of the modules?"
-    `kivent` brings all five. You can also name the ones you need. `kivent-core` is
+    `kivent` brings all six. You can also name the ones you need. `kivent-core` is
     the engine, and always comes along:
 
     ```bash

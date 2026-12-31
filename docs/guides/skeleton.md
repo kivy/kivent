@@ -20,6 +20,7 @@ python -m pip install kivent-skeleton
 ```
 
 Until KivEnt 3 is on PyPI, add the address of the [test builds](../install.md).
+The packages for the Mac sometimes come later. Until then, [build it yourself](../install.md#build-it-yourself).
 
 | Thing | What it is |
 |---|---|

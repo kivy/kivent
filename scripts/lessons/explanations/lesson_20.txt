@@ -1,0 +1,86 @@
+# from math import hypot => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+from math import hypot => A tool that says how far away something is.
+from os.path import abspath, dirname, join => Tools to find files on your computer.
+import kivent_lighting => The helper for lights and shadows. Loading it is enough: now the kv file knows all its systems.
+from kivy.properties import NumericProperty => A number that the kv file can watch.
+# HERE = dirname(abspath(__file__)) => The pictures
+HERE = dirname(abspath(__file__)) => The folder of this file.
+ROOM = join(HERE, 'assets', 'room.atlas') => The pictures of the room: the floor, a wall, a pillar, the fire and a torch.
+FOREST = join(dirname(HERE), '19_gem_forest', 'assets', 'forest.atlas') => The girl comes from the gem forest.
+# FIRE = {'radius': 430, 'color': (255, 190, 110), 'flicker': .1, 'glow': .12, => Two kinds of light
+FIRE = {'radius': 430, 'color': (255, 190, 110), 'flicker': .1, 'glow': .12, => The fire shines 430 far. Its color is orange. It flickers a little, and the air around it shines a tiny bit.
+'shadows': True, 'offset': (0, -20)} => **`shadows` means: things in this light throw shadows.** `offset` moves the light 20 down, to the bottom of the flames.
+TORCH = {'radius': 210, 'color': (255, 190, 110), 'strength': .8, => A torch shines less far, and it's a bit weaker than normal, which is 1.
+'flicker': .15, 'glow': .15, 'shadows': True, 'offset': (0, -22)} => It flickers more. Its light is a bit below the flame.
+# class Room(Widget): => This is our game
+class Room(Widget): => One big widget for everything.
+softness = NumericProperty(1) => How soft are the shadows of the pillars? 0 is sharp, and 1 is very soft.
+['position', 'animation', 'walker', 'camera', 'ground', 'color', => ...these: who knows the places, who swaps the pictures, who walks, who looks, who draws the floor, who knows the colors...
+'lit', 'light', 'color_renderer', 'shadow', 'blocker'], => ...who makes things bright or dark, who makes the lights, who draws the things, who makes the shadows, and who knows the walls. `light` comes before `color_renderer`, so the colors are ready when it draws.
+callback=self.start) => Then call `start`.
+systems_added=['ground', 'shadow', 'color_renderer', 'light']) => In this screen, you see the floor, the shadows on it, the things, and the light.
+self.build_room() => Build the room, and light the fire.
+pictures = texture_manager.load_atlas(ROOM, mag_filter='nearest') => Load the pictures of the room. `nearest` keeps the pixels sharp.
+pictures.update( => Put more pictures to them:
+texture_manager.load_atlas(FOREST, mag_filter='nearest')) => the ones from the forest.
+('burn', 'fire', 3)): => The fire has three pictures.
+# def make(self, picture, x, y, **more): => Put something into the room
+def make(self, picture, x, y, **more): => Tell it which picture you want, and where. `**more` is everything else that this thing can do.
+box = {'position': (x, y), 'color': (255, 255, 255, 255), => Everything about the new thing goes into a box. First its place, then its color. White means: the picture looks as it is.
+'color_renderer': {'texture': picture, 'model_key': picture}} => Then its picture. The `color_renderer` can draw pictures in a color, and so it can make them dark.
+box.update(more) => Put the extras into the box, too.
+# def build_room(self): => Build the room
+def build_room(self): => Our own piece of code.
+self.gameworld.init_entity({ => First, make the floor.
+'position': (500, 330), => It's in the middle...
+'ground': {'texture': 'floor', 'model_key': 'floor'}, => ...and it's one big picture.
+for x in (300, 700): => Left and right...
+for y in (130, 485): => ...below and above:
+self.make('wall', x, y, lit={'foot': -60}, => Put a piece of wall there. **`lit` means: it gets bright or dark as a whole.** `foot` says where it stands, 60 below its middle.
+blocker={'width': 42, 'height': 138}) => **A `blocker` stops the light.** It's an invisible box, as big as the wall.
+for x in (395, 605): => Now the pillars. Again left and right...
+for y in (235, 430): => ...below and above:
+self.make('pillar', x, y, lit={'foot': -45}, => Each one gets bright or dark as a whole, too.
+blocker={'width': 44, 'height': 100}) => And it stops the light, so it's dark behind it.
+self.make('bowl', 500, 330, lit={'foot': -30}, => The bowl for the fire stands in the middle.
+shadow={'foot': -30, 'base': .5}) => It has a small shadow at its foot.
+self.make('fire1', 500, 368, light=FIRE, => The fire! It carries our big light. It has no `lit`, because a fire is always bright.
+animation={'name': 'burn', 'loop': True}) => It burns: three pictures, again and again.
+for x, y in ((90, 585), (910, 585), (300, 440), (700, 440)): => Four places for torches:
+self.make('torch', x, y, light=TORCH) => Each torch carries a small light.
+self.hero = self.make( => And here she comes:
+'down1', 200, 300, animation={'name': 'stand', 'loop': True}, => She stands on the left.
+lit={'foot': -44}, shadow={'foot': -44, 'base': .5}) => **She gets dark as a whole when she walks behind a pillar. And her shadow has her shape.** Her feet are 44 below the middle, and half as wide as her picture.
+self.goal = (200, 300) => The place where she wants to go. She is already there.
+self.ids.camera.look_at((500, 330)) => The camera looks at the middle of the room, and stays there.
+step = min(1, 200 * dt / far) => She walks 200 in a second. How big is this step, compared to the whole way? Never more than all of it, which is 1.
+x, y = self.ids.camera.convert_from_screen_to_world(touch.pos) => Ask the camera: which place in the room is under your finger?
+self.goal = (min(930, max(70, x)), min(560, max(90, y))) => Go there. `min` and `max` keep her inside of the room.
+# def change_softness(self): => Soft or sharp
+def change_softness(self): => The button **Soft or sharp** calls this.
+self.softness = 0 if self.softness else 1 => Is it soft? Then make it sharp. If not, make it soft.
+# def change_kind(self): => Shape or beam
+def change_kind(self): => The button **Shape or beam** calls this.
+shadow = self.hero.shadow => Get her shadow.
+shadow.kind = 'beam' if shadow.kind == 'shape' else 'shape' => **`shape` looks like her. `beam` is a dark beam, like behind a pillar.** Change it to the other one.
+Window.clearcolor = (.02, .02, .04, 1) => The color around the room: almost black.
+return Room() => Make the game, and show it.
+# <Room>: => The game world
+<Room>: => The rule for our game: "every `Room` looks like this".
+system_count: 12 => **There is normally room for 8 helpers with parts. We need more, so make room for 12.**
+system_names: ['animation', 'color_renderer'] => It swaps the pictures of the `color_renderer`. Normally, it looks for one called `renderer`.
+camera_scale: max(1000 / max(1, root.width), 660 / max(1, root.height)) => You always see the whole room, in every window.
+render_system_order: ['color_renderer', 'light', 'shadow', 'ground'] => What is in front? The first one. The light makes everything behind it dark: the floor and the shadows. The things are **in front of** the light, because `lit` makes them dark already.
+ColorSystem: => **The helper that knows the color of each thing.**
+LitSystem: => **The helper that makes things bright or dark as a whole.** It looks how much light is at the feet, and changes the color.
+ColorRenderer: => **Draws the things in their colors.**
+[ColorRenderer] shader_source: '../assets/glsl/positioncolor.glsl' => A little program for the graphics card. This one knows colors.
+system_names: ['shadow', 'position', 'color_renderer'] => It takes the shapes from the `color_renderer`.
+darkness: .16, .2, .32 => The color where no light is: dark blue.
+softness: root.softness => It comes from `main.py`. When the number changes there, the shadows change.
+text: 'Soft or sharp' => The word on the first button.
+on_press: root.change_softness() => When you press it, call `change_softness` in `main.py`.
+text: 'Shape or beam' => The word on the second button.
+on_press: root.change_kind() => When you press it, call `change_kind` in `main.py`.
+# def move(self, dt): => She walks
+place = self.hero.position => Where is she now?

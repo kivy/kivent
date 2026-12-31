@@ -9,8 +9,8 @@ A lantern is nice. A lantern that throws shadows is much nicer!
 
 ![A girl walks through a forest with a lantern. The light falls through a gate, and then the sun rises and sets](../images/tutorial/night.gif){ .game }
 
-You can play with this forest in [Good night, forest!](../tutorial/night.md). Shadows are a part of `kivent_lighting`,
-so read [Night and lights](lighting.md) first.
+You can play with this forest in [Good night, forest!](../tutorial/night.md), and with pillars and a fire in
+[The room with the fire](../tutorial/room.md). Shadows are a part of `kivent_lighting`, so read [Night and lights](lighting.md) first.
 
 ## Which one do I need?
 
@@ -78,6 +78,8 @@ Two more words work with every shape:
   `self.gameworld.entities[door].blocker.on = False`
 
 ### Sharp or soft?
+
+![A girl walks around a fire in a stone room. The shadows of the pillars change from soft to sharp and back](../images/tutorial/room.gif){ .game }
 
 ```yaml
 LightSystem:
@@ -218,8 +220,8 @@ These things get dark by `lit`. So they have to be **in front of** the light, or
 render_system_order: ['color_renderer', 'light', 'shadow', 'ground']
 ```
 
-Add `'color'`, `'lit'` and `'color_renderer'` to the names in `init_gameworld`, and `'color_renderer'` to
-`systems_added`. Then make your hero:
+Add `'color'`, `'lit'` and `'color_renderer'` to the names in `init_gameworld`. Write `'light'` before `'color_renderer'`,
+so that the colors are ready when it draws. Then add `'color_renderer'` to `systems_added`, and make your hero:
 
 ```python
 hero = self.gameworld.init_entity({
@@ -238,6 +240,8 @@ hero = self.gameworld.init_entity({
 |---|---|---|
 | `foot` | Where the feet are, seen from the position. | 0 |
 | `back` | How much you still see when the light is **behind** the thing. 1 is everything, and 0 is nothing. | .35 |
+
+The [room with the fire](../tutorial/room.md) does exactly this. You may copy it.
 
 **Three things to know:**
 

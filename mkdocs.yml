@@ -89,6 +89,7 @@ nav:
       - "17. Hold on tight!": tutorial/holding.md
       - "18. Hello, robot!": tutorial/robot.md
       - "19. Good night, forest!": tutorial/night.md
+      - "20. The room with the fire": tutorial/room.md
       - A faster helper: tutorial/cython.md
       - The haunted forest:
           - tutorial/forest/index.md

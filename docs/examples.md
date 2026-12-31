@@ -36,3 +36,4 @@ python main.py
 | `19_gem_forest` | A whole game made of classes | [The gem forest](tutorial/objects/index.md) |
 | `20_robot` | A robot made of bones that walks, waves and jumps | [Lesson 18](tutorial/robot.md) |
 | `21_night` | A dark forest with a lantern, fireflies, ghosts and shadows, until the sun rises | [Lesson 19](tutorial/night.md) |
+| `22_stone_room` | A room with a fire, soft shadows, and a girl who gets dark behind the pillars | [Lesson 20](tutorial/room.md) |

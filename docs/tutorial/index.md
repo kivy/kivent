@@ -55,6 +55,7 @@ after lesson 1, and come back to the other lessons when you need them.
 | [17. Hold on tight!](holding.md) | Things that hold hands |
 | [18. Hello, robot!](robot.md) | A character made of bones |
 | [19. Good night, forest!](night.md) | Night, a lantern, shadows and a sunrise |
+| [20. The room with the fire](room.md) | Pillars that stop the light, and soft shadows |
 | [A faster helper](cython.md) | Cython, for big kids |
 | [The haunted forest](forest/index.md) | A whole game |
 | [The gem forest](objects/index.md) | A whole game made of classes, and how to keep it fast |

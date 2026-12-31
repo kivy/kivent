@@ -110,7 +110,11 @@ cdef class ShadowComponent(MemComponent):
 cdef class ShadowSystem(StaticMemGameSystem):
     cdef dict meshes
     cdef dict sheets
+    # The numbers of the corners, the same for every mesh
+    cdef object corners
     cdef float* data
+    cdef float* sorted_data
+    cdef int sorted_space
     cdef int space
     cdef BlockerStruct* beams
     cdef int beam_space

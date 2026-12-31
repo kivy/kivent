@@ -42,7 +42,7 @@ from kivy.properties import (
     BooleanProperty, ListProperty, NumericProperty, ObjectProperty,
     StringProperty)
 from libc.math cimport cos, fabs, sin, sinf, sqrtf
-from libc.string cimport memset
+from libc.string cimport memcpy, memset
 
 from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.memory_handlers.zone cimport MemoryZone
@@ -598,11 +598,13 @@ cdef class ShadowSystem(StaticMemGameSystem):
     def __cinit__(self, **kwargs):
         self.data = NULL
         self.beams = NULL
-        self.space = self.beam_space = 0
+        self.sorted_data = NULL
+        self.space = self.beam_space = self.sorted_space = 0
 
     def __init__(self, **kwargs):
         self.meshes = {}
         self.sheets = {}
+        self.corners = array('H')
         self.canvas = RenderContext(use_parent_projection=True)
         self.canvas.shader.vs = SHADOW_VERTEX
         self.canvas.shader.fs = SHADOW_FRAGMENT
@@ -617,6 +619,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
     def __dealloc__(self):
         PyMem_Free(self.data)
         PyMem_Free(self.beams)
+        PyMem_Free(self.sorted_data)
 
     def init_component(self, unsigned int component_index,
                        unsigned int entity_id, str zone, args):
@@ -884,7 +887,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
 
             night (list): The color of the night.
         """
-        cdef int number, size = CORNERS * SHADOW_FLOATS
+        cdef int number, count, k, size = CORNERS * SHADOW_FLOATS
+        cdef float* sorted_data
         self.canvas['night'] = [min(1., max(0., part)) for part in night]
         self.canvas['blur'] = float(self.blur)
         for sheet in places:
@@ -900,17 +904,30 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     mesh.indices = []
                     mesh.vertices = []
                 continue
-            if len(places) == 1:
-                mesh.vertices = <float[:len(numbers) * size]>self.data
-            else:
-                vertices = array('f')
-                for number in numbers:
-                    vertices.extend(<float[:size]>(self.data + number * size))
-                mesh.vertices = vertices
-            if len(mesh.indices) != len(numbers) * 6:
-                mesh.indices = array('H', [
-                    4 * i + corner for i in range(len(numbers))
+            count = len(numbers)
+            sorted_data = self.data
+            if len(places) > 1:
+                # Each mesh needs its own shadows next to each other
+                if count > self.sorted_space:
+                    sorted_data = <float*>PyMem_Realloc(
+                        self.sorted_data, 2 * count * size * sizeof(float))
+                    if sorted_data == NULL:
+                        raise MemoryError()
+                    self.sorted_data = sorted_data
+                    self.sorted_space = 2 * count
+                sorted_data = self.sorted_data
+                for k in range(count):
+                    number = numbers[k]
+                    memcpy(sorted_data + k * size, self.data + number * size,
+                           size * sizeof(float))
+            mesh.vertices = <float[:count * size]>sorted_data
+            if count * 6 > len(self.corners):
+                self.corners = array('H', [
+                    4 * i + corner
+                    for i in range(min(MOST_PICTURES, 2 * count))
                     for corner in (0, 1, 2, 2, 3, 0)])
+            if len(mesh.indices) != count * 6:
+                mesh.indices = self.corners[:count * 6]
 
 
 cdef void write_shadow(float* out, float[4]* corner, float* borders, float foot,

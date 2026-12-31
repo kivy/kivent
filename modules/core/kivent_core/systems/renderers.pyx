@@ -72,7 +72,7 @@ from kivent_core.systems.color_systems cimport ColorStruct
 from kivent_core.entity cimport Entity
 from kivent_core.rendering.model cimport VertexModel
 from kivy.factory import Factory
-from libc.math cimport fabs
+from libc.math cimport cos, fabs, sin
 from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.memory_handlers.membuffer cimport Buffer
@@ -103,6 +103,23 @@ cdef int compare_feet(const void* a, const void* b) noexcept nogil:
         return -1 if first.y > second.y else 1
     return (first.entity_id > second.entity_id) - (
         first.entity_id < second.entity_id)
+
+cdef float stands_at(RenderStruct* component):
+    '''
+    Where the entity stands, seen from its position: the lowest point of the
+    model, and **sort_offset**.
+    '''
+    cdef VertexModel model = <VertexModel>component.model
+    # The position is the first thing in every vertex format
+    cdef char* vertices = <char*>model.vertices_block.data
+    cdef unsigned int stride = model.vertices_block.type_size
+    cdef unsigned int i
+    cdef float y, low = 0.
+    for i in range(model._vertex_count):
+        y = (<float*>(vertices + i * stride))[1]
+        if i == 0 or y < low:
+            low = y
+    return low + component.sort_offset
 
 
 cdef class RenderComponent(MemComponent):
@@ -233,9 +250,10 @@ cdef class RenderComponent(MemComponent):
     @property
     def sort_offset(self):
         '''
-        float: Only for renderers with **y_sort**. How much higher the entity
-        seems to stand when it is sorted. A negative number brings it further to
-        the front. It doesn't move the picture.
+        float: Only for renderers with **y_sort** or **upright**. How much
+        higher than its lowest point the entity stands. With **y_sort**, a
+        negative number brings it further to the front. With **upright**, the
+        picture turns around this place.
         '''
         cdef RenderStruct* component_data = <RenderStruct*>self.pointer
         return component_data.sort_offset
@@ -372,6 +390,16 @@ cdef class Renderer(StaticMemGameSystem):
     one atlas.
     '''
 
+    upright = BooleanProperty(False)
+    '''
+    Set upright to True if the pictures should keep standing when the camera of
+    **gameview** turns, like people and trees in a game seen from above. Every
+    picture then turns back around its feet, and the feet stay at their place in
+    the world. The lowest point of the model counts as the feet, see
+    **sort_offset**. With **y_sort**, whoever is lower on the turned screen is
+    in front.
+    '''
+
     max_batches = NumericProperty(20)
     '''
     The maximum number of space to reserve for this renderer. Will be
@@ -494,15 +522,88 @@ cdef class Renderer(StaticMemGameSystem):
         the basic GameSystem logic here which accounts appropriately for
         dt.
         '''
-        self.update(False, dt)
-        if self.sorted_mesh is not None and not self.static_rendering:
+        cdef float turn = self.get_turn()
+        # Things that stand still have to be written again too, if they turn
+        cdef bint turned = turn != self.drawn_turn
+        self.update(turned, dt)
+        if self.static_rendering and not turned:
+            return
+        self._stand_up(turn)
+        if self.sorted_mesh is not None:
             self._sort_by_y()
 
     def _redraw(self, dt):
         '''Draws everything again, also with **static_rendering**.'''
         self.update(True, dt)
+        self._stand_up(self.get_turn())
         if self.sorted_mesh is not None:
             self._sort_by_y()
+
+    cdef float get_turn(self) except? -1000:
+        '''How far the camera is turned, or 0 if that changes nothing here.'''
+        if not self.upright or self.gameview is None:
+            return 0.
+        return self.gameworld.system_manager[self.gameview].camera_rotate
+
+    cdef int _stand_up(self, float turn) except -1:
+        '''
+        Turns all pictures back around their feet, after **update** has written
+        them.
+        '''
+        cdef IndexedBatch batch
+        cdef ComponentPointerAggregator entity_components
+        cdef MemoryBlock block
+        cdef RenderStruct* render_comp
+        cdef PositionStruct2D* pos_comp
+        cdef void** data
+        cdef char* first
+        cdef char* vertex
+        cdef float* place
+        cdef unsigned int stride, width, vertex_count, t, i
+        cdef int center = self.center_offset, rot = self.rot_offset
+        cdef float turn_cos = cos(turn), turn_sin = sin(turn)
+        cdef float foot_x, foot_y, x, y, low
+
+        self.drawn_turn = turn
+        if turn == 0.:
+            return 0
+        for batch in self.batch_manager.batches:
+            entity_components = batch.entity_components
+            block = entity_components.memory_block
+            width = entity_components.count
+            data = <void**>block.data
+            first = <char*>batch.get_vbo_frame_to_draw()
+            stride = self.batch_manager.vertex_format.vbytesize
+            for t in range(block.used_count):
+                render_comp = <RenderStruct*>data[t * width]
+                if render_comp == NULL or not render_comp.render:
+                    continue
+                vertex_count = (
+                    <VertexModel>render_comp.model)._vertex_count
+                vertex = first + render_comp.vert_index * stride
+                # This is what was drawn, so its scale is in it
+                low = 0.
+                for i in range(vertex_count):
+                    y = (<float*>(vertex + i * stride))[1]
+                    if i == 0 or y < low:
+                        low = y
+                if center >= 0:
+                    place = <float*>(vertex + center)
+                    foot_x = place[0]
+                    foot_y = place[1] + low + render_comp.sort_offset
+                else:
+                    pos_comp = <PositionStruct2D*>data[t * width + 1]
+                    foot_x = pos_comp.x
+                    foot_y = low + render_comp.sort_offset
+                for i in range(vertex_count):
+                    place = <float*>(vertex + (center if center >= 0 else 0))
+                    x, y = place[0] - foot_x, place[1] - foot_y
+                    place[0] = foot_x + x * turn_cos + y * turn_sin
+                    place[1] = foot_y - x * turn_sin + y * turn_cos
+                    if rot >= 0:
+                        (<float*>(vertex + rot))[0] -= turn
+                    vertex += stride
+        return 0
 
     def __dealloc__(self):
         free(self.sort_items)
@@ -522,11 +623,12 @@ cdef class Renderer(StaticMemGameSystem):
         cdef SortItem* item
         cdef SortItem* items
         cdef void** data
-        cdef char* vertices
+        cdef PositionStruct2D* pos_comp
         cdef GLushort* indices
         cdef GLushort* model_indices
-        cdef unsigned int count = 0, total = 0, stride, width, t, i
-        cdef float low, y
+        cdef unsigned int count = 0, total = 0, width, t, i
+        # What is up on the screen
+        cdef float up_x = sin(self.drawn_turn), up_y = cos(self.drawn_turn)
 
         for batch in batch_manager.batches:
             total += batch.entity_components.memory_block.used_count
@@ -548,18 +650,10 @@ cdef class Renderer(StaticMemGameSystem):
                 render_comp = <RenderStruct*>data[t * width]
                 if render_comp == NULL or not render_comp.render:
                     continue
-                model = <VertexModel>render_comp.model
-                # The position is the first thing in every vertex format
-                vertices = <char*>model.vertices_block.data
-                stride = model.vertices_block.type_size
-                low = 0.
-                for i in range(model._vertex_count):
-                    y = (<float*>(vertices + i * stride))[1]
-                    if i == 0 or y < low:
-                        low = y
+                pos_comp = <PositionStruct2D*>data[t * width + 1]
                 item = &items[count]
-                item.y = ((<PositionStruct2D*>data[t * width + 1]).y + low +
-                    render_comp.sort_offset)
+                item.y = (pos_comp.x * up_x
+                    + (pos_comp.y + stands_at(render_comp)) * up_y)
                 item.entity_id = render_comp.entity_id
                 item.component = render_comp
                 item.batch = <void*>batch
@@ -637,6 +731,12 @@ cdef class Renderer(StaticMemGameSystem):
         '''
         super().allocate(master_buffer, reserve_spec)
         self.setup_batch_manager(master_buffer)
+        self.center_offset = self.rot_offset = -1
+        for attribute in self.batch_manager.vertex_format.fmt:
+            if attribute[0] == b'center':
+                self.center_offset = attribute[3]
+            elif attribute[0] in (b'rot', b'rotate'):
+                self.rot_offset = attribute[3]
         if self.y_sort:
             self.sorted_mesh = SortedMesh(self.batch_manager.batches)
             self.batch_manager.sorted_mesh = self.sorted_mesh

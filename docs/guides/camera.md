@@ -44,6 +44,64 @@ And `'camera'` must be in the list of `init_gameworld`, like every system.
 | not scroll with a finger | `do_scroll: False` |
 | scroll only sideways | `allow_scroll_y: False` |
 | turn the world | `camera_rotate`, in radians |
+| turn the world, but nobody falls over | [`upright: True`](#keep-everybody-standing) on the renderer |
+
+## Keep everybody standing
+
+In a game seen from above, you may want to turn the camera, to look behind a house. But then
+everything on the screen turns: the floor, and also the people and the trees. They lie on their side,
+or stand on their head.
+
+One line on their renderer helps:
+
+```yaml
+Renderer:
+    system_id: 'ground'
+    system_names: ['ground', 'position']
+    gameworld: gameworld
+    gameview: 'camera'
+    zones: ['general']
+    shader_source: 'assets/glsl/positionshader.glsl'
+Renderer:
+    system_id: 'people'
+    system_names: ['people', 'position']
+    gameworld: gameworld
+    gameview: 'camera'
+    zones: ['general']
+    shader_source: 'assets/glsl/positionshader.glsl'
+    y_sort: True
+    upright: True
+```
+
+| Part | What it does |
+|---|---|
+| the first `Renderer` | Draws the floor. It has no `upright`, so it turns with the camera. |
+| the second `Renderer` | Draws the people and the trees. |
+| `gameview: 'camera'` | The name of the camera. **Without it, `upright` does nothing**, because the renderer doesn't know who turns. |
+| `y_sort: True` | Whoever stands lower on the screen is in front. With `upright`, this is right for every direction of the camera. |
+| `upright: True` | Every picture keeps standing on its feet. |
+
+Then turn the camera, for example in `update`:
+
+```python
+self.ids.camera.camera_rotate += dt
+```
+
+This turns it by 1 radian in a second. That's about 57 degrees.
+
+**Where are the feet?** At the lowest point of the picture, in the middle. Are they higher in your
+picture? Say how much with `sort_offset`, the same number as for
+[`y_sort`](drawing.md#3-with-y_sort). For a fire that burns in a bowl, use a negative number: how far
+it is from the lowest point of the fire down to the foot of the bowl. So both turn around the same
+place, and the fire stays in its bowl.
+
+!!! tip "Four things to know"
+    - **What lies on the ground** belongs into a renderer without `upright`: paths, water, a carpet.
+    - **Only the picture stands up.** Its position and its physics stay where they are.
+    - **Is one person made of several entities?** Then don't use it, because every part would turn
+      around its own feet.
+    - **The picture stays the same** from every side. If you want to see somebody's back, change the
+      picture yourself.
 
 ## Where did the finger touch?
 

@@ -38,6 +38,8 @@ ctypedef struct BlockerStruct:
     float reach
     # It belongs to a shadow, so it is not a wall
     bint beam
+    # How high the side is that you see. Shadows climb up there.
+    float front
 
 
 ctypedef struct ShadowStruct:
@@ -137,6 +139,9 @@ cdef class ShadowSystem(StaticMemGameSystem):
                   seen, View view) except -1
     cdef int make_space(self, int count) except -1
     cdef object sheet_of(self, unsigned int texkey)
+    cdef int climb(self, int number, Walls* walls, unsigned int entity_id,
+                   float x, float y, float dx, float dy, float stretch,
+                   float high, float wide, Shine* shine, View view) except -1
 
 
 cdef class LightComponent(MemComponent):

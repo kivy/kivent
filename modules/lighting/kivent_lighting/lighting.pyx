@@ -65,8 +65,10 @@ cdef enum:
     LIGHT_CORNERS = 6
     SIDE_CORNERS = 9
     MOST_PICTURES = 16383
+    # So many pieces a shadow can have, if it climbs up walls
+    MOST_PIECES = 16
     # A corner of a shadow, see SHADOW_FORMAT
-    SHADOW_FLOATS = 24
+    SHADOW_FLOATS = 25
 
 LIGHT_FORMAT = [
     # On the screen, and seen from the light, where 1 is as far as it reaches
@@ -159,7 +161,7 @@ SHADOW_FORMAT = [
     # The place in the light, and its color
     (b'vPlace', 2, 'float'), (b'vColor', 3, 'float'),
     # How bright the other lights are here
-    (b'vOthers', 3, 'float')]
+    (b'vOthers', 4, 'float')]
 
 SHADOW_VERTEX = '''
 #ifdef GL_ES
@@ -171,7 +173,7 @@ attribute vec4 vSize;
 attribute vec4 vWay;
 attribute vec2 vPlace;
 attribute vec3 vColor;
-attribute vec3 vOthers;
+attribute vec4 vOthers;
 uniform mat4 projection_mat;
 varying vec2 tex_coord0;
 varying vec4 frag_color;
@@ -179,7 +181,7 @@ varying vec4 picture;
 varying vec4 size;
 varying vec3 way;
 varying vec2 place;
-varying vec3 others;
+varying vec4 others;
 void main(void) {
     tex_coord0 = vPosition.zw;
     frag_color = vec4(vColor, vWay.w);
@@ -212,10 +214,12 @@ varying vec4 picture;
 varying vec4 size;
 varying vec3 way;
 varying vec2 place;
-varying vec3 others;
+varying vec4 others;
 uniform sampler2D texture0;
 uniform vec3 night;
 uniform float blur;
+
+vec2 spot;
 
 float shape(vec2 at) {
     vec2 inside = step(vec2(size.x, 0.0), at) * step(at, vec2(size.y, 1.0));
@@ -226,8 +230,8 @@ float shape(vec2 at) {
 // Which place on the thing is between here and the light? The first number is
 // from -1 at the left to 1 at the right, the second from 0 at the feet to 1.
 vec2 find(float side) {
-    float ahead = dot(tex_coord0, way.xy);
-    float beside = side * (tex_coord0.x * way.y - tex_coord0.y * way.x);
+    float ahead = dot(spot, way.xy);
+    float beside = side * (spot.x * way.y - spot.y * way.x);
     float straight = max(abs(way.y), 0.05 + 0.25 * way.z);
     vec2 at = vec2(0.0, clamp(ahead / size.z, 0.0, 1.0));
     for (int i = 0; i < 2; i++) {
@@ -253,7 +257,9 @@ float softly(vec2 at) {
 }
 
 void main(void) {
-    float up = clamp(dot(tex_coord0, way.xy) / size.z, 0.0, 1.0);
+    // The farther from the lamp, the bigger. Only a shadow on a wall does this.
+    spot = tex_coord0 / (1.0 + others.a * max(0.0, tex_coord0.y));
+    float up = clamp(dot(spot, way.xy) / size.z, 0.0, 1.0);
     // Left and right change places when the light goes past the side. Both
     // are mixed there, so nothing jumps.
     float front = smoothstep(-0.1, 0.1, way.y);
@@ -263,7 +269,7 @@ void main(void) {
     // The sky reaches the far end better than the foot
     dark = dark * frag_color.a * (1.0 - 0.35 * up);
     float light = max(0.0, 1.0 - dot(place, place));
-    vec3 without = max(vec3(0.0), night + others);
+    vec3 without = max(vec3(0.0), night + others.rgb);
     vec3 full = min(vec3(1.0), without + frag_color.rgb * light * light);
     vec3 left = min(vec3(1.0), without) / max(full, vec3(0.004));
     gl_FragColor = vec4(mix(vec3(1.0), min(vec3(1.0), left), dark), 1.0);
@@ -719,6 +725,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
             beam = self.beams + found
             beam.entity_id = data.entity_id
             beam.on = beam.beam = True
+            beam.front = 0
             beam.count = 4
             beam.points[0], beam.points[1] = left, foot
             beam.points[2], beam.points[3] = right, foot
@@ -762,6 +769,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
         cdef float light_x, light_y, wide, longest = self.longest
         cdef float darkest = self.depth
         cdef bint is_wall, upright
+        cdef int pieces, piece, things_drawn = 0
+        cdef bint climbs = False
         cdef float across
         # Where the feet of someone with a light are
         cdef dict feet = {}
@@ -787,6 +796,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 has_sun = True
                 sun_x, sun_y = sun_x / far, sun_y / far
         for i in range(walls.count):
+            if (<BlockerStruct*>walls.data[i * walls.width]).front > 0:
+                climbs = True
             if not (<BlockerStruct*>walls.data[i * walls.width]).beam:
                 walled.add(
                     (<BlockerStruct*>walls.data[i * walls.width]).entity_id)
@@ -841,7 +852,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 room = high * max(1., sun_length) + wide
                 if (has_sun and x + room > left and x - room < right
                         and y + room > bottom and y - room < up):
-                    self.make_space(drawn + 1)
+                    self.make_space(drawn + MOST_PIECES)
                     # By day, a lamp is nothing against the sun
                     for k in range(3):
                         lamps[k] = total[k] * dark
@@ -850,9 +861,16 @@ cdef class ShadowSystem(StaticMemGameSystem):
                         borders, foot, high, wide, x, y, sun_x, sun_y,
                         sun_length, is_wall, 1., data.base, NULL, sunlight,
                         lamps, 1., view if upright else None)
-                    places.setdefault(self.sheet_of(render.texkey),
-                                      []).append(drawn)
-                    drawn += 1
+                    pieces = 1
+                    if climbs:
+                        pieces = self.climb(
+                            drawn, walls, data.entity_id, x, y, sun_x, sun_y,
+                            sun_length, high, wide, NULL,
+                            view if upright else None)
+                    places.setdefault(self.sheet_of(render.texkey), []).extend(
+                        range(drawn, drawn + pieces))
+                    drawn += pieces
+                    things_drawn += 1
                 # Its blocker or its beam already stops the lamps
                 if is_wall or data.beam:
                     continue
@@ -874,18 +892,145 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     stretch = min(longest, far / max(1., shine.height))
                     # Right above it, a light makes no shadow
                     depth = darkest * min(1., far / (.3 * high))
-                    self.make_space(drawn + 1)
+                    self.make_space(drawn + MOST_PIECES)
                     write_shadow(
                         self.data + drawn * CORNERS * SHADOW_FLOATS, corner,
                         borders, foot, high, wide, x, y, dx, dy, stretch,
                         False, depth, data.base, shine, shine.color, total,
                         part, view if upright else None)
-                    places.setdefault(self.sheet_of(render.texkey),
-                                      []).append(drawn)
-                    drawn += 1
+                    pieces = 1
+                    if climbs:
+                        pieces = self.climb(
+                            drawn, walls, data.entity_id, x, y, dx, dy,
+                            stretch, high, wide, shine,
+                            view if upright else None)
+                    places.setdefault(self.sheet_of(render.texkey), []).extend(
+                        range(drawn, drawn + pieces))
+                    drawn += pieces
+                    things_drawn += 1
         self.show(places, night)
-        self.visible_shadows = drawn
+        self.visible_shadows = things_drawn
         return 0
+
+    cdef int climb(self, int number, Walls* walls, unsigned int entity_id,
+                   float x, float y, float dx, float dy, float stretch,
+                   float high, float wide, Shine* shine, View view) except -1:
+        """Folds a shadow up where it reaches the front of a wall. Returns how
+        many pieces it has now. They are next to each other, from number on.
+
+        The shadow is cut at the foot of the wall. What would lie behind it is
+        on the front instead: going up there by 1 is the same as going on by
+        stretch on the ground.
+
+        The shadow of a lamp also gets bigger with the distance, like in real
+        life. It does so little by little when it reaches the wall, so nothing
+        jumps.
+        """
+        cdef float* data = self.data + number * CORNERS * SHADOW_FLOATS
+        cdef float* out
+        cdef float[SHADOW_FLOATS] same
+        # The pieces: left, bottom, right, top, and the foot of the wall that
+        # they are on. On the ground, it is their top.
+        cdef float[MOST_PIECES][5] pieces
+        cdef float[MOST_PIECES][5] before
+        cdef float[4] box
+        cdef int count = 1, old, i, k
+        cdef unsigned int w
+        cdef float left, right, foot, top, up, px, py, far, zoom
+        cdef float grows = 0, farthest = y, length = stretch * high
+        if dy <= 0:
+            return 1
+        for k in range(SHADOW_FLOATS):
+            same[k] = data[k]
+        box[0] = box[2] = data[0]
+        box[1] = box[3] = data[1]
+        for i in range(1, CORNERS):
+            out = data + i * SHADOW_FLOATS
+            box[0], box[2] = min(box[0], out[0]), max(box[2], out[0])
+            box[1], box[3] = min(box[1], out[1]), max(box[3], out[1])
+        if shine != NULL and view is None:
+            for w in range(walls.count):
+                if not front_of(walls, w, entity_id, y, box, &left, &right,
+                                &foot, &top):
+                    continue
+                # From the feet to the wall, in the direction of the shadow
+                far = (foot - y) / dy
+                farthest = max(farthest, foot)
+                grows = max(grows, min(1., (length - far) / (.4 * length)))
+            # The lamp is far away from the feet by stretch * its height
+            grows *= wide / (stretch * max(1., shine.height) * dy)
+        if grows > 0:
+            zoom = 1 + grows * (farthest - y) / wide
+            far = (farthest - y) * dx / dy
+            box[0] = min(box[0], x + min(0., far) - 1.3 * wide * zoom)
+            box[2] = max(box[2], x + max(0., far) + 1.3 * wide * zoom)
+            box[3] += box[3] - y
+            same[24] = grows
+        for k in range(4):
+            pieces[0][k] = box[k]
+        pieces[0][4] = box[3]
+        for w in range(walls.count):
+            if not front_of(walls, w, entity_id, y, box, &left, &right, &foot,
+                            &top):
+                continue
+            # Each piece can become three, and one is on the wall
+            if 3 * count + 1 > MOST_PIECES:
+                break
+            old, count = count, 0
+            for i in range(old):
+                before[i] = pieces[i]
+            for i in range(old):
+                if (before[i][4] < before[i][3] or before[i][3] <= foot
+                        or before[i][2] <= left or before[i][0] >= right):
+                    # It is on another wall, or this one doesn't hide it
+                    pieces[count] = before[i]
+                    count += 1
+                    continue
+                if before[i][1] < foot:
+                    pieces[count] = before[i]
+                    pieces[count][3] = pieces[count][4] = foot
+                    count += 1
+                if before[i][0] < left:
+                    pieces[count] = before[i]
+                    pieces[count][1] = max(foot, before[i][1])
+                    pieces[count][2] = left
+                    count += 1
+                if before[i][2] > right:
+                    pieces[count] = before[i]
+                    pieces[count][1] = max(foot, before[i][1])
+                    pieces[count][0] = right
+                    count += 1
+            pieces[count][0] = max(left, box[0] - fabs(dx) * stretch * (top - foot))
+            pieces[count][2] = min(right, box[2] + fabs(dx) * stretch * (top - foot))
+            pieces[count][1] = pieces[count][4] = foot
+            pieces[count][3] = top
+            count += 1
+        if count == 1 and pieces[0][3] == box[3]:
+            # No wall near it, so it stays as it is
+            return 1
+        for i in range(count):
+            for k in range(CORNERS):
+                out = data + (i * CORNERS + k) * SHADOW_FLOATS
+                memcpy(out, same, SHADOW_FLOATS * sizeof(float))
+                out[0] = pieces[i][2 if k in (2, 3) else 0]
+                out[1] = pieces[i][3 if k in (1, 2) else 1]
+                # How far up the wall it is
+                up = max(0., out[1] - pieces[i][4]) * stretch
+                px = (out[0] - x + dx * up) / wide
+                py = (min(out[1], pieces[i][4]) - y + dy * up) / wide
+                if view is not None:
+                    px, py = (px * view.turn_cos - py * view.turn_sin,
+                              px * view.turn_sin + py * view.turn_cos)
+                if up > 0 or pieces[i][4] < pieces[i][3]:
+                    # A wall is equally far away everywhere
+                    zoom = 1 + grows * (pieces[i][4] - y) / wide
+                    px, py = px / zoom, py / zoom
+                    out[24] = 0
+                out[2], out[3] = px, py
+                if shine != NULL:
+                    out[16] = (out[0] - shine.x) / shine.radius
+                    out[17] = (out[1] - shine.y) / shine.radius
+        return count
 
     def _update(self, dt):
         pass
@@ -944,6 +1089,31 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 mesh.indices = self.corners[:count * 6]
 
 
+cdef bint front_of(Walls* walls, unsigned int number, unsigned int entity_id,
+                   float y, float* box, float* left, float* right, float* foot,
+                   float* top) noexcept nogil:
+    """If this is a wall whose front a shadow in this box can reach. Finds the
+    borders of the front."""
+    cdef BlockerStruct* wall = <BlockerStruct*>walls.data[number * walls.width]
+    cdef PositionStruct2D* position
+    cdef int k
+    if wall.front <= 0 or wall.entity_id == entity_id:
+        return False
+    position = <PositionStruct2D*>walls.data[number * walls.width + 1]
+    left[0] = right[0] = wall.points[0]
+    foot[0] = wall.points[1]
+    for k in range(1, wall.count):
+        left[0] = min(left[0], wall.points[2 * k])
+        right[0] = max(right[0], wall.points[2 * k])
+        foot[0] = min(foot[0], wall.points[2 * k + 1])
+    left[0] += position.x
+    right[0] += position.x
+    foot[0] += position.y
+    top[0] = foot[0] + wall.front
+    # The thing stands in front of it, and the shadow is long enough
+    return (y < foot[0] < box[3] and left[0] < box[2] and right[0] > box[0])
+
+
 cdef void write_shadow(float* out, float[4]* corner, float* borders, float foot,
                        float high, float wide, float x, float y, float dx,
                        float dy, float stretch, bint is_wall, float depth,
@@ -995,6 +1165,8 @@ cdef void write_shadow(float* out, float[4]* corner, float* borders, float foot,
             out[18 + m] = color[m]
             # The sun is a part of the daylight, so it can be below 0
             out[21 + m] = total[m] - part * color[m]
+        # See climb
+        out[24] = 0
         out += SHADOW_FLOATS
 
 
@@ -1273,6 +1445,17 @@ cdef class BlockerComponent(MemComponent):
     def on(self, value):
         (<BlockerStruct*>self.pointer).on = bool(value)
 
+    @property
+    def front(self):
+        """float: How high the side is that you see, from the lower border on.
+        A shadow that reaches it climbs up there. With 0, no shadow does. For
+        a straight wall that is painted as you see it from the front."""
+        return (<BlockerStruct*>self.pointer).front
+
+    @front.setter
+    def front(self, value):
+        (<BlockerStruct*>self.pointer).front = max(0., value)
+
 
 cdef int write_points(BlockerStruct* data, points) except -1:
     """Saves the corners, always against the clock"""
@@ -1315,12 +1498,12 @@ cdef class BlockerSystem(StaticMemGameSystem):
         """
         Args:
             args (dict): The shape: 'width' and 'height' for a box, 'radius'
-            for a circle, or 'points' for your own corners. 'offset' and 'on'
-            are optional.
+            for a circle, or 'points' for your own corners. 'offset', 'on'
+            and 'front' are optional.
         """
         cdef BlockerStruct* data = <BlockerStruct*>(
             self.imz_components.memory_zone.get_pointer(component_index))
-        shape = set(args) - {'offset', 'on'}
+        shape = set(args) - {'offset', 'on', 'front'}
         x, y = args.get('offset', (0, 0))
         if shape == {'width', 'height'}:
             w, h = args['width'] / 2, args['height'] / 2
@@ -1336,6 +1519,7 @@ cdef class BlockerSystem(StaticMemGameSystem):
                              f"'radius', or 'points', not {sorted(shape)}")
         write_points(data, [(px + x, py + y) for px, py in points])
         data.on = bool(args.get('on', True))
+        data.front = max(0., args.get('front', 0.))
         data.entity_id = entity_id
         self.entity_components.add_entity(entity_id, zone)
 

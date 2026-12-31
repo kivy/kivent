@@ -1,5 +1,7 @@
 '''The MemoryPool, a group of MemoryBlock objects with a list of free slots.'''
 
+from libc.string cimport memset
+from cpython.mem cimport PyMem_Calloc, PyMem_Free
 from kivent_core.memory_handlers.membuffer cimport Buffer
 from kivent_core.memory_handlers.block cimport MemoryBlock
 
@@ -56,6 +58,9 @@ cdef class MemoryPool:
         self.count = slots_per_block * block_count
         self.slots_per_block = slots_per_block
         self.block_count = block_count
+        self.used_marks = <unsigned char*>PyMem_Calloc(self.count, 1)
+        if self.used_marks == NULL:
+            raise MemoryError()
         self.master_buffer = master_buffer
         cdef MemoryBlock master_block
         self.master_block = master_block = MemoryBlock(
@@ -67,6 +72,9 @@ cdef class MemoryPool:
             mem_block = MemoryBlock(1, type_size, size_in_bytes)
             mem_block.allocate_memory_with_buffer(master_block)
             mem_blocks_a(mem_block)
+
+    def __dealloc__(self):
+        PyMem_Free(self.used_marks)
 
     cdef unsigned int get_block_from_index(self, unsigned int index) except? -1:
         '''Takes the slot index received from **get_free_slot** and retrieves
@@ -158,7 +166,20 @@ cdef class MemoryPool:
             if mem_block.free_block_count == 0 and (
                     mem_block.get_blocks_on_tail() == 0):
                 free_blocks.remove(block_index)
-        return self.get_index_from_slot_index_and_block(index, block_index)
+        index = self.get_index_from_slot_index_and_block(index, block_index)
+        self.used_marks[index] = 1
+        return index
+
+    cdef bint is_used(self, unsigned int index) noexcept:
+        '''True from the moment **get_free_slot** gave this slot out until
+        **free_slot** is called, so also while its component is being made.
+        Args:
+            index (unsigned int): The index of the slot in the pool. It has to
+            be smaller than **count**.
+        Return:
+            bool: True if the slot is in use.
+        '''
+        return self.used_marks[index]
 
     cdef void free_slot(self, unsigned int index) except *:
         '''Frees a previously acquired slot for reuse. Does not handle
@@ -174,6 +195,7 @@ cdef class MemoryPool:
         cdef list free_blocks = self.blocks_with_free_space
         mem_block = mem_blocks[block_index]
         mem_block.remove_data(slot_index, 1)
+        self.used_marks[index] = 0
         self.free_count += 1
         if block_index not in free_blocks:
             free_blocks.append(block_index)
@@ -194,6 +216,7 @@ cdef class MemoryPool:
         self.blocks_with_free_space = []
         self.used = 0
         self.free_count = 0
+        memset(self.used_marks, 0, self.count)
         cdef MemoryBlock block
         for block in self.memory_blocks:
             if not block.check_empty():

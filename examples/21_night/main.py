@@ -19,16 +19,18 @@ NIGHT = (.07, .08, .2)
 DAY = (1, 1, 1)
 
 LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3,
-           'flicker': .12, 'glow': .1, 'shadows': True}
+           'flicker': .12, 'glow': .1, 'shadows': True, 'height': 70}
 GHOST_LIGHT = {'radius': 120, 'color': (150, 255, 190), 'strength': .8,
                'flicker': .3, 'glow': .12, 'shadows': True}
 FIREFLY = {'radius': 26, 'color': (255, 240, 120), 'strength': 1.2,
            'flicker': .9, 'glow': 1}
 
-BLOCKERS = {
-    'tree1': {'width': 30, 'height': 14, 'offset': (0, -52)},
-    'tree2': {'width': 24, 'height': 14, 'offset': (0, -52)},
-    'stone': {'radius': 13, 'offset': (0, -4)}}
+# Where a thing stands on the ground, seen from the middle of its picture, and
+# how wide it is there
+SHADOWS = {
+    'tree1': {'foot': -56, 'base': .15}, 'tree2': {'foot': -56, 'base': .15},
+    'bush': {'foot': -18, 'base': .6}, 'stone': {'foot': -14, 'base': .8},
+    'down1': {'foot': -44}}
 
 
 class Walker(GameSystem):
@@ -47,13 +49,13 @@ class Night(Widget):
         self.gameworld = self.ids.gameworld
         self.gameworld.init_gameworld(
             ['position', 'animation', 'walker', 'camera', 'ground',
-             'renderer', 'blocker', 'light'], callback=self.start)
+             'renderer', 'shadow', 'light'], callback=self.start)
 
     def start(self):
         self.load_pictures()
         self.gameworld.add_state(
             state_name='main', screenmanager_screen='main',
-            systems_added=['ground', 'renderer', 'light'])
+            systems_added=['ground', 'shadow', 'renderer', 'light'])
         self.gameworld.state = 'main'
         self.make_forest()
 
@@ -78,8 +80,8 @@ class Night(Widget):
             box['animation'] = {'name': animation, 'loop': True}
         if light:
             box['light'] = light
-        if picture in BLOCKERS:
-            box['blocker'] = BLOCKERS[picture]
+        if picture in SHADOWS:
+            box['shadow'] = SHADOWS[picture]
         entity_id = self.gameworld.init_entity(box, list(box))
         return self.gameworld.entities[entity_id]
 

@@ -6,7 +6,9 @@ Night and lights.
 - **LightSystem**: Makes the game dark, and every light brightens the place
   around it.
 - **LightComponent**: The light of one entity, for example a torch.
-- **BlockerSystem**: Knows what stops light, for example a tree or a wall.
+- **ShadowSystem**: Lays shadows on the ground. Each has the shape of its thing.
+- **ShadowComponent**: The shadow of one entity.
+- **BlockerSystem**: Knows what stops light, for example a wall.
 - **BlockerComponent**: The shape of one entity that stops light.
 
 How it works: all lights are drawn into a small hidden picture that is filled
@@ -31,12 +33,15 @@ from kivy.graphics.transformation import Matrix
 from kivy.properties import (
     BooleanProperty, ListProperty, NumericProperty, ObjectProperty,
     StringProperty)
-from libc.math cimport atan2, cos, fabs, sin, sinf
+from libc.math cimport atan2, cos, fabs, sin, sinf, sqrtf
 from libc.stdlib cimport qsort
 from libc.string cimport memset
 
+from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.memory_handlers.zone cimport MemoryZone
+from kivent_core.rendering.model cimport VertexModel
 from kivent_core.systems.position_systems cimport PositionStruct2D
+from kivent_core.systems.renderers cimport RenderStruct
 from kivent_core.systems.staticmemgamesystem cimport (
     MemComponent, StaticMemGameSystem)
 
@@ -50,6 +55,8 @@ cdef enum:
     # What one light can look at
     MOST_EDGES = 512
     MOST_ANGLES = 2048
+    # A corner of a shadow, see SHADOW_FORMAT
+    SHADOW_FLOATS = 20
 
 LIGHT_FORMAT = [
     (b'vPosition', 2, 'float'), (b'vPlace', 2, 'float'),
@@ -83,6 +90,99 @@ varying vec4 frag_color;
 void main(void) {
     float light = max(0.0, 1.0 - dot(tex_coord0, tex_coord0));
     gl_FragColor = vec4(frag_color.rgb * light * light, 1.0);
+}
+'''
+
+
+SHADOW_FORMAT = [
+    (b'vPosition', 2, 'float'),
+    # The place in the picture, and the borders of the picture
+    (b'vPicture', 2, 'float'), (b'vBorders', 4, 'float'),
+    # The place in the light, and its color
+    (b'vPlace', 2, 'float'), (b'vColor', 3, 'float'),
+    # How bright the other lights are here
+    (b'vOthers', 3, 'float'),
+    # How far from the foot, from 0 to 1, and how dark
+    (b'vFar', 1, 'float'), (b'vDepth', 1, 'float'),
+    # How far from the middle, from -1 to 1, and how wide it is on the ground
+    (b'vMiddle', 1, 'float'), (b'vBase', 1, 'float')]
+
+SHADOW_VERTEX = '''
+#ifdef GL_ES
+    precision highp float;
+#endif
+attribute vec2 vPosition;
+attribute vec2 vPicture;
+attribute vec4 vBorders;
+attribute vec2 vPlace;
+attribute vec3 vColor;
+attribute vec3 vOthers;
+attribute float vFar;
+attribute float vDepth;
+attribute float vMiddle;
+attribute float vBase;
+uniform mat4 projection_mat;
+varying vec2 tex_coord0;
+varying vec4 frag_color;
+varying vec4 borders;
+varying vec4 others;
+varying vec3 place;
+varying vec2 middle;
+void main(void) {
+    tex_coord0 = vPicture;
+    frag_color = vec4(vColor, vDepth);
+    borders = vBorders;
+    others = vec4(vOthers, 1.0);
+    place = vec3(vPlace, vFar);
+    middle = vec2(vMiddle, vBase);
+    gl_Position = projection_mat * vec4(vPosition, 0.0, 1.0);
+}
+'''
+# The shadow takes away only what its own light gives. So it fades with the
+# light, other lights brighten it, and by day it is gone. The farther from the
+# foot, the softer it is.
+SHADOW_FRAGMENT = '''
+#ifdef GL_ES
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+    #else
+        precision mediump float;
+    #endif
+#endif
+varying vec2 tex_coord0;
+varying vec4 frag_color;
+varying vec4 borders;
+varying vec4 others;
+varying vec3 place;
+varying vec2 middle;
+uniform sampler2D texture0;
+uniform vec3 night;
+uniform float blur;
+
+float shape(vec2 move) {
+    vec2 at = tex_coord0 + move;
+    vec2 inside = step(borders.xy, at) * step(at, borders.zw);
+    return texture2D(texture0, at).a * inside.x * inside.y;
+}
+
+void main(void) {
+    vec2 far = (borders.zw - borders.xy) * blur * (0.15 + place.z);
+    vec2 near = far * 0.5;
+    float dark = 4.0 * shape(vec2(0.0));
+    dark += 2.0 * (shape(vec2(near.x, 0.0)) + shape(vec2(-near.x, 0.0))
+                   + shape(vec2(0.0, near.y)) + shape(vec2(0.0, -near.y)));
+    dark += shape(far * 0.7) + shape(far * -0.7)
+            + shape(vec2(far.x, -far.y) * 0.7)
+            + shape(vec2(-far.x, far.y) * 0.7);
+    dark = dark / 16.0 * frag_color.a;
+    // Like a tree: narrow on the ground, and soon as wide as the picture
+    float wide = middle.y + place.z * 5.0;
+    dark *= 1.0 - smoothstep(wide - 0.1, wide + 0.1, abs(middle.x));
+    float light = max(0.0, 1.0 - dot(place.xy, place.xy));
+    vec3 without = night + others.rgb;
+    vec3 full = min(vec3(1.0), without + frag_color.rgb * light * light);
+    vec3 left = min(vec3(1.0), without) / max(full, vec3(0.004));
+    gl_FragColor = vec4(mix(vec3(1.0), min(vec3(1.0), left), dark), 1.0);
 }
 '''
 
@@ -209,6 +309,374 @@ cdef class LightComponent(MemComponent):
     @shadows.setter
     def shadows(self, value):
         (<LightStruct*>self.pointer).shadows = bool(value)
+
+    @property
+    def height(self):
+        """float: How high above the ground it is. A low light makes long
+        shadows."""
+        return (<LightStruct*>self.pointer).height
+
+    @height.setter
+    def height(self, float value):
+        (<LightStruct*>self.pointer).height = value
+
+
+cdef class ShadowComponent(MemComponent):
+    """The shadow of one entity. It has the shape of its picture."""
+
+    @property
+    def entity_id(self):
+        """unsigned int: The entity, or <unsigned int>-1 if not in use."""
+        return (<ShadowStruct*>self.pointer).entity_id
+
+    @property
+    def foot(self):
+        """float: How far the ground is above the position of the entity. It
+        is negative if the position is in the middle of the picture. None is
+        the lower border of the picture."""
+        cdef ShadowStruct* data = <ShadowStruct*>self.pointer
+        return data.foot if data.knows_foot else None
+
+    @foot.setter
+    def foot(self, value):
+        cdef ShadowStruct* data = <ShadowStruct*>self.pointer
+        data.foot = 0 if value is None else value
+        data.knows_foot = value is not None
+
+    @property
+    def base(self):
+        """float: How wide the thing is on the ground, where 1 is as wide as
+        its picture. A tree has a thin trunk, so it needs a small number."""
+        return (<ShadowStruct*>self.pointer).base
+
+    @base.setter
+    def base(self, float value):
+        (<ShadowStruct*>self.pointer).base = value
+
+    @property
+    def on(self):
+        """bool: False takes the shadow away."""
+        return bool((<ShadowStruct*>self.pointer).on)
+
+    @on.setter
+    def on(self, value):
+        (<ShadowStruct*>self.pointer).on = bool(value)
+
+
+cdef class ShadowSystem(StaticMemGameSystem):
+    """
+    Processing Depends On: ShadowSystem, PositionSystem2D, Renderer
+
+    Lays the picture of a thing on the ground, black and turned away from the
+    light. It is short if the light is near, and long if it is far away.
+
+    Draw it after the ground and before the things. It is only drawn for lights
+    that have shadows.
+    """
+    system_id = StringProperty('shadow')
+    """The name of this system."""
+    updateable = BooleanProperty(False)
+    """LightSystem calls it, after it knows which lights can be seen."""
+    processor = BooleanProperty(True)
+    """It keeps its own list of components, together with the positions and
+    the pictures."""
+    system_names = ListProperty(['shadow', 'position', 'renderer'])
+    """The components it works with. If your renderer has another name, change
+    the last one. Keep this order."""
+    type_size = NumericProperty(sizeof(ShadowStruct))
+    """Bytes for each component."""
+    component_type = ObjectProperty(ShadowComponent)
+    """The class of the components."""
+    depth = NumericProperty(.8)
+    """How dark shadows are. 1 takes all light of the lamp away."""
+    blur = NumericProperty(.08)
+    """How soft the far end of a shadow is. 0 is as sharp as the picture."""
+    longest = NumericProperty(2.5)
+    """A shadow is at most this many times as long as the thing is high."""
+    visible_shadows = NumericProperty(0)
+    """How many shadows were drawn in the last frame."""
+
+    def __cinit__(self, **kwargs):
+        self.data = NULL
+        self.space = 0
+
+    def __init__(self, **kwargs):
+        self.meshes = {}
+        self.sheets = {}
+        self.canvas = RenderContext(use_parent_projection=True)
+        self.canvas.shader.vs = SHADOW_VERTEX
+        self.canvas.shader.fs = SHADOW_FRAGMENT
+        if not self.canvas.shader.success:
+            raise RuntimeError('The shader for the shadows does not work here')
+        super().__init__(**kwargs)
+        with self.canvas.before:
+            Callback(_multiply)
+        with self.canvas.after:
+            Callback(_normal)
+
+    def __dealloc__(self):
+        PyMem_Free(self.data)
+
+    def init_component(self, unsigned int component_index,
+                       unsigned int entity_id, str zone, args):
+        """
+        Args:
+            args (dict): 'foot', 'base' and 'on' are optional, see
+            ShadowComponent.
+        """
+        cdef ShadowStruct* data = <ShadowStruct*>(
+            self.imz_components.memory_zone.get_pointer(component_index))
+        unknown = set(args) - {'foot', 'base', 'on'}
+        if unknown:
+            raise ValueError(f'A shadow has no {sorted(unknown)}')
+        foot = args.get('foot')
+        data.foot = 0 if foot is None else foot
+        data.knows_foot = foot is not None
+        data.base = args.get('base', 1.)
+        data.on = bool(args.get('on', True))
+        data.entity_id = entity_id
+        self.entity_components.add_entity(entity_id, zone)
+
+    def remove_component(self, unsigned int component_index):
+        """Removes the shadow of an entity."""
+        cdef ShadowStruct* data = <ShadowStruct*>(
+            self.imz_components.memory_zone.get_pointer(component_index))
+        self.entity_components.remove_entity(data.entity_id)
+        super().remove_component(component_index)
+
+    def clear_component(self, unsigned int component_index):
+        """Resets the component, so that the next entity can use it."""
+        cdef ShadowStruct* data = <ShadowStruct*>(
+            self.imz_components.memory_zone.get_pointer(component_index))
+        memset(data, 0, sizeof(ShadowStruct))
+        data.entity_id = -1
+
+    cdef int make_space(self, int count) except -1:
+        """Makes sure that this many shadows can be drawn"""
+        if count <= self.space:
+            return 0
+        count = max(count, 2 * self.space)
+        cdef float* data = <float*>PyMem_Realloc(
+            self.data, count * CORNERS * SHADOW_FLOATS * sizeof(float))
+        if data == NULL:
+            raise MemoryError()
+        self.data = data
+        self.space = count
+        return 0
+
+    cdef object sheet_of(self, unsigned int texkey):
+        """The number of the texture that this picture is a part of"""
+        sheet = self.sheets.get(texkey)
+        if sheet is None:
+            sheet = self.sheets[texkey] = (
+                texture_manager.get_groupkey_from_texkey(texkey))
+        return sheet
+
+    cdef int draw(self, Shine* shines, int count, night) except -1:
+        """Draws the shadows of all things that are near a light"""
+        cdef void** components = <void**>(
+            self.entity_components.memory_block.data)
+        cdef unsigned int width = self.entity_components.count
+        cdef unsigned int things = self.entity_components.memory_block.count
+        cdef unsigned int i
+        cdef int j, k, m, drawn = 0
+        cdef ShadowStruct* data
+        cdef PositionStruct2D* position
+        cdef RenderStruct* render
+        cdef VertexModel model
+        cdef Shine* shine
+        cdef float[CORNERS][4] corner
+        cdef float[4] borders
+        cdef float[3] total
+        cdef float foot, top, x, y, dx, dy, far, part, stretch, depth, high
+        cdef float light_x, light_y, wide, longest = self.longest
+        cdef float darkest = self.depth
+        cdef float* out
+        # Where the feet of someone with a light are
+        cdef dict feet = {}
+        cdef dict places = {}
+        for j in range(count):
+            if shines[j].shadows:
+                feet[shines[j].entity_id] = None
+        if feet:
+            for i in range(things):
+                data = <ShadowStruct*>components[i * width]
+                if data == NULL or data.entity_id not in feet:
+                    continue
+                position = <PositionStruct2D*>components[i * width + 1]
+                render = <RenderStruct*>components[i * width + 2]
+                if render.model != NULL:
+                    feet[data.entity_id] = (position.x, position.y + (
+                        data.foot if data.knows_foot
+                        else lowest(<VertexModel>render.model)))
+            for i in range(things):
+                data = <ShadowStruct*>components[i * width]
+                if data == NULL or not data.on:
+                    continue
+                render = <RenderStruct*>components[i * width + 2]
+                if not render.render or render.model == NULL:
+                    continue
+                position = <PositionStruct2D*>components[i * width + 1]
+                model = <VertexModel>render.model
+                # Only pictures, no other shapes
+                if model._vertex_count != CORNERS:
+                    continue
+                read_corners(model, corner, borders, &foot, &top)
+                if data.knows_foot:
+                    foot = data.foot
+                    cut_off(corner, foot, top)
+                wide = max(1., max(fabs(corner[0][0]), fabs(corner[2][0])))
+                high = max(1., top - foot)
+                x, y = position.x, position.y + foot
+                total[0] = total[1] = total[2] = 0
+                for j in range(count):
+                    part = brightness(shines + j, x, y)
+                    for k in range(3):
+                        total[k] += part * shines[j].color[k]
+                for j in range(count):
+                    shine = shines + j
+                    if not shine.shadows or shine.entity_id == data.entity_id:
+                        continue
+                    part = brightness(shine, x, y)
+                    if part <= 0:
+                        continue
+                    light_x, light_y = shine.x, shine.y
+                    if feet[shine.entity_id] is not None:
+                        light_x, light_y = feet[shine.entity_id]
+                    dx, dy = x - light_x, y - light_y
+                    far = sqrtf(dx * dx + dy * dy)
+                    if far < 1:
+                        continue
+                    dx, dy = dx / far, dy / far
+                    stretch = min(longest, far / max(1., shine.height))
+                    # Right above it, a light makes no shadow
+                    depth = darkest * min(1., far / (.3 * high))
+                    self.make_space(drawn + 1)
+                    out = self.data + drawn * CORNERS * SHADOW_FLOATS
+                    for k in range(CORNERS):
+                        # Across stays across, and up is away from the light
+                        out[0] = (x + corner[k][0] * dy
+                                  + (corner[k][1] - foot) * stretch * dx)
+                        out[1] = (y - corner[k][0] * dx
+                                  + (corner[k][1] - foot) * stretch * dy)
+                        out[2], out[3] = corner[k][2], corner[k][3]
+                        for m in range(4):
+                            out[4 + m] = borders[m]
+                        out[8] = (out[0] - shine.x) / shine.radius
+                        out[9] = (out[1] - shine.y) / shine.radius
+                        for m in range(3):
+                            out[10 + m] = shine.color[m]
+                            out[13 + m] = max(
+                                0., total[m] - part * shine.color[m])
+                        out[16] = (corner[k][1] - foot) / high
+                        out[17] = depth
+                        out[18] = corner[k][0] / wide
+                        # At 1, nothing is cut off at the sides
+                        out[19] = data.base * 1.2
+                        out += SHADOW_FLOATS
+                    places.setdefault(self.sheet_of(render.texkey),
+                                      []).append(drawn)
+                    drawn += 1
+        self.show(places, night)
+        self.visible_shadows = drawn
+        return 0
+
+    def _update(self, dt):
+        pass
+
+    def show(self, places, night):
+        """Gives the shadows to the graphics card, one mesh for each texture.
+
+        Args:
+            places (dict): The numbers of the shadows for each texture.
+
+            night (list): The color of the night.
+        """
+        cdef int number, size = CORNERS * SHADOW_FLOATS
+        self.canvas['night'] = [min(1., max(0., part)) for part in night]
+        self.canvas['blur'] = float(self.blur)
+        for sheet in places:
+            if sheet not in self.meshes:
+                with self.canvas:
+                    self.meshes[sheet] = Mesh(
+                        fmt=SHADOW_FORMAT, mode='triangles',
+                        texture=texture_manager.get_texture(sheet))
+        for sheet, mesh in self.meshes.items():
+            numbers = places.get(sheet, [])[:MOST_LIGHTS]
+            if not numbers:
+                if mesh.indices:
+                    mesh.indices = []
+                    mesh.vertices = []
+                continue
+            if len(places) == 1:
+                mesh.vertices = <float[:len(numbers) * size]>self.data
+            else:
+                vertices = array('f')
+                for number in numbers:
+                    vertices.extend(<float[:size]>(self.data + number * size))
+                mesh.vertices = vertices
+            if len(mesh.indices) != len(numbers) * 6:
+                mesh.indices = array('H', [
+                    4 * i + corner for i in range(len(numbers))
+                    for corner in (0, 1, 2, 2, 3, 0)])
+
+
+cdef float lowest(VertexModel model):
+    """The lower border of a picture"""
+    cdef unsigned int i
+    cdef float low = 0
+    cdef float* place
+    for i in range(model._vertex_count):
+        place = <float*>model.vertices_block.get_pointer(i)
+        low = place[1] if i == 0 else min(low, place[1])
+    return low
+
+
+cdef void read_corners(VertexModel model, float[4]* corner, float* borders,
+                       float* low, float* top):
+    """The corners of a picture: x, y, and the place in the texture. All
+    vertex formats with a texture begin with these."""
+    cdef int i, k
+    cdef float* place
+    for i in range(CORNERS):
+        place = <float*>model.vertices_block.get_pointer(i)
+        for k in range(4):
+            corner[i][k] = place[k]
+        if i == 0:
+            low[0] = top[0] = place[1]
+            borders[0] = borders[2] = place[2]
+            borders[1] = borders[3] = place[3]
+        low[0] = min(low[0], place[1])
+        top[0] = max(top[0], place[1])
+        borders[0] = min(borders[0], place[2])
+        borders[1] = min(borders[1], place[3])
+        borders[2] = max(borders[2], place[2])
+        borders[3] = max(borders[3], place[3])
+
+
+cdef void cut_off(float[4]* corner, float foot, float top) noexcept nogil:
+    """Leaves out what is below the foot. It would lie on the wrong side."""
+    cdef int i, j
+    cdef float part
+    for i in range(CORNERS):
+        if corner[i][1] >= foot:
+            continue
+        for j in range(CORNERS):
+            # The corner right above it
+            if corner[j][0] == corner[i][0] and corner[j][1] == top > foot:
+                part = (foot - corner[i][1]) / (top - corner[i][1])
+                corner[i][2] += (corner[j][2] - corner[i][2]) * part
+                corner[i][3] += (corner[j][3] - corner[i][3]) * part
+                corner[i][1] = foot
+                break
+
+
+cdef float brightness(Shine* shine, float x, float y) noexcept nogil:
+    """How bright a light is at this place, like in LIGHT_FRAGMENT"""
+    cdef float dx = (x - shine.x) / shine.radius
+    cdef float dy = (y - shine.y) / shine.radius
+    cdef float light = 1 - dx * dx - dy * dy
+    return light * light if light > 0 else 0
 
 
 cdef class BlockerComponent(MemComponent):
@@ -348,13 +816,16 @@ cdef class LightSystem(StaticMemGameSystem):
     """Size of the hidden picture, where 1 is as big as the window. Lights are
     soft, so a small one looks the same and is faster."""
     blocker_system = StringProperty('blocker')
-    """The name of the BlockerSystem. Only lights with shadows need it."""
+    """The name of the BlockerSystem. Only walls need it."""
+    shadow_system = StringProperty('shadow')
+    """The name of the ShadowSystem. Only lights with shadows need it."""
     visible_lights = NumericProperty(0)
     """How many lights were on the screen in the last frame."""
 
     def __cinit__(self, **kwargs):
         self.light_data = self.glow_data = NULL
         self.shadow_data = self.shadow_glow_data = NULL
+        self.shines = NULL
         self.space = self.shadow_space = 0
 
     def __init__(self, **kwargs):
@@ -387,6 +858,7 @@ cdef class LightSystem(StaticMemGameSystem):
         PyMem_Free(self.light_data)
         PyMem_Free(self.glow_data)
         PyMem_Free(self.shadow_data)
+        PyMem_Free(self.shines)
         PyMem_Free(self.shadow_glow_data)
 
     def _picture_size(self):
@@ -422,20 +894,22 @@ cdef class LightSystem(StaticMemGameSystem):
         """
         Args:
             args (dict): 'radius' is needed. 'color', 'strength', 'glow',
-            'flicker', 'offset', 'on' and 'shadows' are optional, see
+            'flicker', 'offset', 'on', 'shadows' and 'height' are optional, see
             LightComponent.
         """
         cdef LightStruct* data = <LightStruct*>(
             self.imz_components.memory_zone.get_pointer(component_index))
         unknown = set(args) - {'radius', 'color', 'strength', 'glow',
-                               'flicker', 'offset', 'on', 'shadows'}
+                               'flicker', 'offset', 'on', 'shadows',
+                               'height'}
         if unknown:
             raise ValueError(f'A light has no {sorted(unknown)}')
-        if args.get('shadows') and self._blockers() is None:
-            raise ValueError(
-                "A light with shadows needs a BlockerSystem with the name "
-                f"'{self.blocker_system}'")
+        if (args.get('shadows') and self._system(self.blocker_system) is None
+                and self._system(self.shadow_system) is None):
+            raise ValueError('A light with shadows needs a ShadowSystem or a '
+                             'BlockerSystem')
         cdef float radius = args['radius'], strength = args.get('strength', 1.)
+        cdef float height = args.get('height', radius * .5)
         cdef float glow = args.get('glow', 0.), flicker = args.get('flicker', 0.)
         cdef float x, y, red, green, blue
         x, y = args.get('offset', (0., 0.))
@@ -451,14 +925,14 @@ cdef class LightSystem(StaticMemGameSystem):
         data.color[2] = blue / 255.
         data.on = bool(args.get('on', True))
         data.shadows = bool(args.get('shadows', False))
+        data.height = height
         data.entity_id = entity_id
         self.entity_components.add_entity(entity_id, zone)
 
-    def _blockers(self):
-        """The BlockerSystem, or None"""
-        manager = self.gameworld.system_manager
+    def _system(self, name):
+        """The system with this name, or None"""
         try:
-            return manager[self.blocker_system]
+            return self.gameworld.system_manager[name]
         except (KeyError, IndexError):
             return None
 
@@ -489,6 +963,11 @@ cdef class LightSystem(StaticMemGameSystem):
         if data == NULL:
             raise MemoryError()
         self.glow_data = data
+        cdef Shine* shines = <Shine*>PyMem_Realloc(
+            self.shines, count * sizeof(Shine))
+        if shines == NULL:
+            raise MemoryError()
+        self.shines = shines
         self.space = count
         return 0
 
@@ -533,7 +1012,9 @@ cdef class LightSystem(StaticMemGameSystem):
         cdef double[MOST_ANGLES] angle
         cdef void** blocker_data = NULL
         cdef unsigned int blocker_width = 0, blocker_count = 0
-        cdef BlockerSystem blockers = self._blockers()
+        cdef BlockerSystem blockers = self._system(self.blocker_system)
+        cdef ShadowSystem shadows = self._system(self.shadow_system)
+        cdef Shine* shine
         if blockers is not None:
             blocker_data = <void**>blockers.entity_components.memory_block.data
             blocker_width = blockers.entity_components.count
@@ -564,6 +1045,14 @@ cdef class LightSystem(StaticMemGameSystem):
                     or x - radius > right or y + radius < bottom
                     or y - radius > top):
                 continue
+            if lights + shadow_lights < self.space:
+                shine = self.shines + lights + shadow_lights
+                shine.entity_id = data.entity_id
+                shine.x, shine.y, shine.radius = x, y, radius
+                shine.height, shine.shadows = data.height, data.shadows
+                shine.color[0] = data.color[0] * strength
+                shine.color[1] = data.color[1] * strength
+                shine.color[2] = data.color[2] * strength
             if data.shadows and blocker_data != NULL:
                 edges = find_edges(blocker_data, blocker_width, blocker_count,
                                    x, y, radius, edge)
@@ -601,6 +1090,9 @@ cdef class LightSystem(StaticMemGameSystem):
         show_triangles(self.shadow_glow_mesh, self.shadow_glow_data,
                        glow_triangles)
         self.visible_lights = lights + shadow_lights
+        if shadows is not None:
+            shadows.draw(self.shines, min(self.space, lights + shadow_lights),
+                         self.darkness[:3])
 
     def _seen(self):
         """The part of the game that is on the screen: left, bottom, right,
@@ -852,4 +1344,5 @@ cdef show(mesh, float* data, int count):
 
 
 Factory.register('LightSystem', cls=LightSystem)
+Factory.register('ShadowSystem', cls=ShadowSystem)
 Factory.register('BlockerSystem', cls=BlockerSystem)

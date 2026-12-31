@@ -26,7 +26,7 @@
             do_scroll_lock: False
             do_scroll: False
             touch_pass_through: True
-            render_system_order: ['light', 'renderer', 'ground']
+            render_system_order: ['light', 'renderer', 'shadow', 'ground']
         Renderer:
             system_id: 'ground'
             system_names: ['ground', 'position']
@@ -40,8 +40,9 @@
             zones: ['general']
             y_sort: True
             shader_source: '../assets/glsl/positionshader.glsl'
-        BlockerSystem:
+        ShadowSystem:
             gameworld: gameworld
+            gameview: 'camera'
             zones: ['general']
         LightSystem:
             gameworld: gameworld

@@ -15,6 +15,8 @@ ctypedef struct LightStruct:
     float y
     bint on
     bint shadows
+    # How high above the ground it is
+    float height
 
 
 cdef enum:
@@ -30,6 +32,41 @@ ctypedef struct BlockerStruct:
     float[MOST_POINTS * 2] points
     # How far the farthest corner is away
     float reach
+
+
+ctypedef struct ShadowStruct:
+    unsigned int entity_id
+    bint on
+    # Where the thing touches the ground, seen from its position
+    float foot
+    bint knows_foot
+    # How wide it is on the ground, where 1 is the whole picture
+    float base
+
+
+# A light that was drawn in this frame
+ctypedef struct Shine:
+    unsigned int entity_id
+    float x
+    float y
+    float radius
+    float height
+    float[3] color
+    bint shadows
+
+
+cdef class ShadowComponent(MemComponent):
+    pass
+
+
+cdef class ShadowSystem(StaticMemGameSystem):
+    cdef dict meshes
+    cdef dict sheets
+    cdef float* data
+    cdef int space
+    cdef int draw(self, Shine* shines, int count, night) except -1
+    cdef int make_space(self, int count) except -1
+    cdef object sheet_of(self, unsigned int texkey)
 
 
 cdef class LightComponent(MemComponent):
@@ -66,4 +103,5 @@ cdef class LightSystem(StaticMemGameSystem):
     cdef float* shadow_data
     cdef float* shadow_glow_data
     cdef int shadow_space
+    cdef Shine* shines
     cdef int make_shadow_space(self, int triangles) except -1

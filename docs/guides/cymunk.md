@@ -143,7 +143,7 @@ This is fast even with thousands of bodies. It's much better than asking each en
 |---|---|
 | [CymunkTouchSystem](../reference/cymunk.md#CymunkTouchSystem) | You can pull things with your finger. [Lesson 5](../tutorial/grabbing.md) |
 | [SteeringSystem](../reference/cymunk.md#SteeringSystem) | Things drive to a place by themselves. |
-| [SteeringAISystem](../reference/cymunk.md#SteeringAISystem) | Things follow another entity, and look out for what is in their way. |
+| [SteeringAISystem](../reference/cymunk.md#SteeringAISystem) | Things follow another entity, and steer around what is in their way. |
 
 **Walls stay where they are.** You can't drag or steer something with a mass of 0. If your finger touches a
 wall and a ball, you get the ball.
@@ -162,6 +162,11 @@ SteeringAISystem:
     `entity.steering_ai.target_id = hero_id`. Write `None` to stop following. When you remove the
     entity that somebody follows, the follower forgets it by itself, and drives to the last place
     that it was going to.
+
+!!! tip "How early do they turn?"
+    `'query_radius'` says how far they look, from their middle. With 150, a ship sees a wall when it is 150 away. It has
+    to be bigger than the ship itself. They only see what is near. So they don't find their way out of a maze or a dead
+    end.
 
 ## Do you need physics at all?
 

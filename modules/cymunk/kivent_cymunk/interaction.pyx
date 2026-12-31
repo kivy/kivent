@@ -24,7 +24,8 @@ from cymunk.cymunk cimport (
     GearJoint, PivotJoint, Vec2d, cpVect, cpv,
     cpFloat, cpBool, cpvunrotate, cpvrotate, cpvdot, cpvsub, cpvnear,
     cpBody, cpvmult, cpvlerp, Space, cpvforangle, cpvadd, cpvlength,
-    cpvnormalize, cpBodyIsSleeping,
+    cpvnormalize, cpBodyIsSleeping, cpvcross, cpvperp, cpvneg, cpBB,
+    Shape, Circle, Poly, Segment,
     )
 from kivy.properties import (
     ListProperty, NumericProperty, BooleanProperty,
@@ -933,7 +934,10 @@ cdef class SteeringAIComponent:
 
     @property
     def query_radius(self):
-        '''float: Distance in which obstacles are looked for.'''
+        '''
+        float: Distance in which obstacles are looked for, from the middle of
+        the entity. It has to be larger than the entity itself.
+        '''
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         return data.query_radius
 
@@ -942,13 +946,67 @@ cdef class SteeringAIComponent:
         cdef SteeringAIStruct* data = <SteeringAIStruct*>self.pointer
         data.query_radius = value
 
+
+cdef cpVect nearest_on_line(cpVect a, cpVect b, cpVect point) noexcept:
+    '''Returns the place between a and b that is nearest to the point.'''
+    cdef cpVect line = cpvsub(b, a)
+    cdef cpFloat length = cpvdot(line, line)
+    if length == 0:
+        return a
+    return cpvadd(a, cpvmult(
+        line, max(0., min(1., cpvdot(cpvsub(point, a), line) / length))))
+
+
+cdef cpVect nearest_on_shape(Shape shape, cpVect point) noexcept:
+    '''
+    Returns the place on a shape that is nearest to the point. This is the
+    point itself if it is inside.
+    '''
+    cdef cpBody* body = shape._body._body
+    cdef cpVect a, b, found, best = point
+    cdef cpFloat distance, radius = 0, best_distance = -1
+    cdef bint left = False, right = False
+    cdef Poly poly
+    cdef int i
+    if isinstance(shape, Poly):
+        poly = <Poly>shape
+        a = cpvadd(poly._vertices[poly._vertices_count - 1], poly._offset)
+        a = cpvadd(body.p, cpvrotate(a, body.rot))
+        for i in range(poly._vertices_count):
+            b = cpvadd(poly._vertices[i], poly._offset)
+            b = cpvadd(body.p, cpvrotate(b, body.rot))
+            if cpvcross(cpvsub(b, a), cpvsub(point, a)) > 0:
+                left = True
+            else:
+                right = True
+            found = nearest_on_line(a, b, point)
+            distance = cpvlength(cpvsub(point, found))
+            if best_distance < 0 or distance < best_distance:
+                best, best_distance = found, distance
+            a = b
+        # Inside, all sides are on the same side of the point
+        return best if left and right else point
+    if isinstance(shape, Circle):
+        radius = (<Circle>shape).radius
+        best = cpvadd(body.p, cpvrotate((<Circle>shape).offset, body.rot))
+    elif isinstance(shape, Segment):
+        radius = (<Segment>shape)._segment_shape.r
+        best = nearest_on_line((<Segment>shape)._segment_shape.ta,
+                               (<Segment>shape)._segment_shape.tb, point)
+    distance = cpvlength(cpvsub(point, best))
+    if distance <= radius:
+        return point
+    return cpvadd(best, cpvmult(cpvsub(point, best), radius / distance))
+
+
 cdef class SteeringAISystem(StaticMemGameSystem):
     '''
     Processing Depends On: SteeringAISystem, SteeringSystem, CymunkPhysics
 
     Lets entities follow another entity. It picks a random place near the
-    target from time to time, corrects it for obstacles, and sets it as the
-    target of the SteeringComponent.
+    target from time to time, and sets it as the target of the
+    SteeringComponent. If something is in the way, it steers around it. It only
+    knows what is near, so it doesn't find its way out of a dead end.
     '''
 
     system_id = StringProperty("steering_ai")
@@ -1048,55 +1106,82 @@ cdef class SteeringAISystem(StaticMemGameSystem):
             component.target_id = target_id
             component.target_times_used = target._times_used
 
-    cdef cpVect calculate_avoid_vector(self, list obstacles,
-                                       PhysicsStruct* entity_physics,
-                                       SteeringAIStruct* entity_ai) except *:
+    cdef cpVect steer_around(self, list obstacles, PhysicsComponent physics,
+                             SteeringAIStruct* entity_ai, cpVect goal) except *:
         '''
-        Returns the average direction of the obstacles. Close and heavy ones
-        count more.
+        Returns where to go now, to get to the goal without bumping into the
+        obstacles. This is the goal itself if nothing is in the way. Close and
+        heavy ones count more. Sensors, the entity itself and the one that it
+        follows are no obstacles.
 
         Args:
             obstacles (list): entity_id of everything nearby.
 
-            entity_physics (PhysicsStruct*): Physics of the entity that is
-            steered.
+            physics (PhysicsComponent): Physics of the entity that is steered.
 
             entity_ai (SteeringAIStruct*): Settings of that entity.
+
+            goal (cpVect): Where it wants to go.
         '''
-        cdef cpVect avoid_vec
-        cdef int ob_count = 0
-        cdef unsigned int obstacle_id
+        cdef cpBody* body = physics._body._body
+        cdef cpBody* other
         cdef IndexedMemoryZone entities = self.gameworld.entities
-        cdef unsigned int entity_id = entity_physics.entity_id
-        cdef Entity obstacle
-        cdef float scale_factor, dist
-        cdef PhysicsComponent obstacle_physics
-        cdef PhysicsStruct* obst_pointer
-        cdef cpVect avoidance_sum = cpVect(0., 0.)
-        cdef cpBody *entity_body, *obst_body
-        for obstacle_id in obstacles:
-            if obstacle_id != entity_id:
-                obstacle = entities[obstacle_id]
-                obstacle_physics = obstacle.cymunk_physics
-                obst_pointer = <PhysicsStruct*>obstacle_physics.pointer
-                obst_body = obst_pointer.body
-                entity_body = entity_physics.body
-                dist = cpvlength(
-                    cpvsub(entity_body.p, obst_body.p))
-                scale_factor = (
-                    (entity_ai.query_radius-dist)/entity_ai.query_radius)
-                scale_factor *= (obst_body.m / entity_body.m)
-                avoid_vec = cpvmult(
-                    cpvnormalize(
-                        cpvsub(obst_body.p, entity_body.p)
-                        ),
-                    scale_factor
-                    )
-                avoidance_sum = cpvadd(avoidance_sum, avoid_vec)
-                ob_count += 1
-        if ob_count > 0:
-            avoidance_sum = cpvmult(avoidance_sum, 1./ob_count)
-        return avoidance_sum
+        cdef unsigned int obstacle_id
+        cdef PhysicsComponent obstacle
+        cdef Shape shape
+        cdef cpBB box
+        cdef cpVect way = cpvsub(goal, body.p)
+        cdef cpFloat goal_distance = cpvlength(way)
+        cdef cpVect ahead = cpvnormalize(way)
+        cdef cpVect found, middle, to_obstacle, to_middle, side
+        cdef cpVect turn = cpv(0., 0.)
+        cdef cpFloat distance, nearest, weight, in_front, size = 0
+        # Things behind the goal are not in the way
+        cdef cpFloat radius = min(entity_ai.query_radius, goal_distance)
+        for shape in physics._shapes:
+            box = shape._shape.bb
+            size = max(size, box.r - body.p.x, body.p.x - box.l,
+                       box.t - body.p.y, body.p.y - box.b)
+        if radius <= size:
+            return goal
+        for obstacle_id in set(obstacles):
+            if obstacle_id == entity_ai.entity_id \
+               or obstacle_id == entity_ai.target_id:
+                continue
+            obstacle = (<Entity>entities[obstacle_id]).cymunk_physics
+            nearest = radius
+            for shape in obstacle._shapes:
+                if shape._shape.sensor:
+                    continue
+                found = cpvsub(nearest_on_shape(shape, body.p), body.p)
+                distance = cpvlength(found)
+                if distance < nearest:
+                    nearest = distance
+                    to_obstacle = found
+                    box = shape._shape.bb
+                    middle = cpv((box.l + box.r) / 2, (box.b + box.t) / 2)
+            if nearest >= radius:
+                continue
+            to_middle = cpvsub(middle, body.p)
+            to_obstacle = cpvnormalize(
+                to_obstacle if nearest > 0 else to_middle)
+            weight = min(1., (radius - nearest) / (radius - size))
+            other = obstacle._body._body
+            # Something that nothing can move has an endless mass
+            if other.m_inv > 0 and body.m_inv > 0:
+                weight *= min(1., body.m_inv / other.m_inv)
+            in_front = cpvdot(ahead, to_obstacle)
+            # Go to the side where less of it is in the way
+            side = cpvperp(to_obstacle)
+            if cpvcross(ahead, to_middle) > 0:
+                side = cpvneg(side)
+            turn = cpvadd(turn, cpvmult(
+                to_obstacle, -weight * min(1., 1. + in_front)))
+            turn = cpvadd(turn, cpvmult(side, weight * max(0., in_front)))
+        if turn.x == 0 and turn.y == 0:
+            return goal
+        way = cpvnormalize(cpvadd(ahead, cpvmult(turn, 2.)))
+        return cpvadd(body.p, cpvmult(way, goal_distance))
 
     def update(self, dt):
         '''
@@ -1120,7 +1205,7 @@ cdef class SteeringAISystem(StaticMemGameSystem):
         cdef PositionComponent2D target_position
         cdef PhysicsComponent target_physics
         cdef CymunkPhysics physics_system = self.physics_system
-        cdef cpVect target_pos, unit_vector, actual_target, body_pos, avoid_vec
+        cdef cpVect target_pos, unit_vector, actual_target, body_pos
         cdef list touch_box, touched_ids
         cdef float radius
         cdef float distance_between
@@ -1174,12 +1259,9 @@ cdef class SteeringAISystem(StaticMemGameSystem):
                     body_pos.x+radius, body_pos.y+radius
                     ]
                 touched_ids = physics_system.query_bb(touch_box)
-                avoid_vec = cpvmult(
-                    self.calculate_avoid_vector(
-                        touched_ids, physics_component, ai_component),
-                    steering_component.speed
-                    )
-                actual_target = cpvadd(actual_target, avoid_vec)
+                actual_target = self.steer_around(
+                    touched_ids, current_entity.cymunk_physics, ai_component,
+                    actual_target)
                 steering_component.target[0] = actual_target.x
                 steering_component.target[1] = actual_target.y
                 desired_distance = ai_component.desired_distance

@@ -552,9 +552,12 @@ cdef class PathSystem(StaticMemGameSystem):
         velocity = body.velocity
         one.vx = velocity.x + (want_x - velocity.x) * turn
         one.vy = velocity.y + (want_y - velocity.y) * turn
-        if body.is_sleeping:
-            if want_x == 0 and want_y == 0:
+        if want_x == 0 and want_y == 0 and fabs(one.vx) + fabs(one.vy) < .5:
+            # Stop, and then leave it alone, so that it can fall asleep
+            one.vx = one.vy = 0
+            if velocity.x == 0 and velocity.y == 0:
                 return 0
+        elif body.is_sleeping:
             body.activate()
         body.velocity = one.vx, one.vy
         return 0

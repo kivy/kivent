@@ -10,7 +10,7 @@ from kivy.animation import Animation
 from kivy.app import App
 from kivy.core.window import Window
 from kivy.factory import Factory
-from kivy.properties import ListProperty
+from kivy.properties import ListProperty, NumericProperty
 from kivy.uix.widget import Widget
 
 EXAMPLES = dirname(dirname(abspath(__file__)))
@@ -31,7 +31,7 @@ FIREFLY = {'radius': 26, 'color': (255, 240, 120), 'strength': 1.2,
 SHADOWS = {
     'tree1': {'foot': -56, 'base': .15}, 'tree2': {'foot': -56, 'base': .15},
     'bush': {'foot': -18, 'base': .6}, 'stone': {'foot': -14, 'base': .8},
-    'down1': {'foot': -44}}
+    'down1': {'foot': -44}, 'wall': {}}
 
 # Two pieces of an old wall, with a gate between them
 WALLS = ((830, 880), (1090, 880))
@@ -47,6 +47,8 @@ Factory.register('Walker', cls=Walker)
 
 class Night(Widget):
     sky = ListProperty(NIGHT)
+    sun = ListProperty([-1, -.6])
+    sun_length = NumericProperty(2)
     hero = None
 
     def on_kv_post(self, base_widget):
@@ -130,6 +132,10 @@ class Night(Widget):
         if self.hero is None:
             return
         self.time += dt
+        # From the morning to the evening, and back again
+        hour = -cos(self.time * .2)
+        self.sun = hour, -.6
+        self.sun_length = .5 + 1.3 * abs(hour)
         for number, (place, x, y, speed, far) in enumerate(self.flying):
             turn = self.time * speed + number
             place.pos = (x + far * cos(turn), y + far * .6 * sin(turn))

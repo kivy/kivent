@@ -45,22 +45,24 @@ from kivent_core.systems.renderers cimport RenderStruct
 from kivent_core.systems.staticmemgamesystem cimport (
     MemComponent, StaticMemGameSystem)
 
-# x, y, the place in the light from -1 to 1, and the color
+# x, y, the place in the light from -1 to 1, the color, and a rest for rounding
 cdef enum:
-    FLOATS = 7
+    FLOATS = 8
     CORNERS = 4
     # The graphics card counts the corners with 16 bits
     MOST_LIGHTS = 16383
     MOST_TRIANGLES = 21845
     # What one light can look at
     MOST_EDGES = 512
+    # A soft shadow is the mean of this many sharp ones
+    SOFT_STEPS = 8
     MOST_ANGLES = 2048
     # A corner of a shadow, see SHADOW_FORMAT
     SHADOW_FLOATS = 20
 
 LIGHT_FORMAT = [
     (b'vPosition', 2, 'float'), (b'vPlace', 2, 'float'),
-    (b'vColor', 3, 'float')]
+    (b'vColor', 3, 'float'), (b'vRest', 1, 'float')]
 
 # Kivy's own names for what goes from one shader to the other. It needs them
 # while only one of the two is set.
@@ -71,12 +73,13 @@ LIGHT_VERTEX = '''
 attribute vec2 vPosition;
 attribute vec2 vPlace;
 attribute vec3 vColor;
+attribute float vRest;
 uniform mat4 projection_mat;
 varying vec2 tex_coord0;
 varying vec4 frag_color;
 void main(void) {
     tex_coord0 = vPlace;
-    frag_color = vec4(vColor, 1.0);
+    frag_color = vec4(vColor, vRest);
     gl_Position = projection_mat * vec4(vPosition, 0.0, 1.0);
 }
 '''
@@ -89,7 +92,8 @@ varying vec2 tex_coord0;
 varying vec4 frag_color;
 void main(void) {
     float light = max(0.0, 1.0 - dot(tex_coord0, tex_coord0));
-    gl_FragColor = vec4(frag_color.rgb * light * light, 1.0);
+    gl_FragColor = vec4(
+        frag_color.rgb * light * light + frag_color.a / 255.0, 1.0);
 }
 '''
 
@@ -179,7 +183,7 @@ void main(void) {
     float wide = middle.y + place.z * 5.0;
     dark *= 1.0 - smoothstep(wide - 0.1, wide + 0.1, abs(middle.x));
     float light = max(0.0, 1.0 - dot(place.xy, place.xy));
-    vec3 without = night + others.rgb;
+    vec3 without = max(vec3(0.0), night + others.rgb);
     vec3 full = min(vec3(1.0), without + frag_color.rgb * light * light);
     vec3 left = min(vec3(1.0), without) / max(full, vec3(0.004));
     gl_FragColor = vec4(mix(vec3(1.0), min(vec3(1.0), left), dark), 1.0);
@@ -393,6 +397,15 @@ cdef class ShadowSystem(StaticMemGameSystem):
     """How soft the far end of a shadow is. 0 is as sharp as the picture."""
     longest = NumericProperty(2.5)
     """A shadow is at most this many times as long as the thing is high."""
+    sun = ListProperty([])
+    """Which way the shadows of the sun fall, for example (-1, -.5) for left
+    and a bit down. Without it, there is no sun."""
+    sun_length = NumericProperty(1.)
+    """How long the shadows of the sun are. 1 is as long as the thing is high.
+    In the evening they are long, and at noon they are short."""
+    sun_depth = NumericProperty(.45)
+    """How much of the daylight comes from the sun, from 0 to 1. This is what
+    its shadows take away. When it gets dark, they fade."""
     visible_shadows = NumericProperty(0)
     """How many shadows were drawn in the last frame."""
 
@@ -473,14 +486,15 @@ cdef class ShadowSystem(StaticMemGameSystem):
         return sheet
 
     cdef int draw(self, Shine* shines, int count, night, void** walls,
-                  unsigned int wall_width, unsigned int wall_count) except -1:
+                  unsigned int wall_width, unsigned int wall_count,
+                  seen) except -1:
         """Draws the shadows of all things that are near a light"""
         cdef void** components = <void**>(
             self.entity_components.memory_block.data)
         cdef unsigned int width = self.entity_components.count
         cdef unsigned int things = self.entity_components.memory_block.count
         cdef unsigned int i
-        cdef int j, k, m, drawn = 0
+        cdef int j, k, drawn = 0
         cdef ShadowStruct* data
         cdef PositionStruct2D* position
         cdef RenderStruct* render
@@ -492,24 +506,47 @@ cdef class ShadowSystem(StaticMemGameSystem):
         cdef float foot, top, x, y, dx, dy, far, part, stretch, depth, high
         cdef float light_x, light_y, wide, longest = self.longest
         cdef float darkest = self.depth
-        cdef float* out
+        cdef bint is_wall
         # Where the feet of someone with a light are
         cdef dict feet = {}
         cdef dict places = {}
+        cdef set walled = set()
+        cdef float[3] sunlight
+        cdef float[3] lamps
+        cdef float dark = min(1., max(0., 1. - max(night)))
+        cdef float sun_x = 0, sun_y = 0, sun_length = self.sun_length, room
+        cdef float left, bottom, right, up
+        cdef float daylight
+        cdef bint has_sun = False
+        left, bottom, right, up = seen
+        if self.sun:
+            sun_x, sun_y = self.sun
+            far = sqrtf(sun_x * sun_x + sun_y * sun_y)
+            # It goes down while it gets dark
+            daylight = min(1., max(0., 2 * max(night) - .5))
+            for k in range(3):
+                sunlight[k] = (min(1., max(0., night[k]))
+                               * self.sun_depth * daylight)
+            if far > 0 and sun_length > 0 and daylight > 0:
+                has_sun = True
+                sun_x, sun_y = sun_x / far, sun_y / far
+        for i in range(wall_count):
+            if walls[i * wall_width] != NULL:
+                walled.add((<BlockerStruct*>walls[i * wall_width]).entity_id)
         for j in range(count):
             if shines[j].shadows:
                 feet[shines[j].entity_id] = None
-        if feet:
-            for i in range(things):
-                data = <ShadowStruct*>components[i * width]
-                if data == NULL or data.entity_id not in feet:
-                    continue
-                position = <PositionStruct2D*>components[i * width + 1]
-                render = <RenderStruct*>components[i * width + 2]
-                if render.model != NULL:
-                    feet[data.entity_id] = (position.x, position.y + (
-                        data.foot if data.knows_foot
-                        else lowest(<VertexModel>render.model)))
+        for i in range(things if feet else 0):
+            data = <ShadowStruct*>components[i * width]
+            if data == NULL or data.entity_id not in feet:
+                continue
+            position = <PositionStruct2D*>components[i * width + 1]
+            render = <RenderStruct*>components[i * width + 2]
+            if render.model != NULL:
+                feet[data.entity_id] = (position.x, position.y + (
+                    data.foot if data.knows_foot
+                    else lowest(<VertexModel>render.model)))
+        if feet or has_sun:
             for i in range(things):
                 data = <ShadowStruct*>components[i * width]
                 if data == NULL or not data.on:
@@ -540,6 +577,25 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     shines[j].here = part
                     for k in range(3):
                         total[k] += part * shines[j].color[k]
+                is_wall = data.entity_id in walled
+                room = high * max(1., sun_length) + wide
+                if (has_sun and x + room > left and x - room < right
+                        and y + room > bottom and y - room < up):
+                    self.make_space(drawn + 1)
+                    # By day, a lamp is nothing against the sun
+                    for k in range(3):
+                        lamps[k] = total[k] * dark
+                    write_shadow(
+                        self.data + drawn * CORNERS * SHADOW_FLOATS, corner,
+                        borders, foot, high, wide, x, y, sun_x, sun_y,
+                        sun_length, is_wall, 1., data.base, NULL, sunlight,
+                        lamps, 1.)
+                    places.setdefault(self.sheet_of(render.texkey),
+                                      []).append(drawn)
+                    drawn += 1
+                # Its blocker already stops the lamps
+                if is_wall:
+                    continue
                 for j in range(count):
                     shine = shines + j
                     if not shine.shadows or shine.entity_id == data.entity_id:
@@ -559,28 +615,11 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     # Right above it, a light makes no shadow
                     depth = darkest * min(1., far / (.3 * high))
                     self.make_space(drawn + 1)
-                    out = self.data + drawn * CORNERS * SHADOW_FLOATS
-                    for k in range(CORNERS):
-                        # Across stays across, and up is away from the light
-                        out[0] = (x + corner[k][0] * dy
-                                  + (corner[k][1] - foot) * stretch * dx)
-                        out[1] = (y - corner[k][0] * dx
-                                  + (corner[k][1] - foot) * stretch * dy)
-                        out[2], out[3] = corner[k][2], corner[k][3]
-                        for m in range(4):
-                            out[4 + m] = borders[m]
-                        out[8] = (out[0] - shine.x) / shine.radius
-                        out[9] = (out[1] - shine.y) / shine.radius
-                        for m in range(3):
-                            out[10 + m] = shine.color[m]
-                            out[13 + m] = max(
-                                0., total[m] - part * shine.color[m])
-                        out[16] = (corner[k][1] - foot) / high
-                        out[17] = depth
-                        out[18] = corner[k][0] / wide
-                        # At 1, nothing is cut off at the sides
-                        out[19] = data.base * 1.2
-                        out += SHADOW_FLOATS
+                    write_shadow(
+                        self.data + drawn * CORNERS * SHADOW_FLOATS, corner,
+                        borders, foot, high, wide, x, y, dx, dy, stretch,
+                        False, depth, data.base, shine, shine.color, total,
+                        part)
                     places.setdefault(self.sheet_of(render.texkey),
                                       []).append(drawn)
                     drawn += 1
@@ -626,6 +665,39 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 mesh.indices = array('H', [
                     4 * i + corner for i in range(len(numbers))
                     for corner in (0, 1, 2, 2, 3, 0)])
+
+
+cdef void write_shadow(float* out, float[4]* corner, float* borders, float foot,
+                       float high, float wide, float x, float y, float dx,
+                       float dy, float stretch, bint stays, float depth,
+                       float base, Shine* shine, float* color, float* total,
+                       float part) noexcept nogil:
+    """Lays a picture on the ground, away from the light. Something thin turns
+    with the light. The foot of a wall stays where it is. Without a shine, the
+    light is the sun, which is the same everywhere."""
+    cdef int k, m
+    cdef float up
+    for k in range(CORNERS):
+        up = (corner[k][1] - foot) * stretch
+        out[0] = x + corner[k][0] * (1. if stays else dy) + up * dx
+        out[1] = y - corner[k][0] * (0. if stays else dx) + up * dy
+        out[2], out[3] = corner[k][2], corner[k][3]
+        for m in range(4):
+            out[4 + m] = borders[m]
+        out[8] = out[9] = 0
+        if shine != NULL:
+            out[8] = (out[0] - shine.x) / shine.radius
+            out[9] = (out[1] - shine.y) / shine.radius
+        for m in range(3):
+            out[10 + m] = color[m]
+            # The sun is a part of the daylight, so it can be below 0
+            out[13 + m] = total[m] - part * color[m]
+        out[16] = (corner[k][1] - foot) / high
+        out[17] = depth
+        out[18] = corner[k][0] / wide
+        # At 1, nothing is cut off at the sides
+        out[19] = base * 1.2
+        out += SHADOW_FLOATS
 
 
 cdef float lowest(VertexModel model):
@@ -822,6 +894,10 @@ cdef class LightSystem(StaticMemGameSystem):
     detail = NumericProperty(.5)
     """Size of the hidden picture, where 1 is as big as the window. Lights are
     soft, so a small one looks the same and is faster."""
+    softness = NumericProperty(0.)
+    """How soft the shadows of walls are, from 0 to 1. The farther from the
+    wall, the softer they get. 0 is sharp and fast. Everything else needs
+    eight times the work for each light near a wall."""
     blocker_system = StringProperty('blocker')
     """The name of the BlockerSystem. Only walls need it."""
     shadow_system = StringProperty('shadow')
@@ -1015,6 +1091,12 @@ cdef class LightSystem(StaticMemGameSystem):
         cdef PositionStruct2D* position
         cdef int lights = 0, glows = 0, shadow_lights = 0
         cdef int triangles = 0, glow_triangles = 0, edges, angles, added
+        cdef int step, first, first_glow
+        cdef int steps = SOFT_STEPS if self.softness > 0 else 1
+        cdef bint fits
+        cdef float lamp_x, lamp_y, reach, part, rest
+        # How big the lamp is, where 1 is as far as it reaches
+        cdef float size = .15 * min(1., max(0., self.softness))
         cdef Edge[MOST_EDGES] edge
         cdef double[MOST_ANGLES] angle
         cdef void** blocker_data = NULL
@@ -1061,27 +1143,51 @@ cdef class LightSystem(StaticMemGameSystem):
                 shine.color[1] = data.color[1] * strength
                 shine.color[2] = data.color[2] * strength
             if data.shadows and blocker_data != NULL:
-                edges = find_edges(blocker_data, blocker_width, blocker_count,
-                                   x, y, radius, edge)
                 # Without anything near, it is a light like all others
-                if edges > 0:
+                edges = find_edges(blocker_data, blocker_width, blocker_count,
+                                   x, y, radius * (1 + size), x, y, edge)
+                first, first_glow, fits = triangles, glow_triangles, edges > 0
+                for step in range(steps if fits else 0):
+                    lamp_x, lamp_y, reach = x, y, radius
+                    # The picture only knows whole numbers. So each step is
+                    # rounded at another place, and the sum is right.
+                    rest = (step + .5) / steps - .5
+                    if steps > 1:
+                        # A place on the lamp, but not behind a wall
+                        reach = radius * (1 + size)
+                        # The golden angle spreads them evenly, like the
+                        # seeds of a sunflower
+                        part = size * radius * sqrtf((step + .5) / steps)
+                        lamp_x = x + part * cos(step * 2.399963229728653)
+                        lamp_y = y + part * sin(step * 2.399963229728653)
+                        if is_hidden(blocker_data, blocker_width,
+                                     blocker_count, x, y, lamp_x, lamp_y):
+                            lamp_x, lamp_y = x, y
+                        edges = find_edges(
+                            blocker_data, blocker_width, blocker_count, lamp_x,
+                            lamp_y, reach, x, y, edge)
                     angles = find_angles(edge, &edges, angle)
-                    if triangles + angles <= MOST_TRIANGLES:
-                        self.make_shadow_space(triangles + angles)
-                        added = write_cake(
-                            self.shadow_data + triangles * 3 * FLOATS, edge,
-                            edges, angle, angles, x, y, radius, strength,
-                            data.color)
-                        triangles += added
-                        shadow_lights += 1
-                        if data.glow > 0 and night > 0:
-                            write_cake(
-                                self.shadow_glow_data
-                                + glow_triangles * 3 * FLOATS, edge, edges,
-                                angle, angles, x, y, radius,
-                                strength * data.glow * night, data.color)
-                            glow_triangles += added
-                        continue
+                    if triangles + angles > MOST_TRIANGLES:
+                        fits = False
+                        break
+                    self.make_shadow_space(triangles + angles)
+                    added = write_cake(
+                        self.shadow_data + triangles * 3 * FLOATS, edge, edges,
+                        angle, angles, lamp_x, lamp_y, reach, x, y, radius,
+                        strength / steps, data.color, rest)
+                    triangles += added
+                    if data.glow > 0 and night > 0:
+                        write_cake(
+                            self.shadow_glow_data
+                            + glow_triangles * 3 * FLOATS, edge, edges, angle,
+                            angles, lamp_x, lamp_y, reach, x, y, radius,
+                            strength * data.glow * night / steps, data.color,
+                            rest)
+                        glow_triangles += added
+                if fits:
+                    shadow_lights += 1
+                    continue
+                triangles, glow_triangles = first, first_glow
             if lights == self.space:
                 break
             write_light(self.light_data + lights * CORNERS * FLOATS, x, y,
@@ -1100,7 +1206,7 @@ cdef class LightSystem(StaticMemGameSystem):
         if shadows is not None:
             shadows.draw(self.shines, min(self.space, lights + shadow_lights),
                          self.darkness[:3], blocker_data, blocker_width,
-                         blocker_count)
+                         blocker_count, (left, bottom, right, top))
 
     def _seen(self):
         """The part of the game that is on the screen: left, bottom, right,
@@ -1132,6 +1238,7 @@ cdef void write_light(float* corner, float x, float y, float radius,
         corner[4] = color[0] * strength
         corner[5] = color[1] * strength
         corner[6] = color[2] * strength
+        corner[7] = 0
         corner += FLOATS
 
 
@@ -1230,10 +1337,12 @@ cdef bint cut(Edge* edge) noexcept nogil:
 
 
 cdef int find_edges(void** components, unsigned int width, unsigned int count,
-                    float x, float y, float radius, Edge* edges) noexcept nogil:
+                    float x, float y, float radius, float middle_x, float middle_y,
+                    Edge* edges) noexcept nogil:
     """The sides that stop this light. Only the sides at the back count, so a
     thing itself is bright, and its shadow starts behind it. A light that is
-    inside a blocker, such as a lamp in its post, is not stopped by it."""
+    inside a blocker, such as a lamp in its post, is not stopped by it. The
+    middle is where the lamp is, also for a soft shadow."""
     cdef unsigned int i
     cdef int side, after, found = 0
     cdef BlockerStruct* data
@@ -1248,7 +1357,8 @@ cdef int find_edges(void** components, unsigned int width, unsigned int count,
         far_x, far_y = position.x - x, position.y - y
         reach = radius + data.reach
         if (fabs(far_x) > reach or fabs(far_y) > reach
-                or is_inside(data, -far_x, -far_y)):
+                or is_inside(data, middle_x - position.x,
+                             middle_y - position.y)):
             continue
         for side in range(data.count):
             # Four places stay free for the border
@@ -1321,8 +1431,9 @@ cdef void place_on(Edge* edge, double turn, double* x, double* y) noexcept nogil
 
 
 cdef int write_cake(float* corner, Edge* edges, int count, double* angles,
-                    int angle_count, float x, float y, float radius,
-                    float strength, float* color) noexcept nogil:
+                    int angle_count, float x, float y, float reach,
+                    float middle_x, float middle_y, float radius,
+                    float strength, float* color, float rest) noexcept nogil:
     """Between two directions, the nearest side is always the same. So each
     piece is a triangle. Returns how many there are."""
     cdef int i, j, k, nearest, written = 0
@@ -1353,13 +1464,14 @@ cdef int write_cake(float* corner, Edge* edges, int count, double* angles,
         place_on(edges + nearest, start, &places[2], &places[3])
         place_on(edges + nearest, end, &places[4], &places[5])
         for k in range(3):
-            corner[0] = x + places[2 * k] * radius
-            corner[1] = y + places[2 * k + 1] * radius
-            corner[2] = places[2 * k]
-            corner[3] = places[2 * k + 1]
+            corner[0] = x + places[2 * k] * reach
+            corner[1] = y + places[2 * k + 1] * reach
+            corner[2] = (corner[0] - middle_x) / radius
+            corner[3] = (corner[1] - middle_y) / radius
             corner[4] = color[0] * strength
             corner[5] = color[1] * strength
             corner[6] = color[2] * strength
+            corner[7] = rest
             corner += FLOATS
         written += 1
     return written

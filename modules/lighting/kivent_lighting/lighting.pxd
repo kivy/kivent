@@ -67,7 +67,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
     cdef float* data
     cdef int space
     cdef int draw(self, Shine* shines, int count, night, void** walls,
-                  unsigned int wall_width, unsigned int wall_count) except -1
+                  unsigned int wall_width, unsigned int wall_count,
+                  seen) except -1
     cdef int make_space(self, int count) except -1
     cdef object sheet_of(self, unsigned int texkey)
 

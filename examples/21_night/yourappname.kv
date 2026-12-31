@@ -44,6 +44,8 @@
             gameworld: gameworld
             gameview: 'camera'
             zones: ['general']
+            sun: root.sun
+            sun_length: root.sun_length
         BlockerSystem:
             gameworld: gameworld
             zones: ['general']
@@ -52,6 +54,7 @@
             gameview: 'camera'
             zones: ['general']
             darkness: root.sky
+            softness: .4
     GameScreenManager:
         id: screens
         size: root.size

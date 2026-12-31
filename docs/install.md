@@ -179,9 +179,9 @@ the last command of [step 3](#step-3-install-kivent) again, with `--upgrade` aft
 of your game.
 
 ??? warning "Do you want to keep or share your game?"
-    Only the newest three test builds stay online. uv writes the exact versions into
-    the file `uv.lock`. When they are gone, your game still works on your computer,
-    but a new install, for example by a friend, stops with `404 Not Found`.
+    Only the newest three test builds of each platform stay online. uv writes the exact
+    versions into the file `uv.lock`. When they are gone, your game still works on your
+    computer, but a new install, for example by a friend, stops with `404 Not Found`.
 
     **To repair it,** take the newest test build, and try your game again afterwards,
     because the code is newer:

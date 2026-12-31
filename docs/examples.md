@@ -37,3 +37,4 @@ python main.py
 | `20_robot` | A robot made of bones that walks, waves and jumps | [Lesson 18](tutorial/robot.md) |
 | `21_night` | A dark forest with a lantern, fireflies, ghosts and shadows, until the sun rises | [Lesson 19](tutorial/night.md) |
 | `22_stone_room` | A room with a fire, soft shadows, and a girl who gets dark behind the pillars | [Lesson 20](tutorial/room.md) |
+| `23_ghost_garden` | Many ghosts find their way through a garden to a girl | [Lesson 21](tutorial/garden.md) |

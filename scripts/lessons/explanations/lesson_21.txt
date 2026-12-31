@@ -1,0 +1,225 @@
+# from math import atan2, hypot => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+from math import atan2, hypot => `atan2` tells how much an arrow is turned, and `hypot` how far away something is.
+from os.path import abspath, dirname, join => Tools to find files on your computer.
+from random import choice, uniform => `choice` picks one thing out of many, and `uniform` a number between two others.
+import kivent_paths => The helper that finds the way. Loading it is enough: now the kv file knows `PathSystem`.
+from kivy.properties import BooleanProperty, NumericProperty => Switches and numbers that the kv file can watch.
+# HERE = dirname(abspath(__file__)) => The pictures
+HERE = dirname(abspath(__file__)) => The folder of this file.
+FOREST = join(dirname(HERE), '19_gem_forest', 'assets', 'forest.atlas') => The girl, the ghosts, the grass and the bushes come from the gem forest.
+SIGN = join(HERE, 'assets', 'sign.png') => A small arrow. It points to the right.
+# # x is a hedge, and G is where the girl starts => The garden | You can draw your own garden here. It's only letters!
+GARDEN = ''' => Here the garden starts. You look at it from above.
+~[x.G]{30} => ^
+'''.split() => `split` cuts it into lines. Now we have a list with 20 lines.
+ROWS, COLUMNS = len(GARDEN), len(GARDEN[0]) => Count the lines, and the letters in the first line: 20 rows and 30 columns.
+SQUARE = 48 => Each letter is a square of the floor, 48 wide and 48 high.
+WIDTH, HEIGHT = COLUMNS * SQUARE, ROWS * SQUARE => So the whole garden is 1440 wide and 960 high.
+# GIRL = {'speed': 170, 'radius': 14, 'foot': -44} => How they walk
+GIRL = {'speed': 170, 'radius': 14, 'foot': -44} => She walks 170 far in a second. She needs 14 of space to each side. Her feet are 44 below the middle of her picture.
+GHOST = {'radius': 13, 'foot': -16} => Ghosts are smaller. They get their speed later, because each one is different.
+# class Rules(GameSystem): => The rules of the game
+class Rules(GameSystem): => A tiny system of our own.
+self.gameworld.parent.play(dt) => In every step, call `play` of our garden. It's further down.
+# class Garden(Widget): => This is our game
+class Garden(Widget): => One big widget for everything.
+time = NumericProperty(0) => For how many seconds did nobody catch her?
+best = NumericProperty(0) => The longest time so far.
+count = NumericProperty(0) => How many ghosts are there?
+planting = BooleanProperty(False) => What does a click do? `False`: she runs there. `True`: a hedge grows there.
+show_signs = BooleanProperty(False) => Can you see the signs on the floor?
+girl = None => There's no girl yet.
+['position', 'rotate', 'animation', 'girl_path', 'ghost_path', => ...these: who knows the places, who turns things, who swaps the pictures, who finds the way for the girl, who finds it for the ghosts...
+'rules', 'camera', 'ground', 'signs', 'renderer'], => ...the rules, who looks, who draws the floor, who draws the signs, and who draws the rest.
+callback=self.start) => Then call `start`.
+self.girl_path = self.ids.girl_path => Give the two path finders short names. This one is for the girl...
+self.ghost_path = self.ids.ghost_path => ...and this one for all the ghosts. **There are two, because they want to go to two different places.**
+systems_added=['ground', 'signs', 'renderer']) => In this screen, you see the floor, the signs on it, and the things.
+self.build_garden() => Plant the garden.
+self.ids.camera.fbind('camera_scale', self.look_at_garden) => When you make the window bigger, look at the garden again.
+self.look_at_garden() => Look at it now, too.
+texture_manager.load_image(SIGN) => Load the arrow.
+pictures = texture_manager.load_atlas(FOREST, mag_filter='nearest') => Load the forest. `nearest` keeps the pixels sharp.
+for name in [*pictures, 'sign']: => Take every picture, and the arrow too.
+if name.startswith('ghost'): => Is it a ghost?
+width, height = width / 2, height / 2 => Then make it half as big, so it fits between the hedges.
+elif name == 'bush': => Is it a bush?
+width, height = width * 1.2, height * 1.2 => Then make it a bit bigger, so the bushes touch, and we have a hedge.
+for name, picture, count in ( => These are our moving pictures: their name, which pictures they use, and how many.
+('stand', 'down', 1), ('down', 'down', 4), ('up', 'up', 4), => She stands, walks down, walks up...
+('side', 'side', 4), ('float', 'ghost', 4)): => ...and walks to the side. A ghost only floats.
+'duration': 120} for n in range(1, count + 1)]) => Each picture stays for 120 milliseconds.
+# def make(self, picture, x, y, renderer='renderer', **more): => Put something into the garden
+def make(self, picture, x, y, renderer='renderer', **more): => Tell it which picture you want, where, and who draws it. `**more` is everything else that this thing can do.
+box = {'position': (x, y), **more, => Everything about the new thing goes into a box. First its place, then the rest.
+renderer: {'texture': picture, 'model_key': picture}} => Then its picture.
+# An animation needs a picture that is already there => ^
+order = sorted(box, key=lambda name: name == 'animation') => Make the parts in this order: everything as it is in the box, but the animation last.
+# def build_garden(self): => Plant the garden
+def build_garden(self): => This plants everything.
+for x in range(240, WIDTH + 240, 480): => A piece of grass is 480 wide. So go to the right in big steps...
+for y in range(240, HEIGHT + 240, 480): => ...and up in big steps...
+self.make('grass', x, y, 'ground') => ...and lay grass everywhere. `ground` draws it, so it's below everything else.
+self.hedges, self.free, self.signs, self.ghosts = {}, set(), [], [] => Four lists: where hedges are, which squares are free, all signs, and all ghosts.
+for row, line in enumerate(reversed(GARDEN)): => Take each line. We start with the last one, because in a game, 0 is at the bottom.
+for column, letter in enumerate(line): => Take each letter of this line.
+x, y = (column + .5) * SQUARE, (row + .5) * SQUARE => Where is the middle of this square? `.5` is half a square.
+self.signs.append(self.make('sign', x, y, 'signs', rotate=0)) => Every square gets a sign. We turn it later.
+self.free.add((column, row)) => At first, every square is free.
+if letter == 'x': => Is the letter an x?
+self.plant(column, row) => Then plant a hedge.
+elif letter == 'G': => Is it a G?
+self.girl_path.goal = x, y => Then this is where the girl wants to be.
+x, y = self.girl_path.goal => Go to this place.
+self.girl = self.make( => Make the girl there.
+'down1', x, y - GIRL['foot'], girl_path=GIRL, => Her **feet** are on the square, so her middle is higher up. `girl_path` lets her walk.
+animation={'name': 'stand', 'loop': True}) => She stands still.
+self.ghost_path.target = self.girl.entity_id => **This is the whole trick: the ghosts follow the girl.** We only say who she is.
+self.ghost_path.target_foot = GIRL['foot'] => They go to her feet, and not to her belly.
+self.ghost_path.fbind('written', self.turn_signs) => When the signs get new arrows, call `turn_signs`.
+self.add_ghosts(20) => Here come 20 ghosts!
+self.turn_signs() => Turn all arrows now.
+# def plant(self, column, row): => A hedge comes or goes
+def plant(self, column, row): => This plants a hedge, or takes it away.
+wall = (column, row) in self.free => Is this square free? Then we want a wall there.
+if wall: => If we want one:
+self.free.remove((column, row)) => The square isn't free any more.
+self.hedges[column, row] = self.make('bush', x, y).entity_id => Plant a bush, and remember its number.
+self.free.add((column, row)) => The square is free again.
+self.gameworld.remove_entity(self.hedges.pop((column, row))) => Take the bush out of the game.
+for path in self.girl_path, self.ghost_path: => Tell both path finders:
+path.set_wall(x, y, wall) => here is a wall now, or here is none. **A picture of a bush alone stops nobody.**
+# def far_away(self): => The ghosts come
+def far_away(self): => This finds good places for ghosts.
+girl_x, girl_y = self.girl_path.goal => Where is the girl going?
+far = [] => An empty list for the places.
+for column, row in self.free: => Look at each free square.
+if hypot(x - girl_x, y - girl_y) > 9 * SQUARE: => Is it more than 9 squares away from her?
+far.append((x, y - GHOST['foot'])) => Then it's a good place.
+return far => Give all good places back.
+def add_ghosts(self, count): => This makes new ghosts.
+places = self.far_away() => Find the good places.
+for _ in range(count): => Do this for each ghost:
+ghost = self.make( => Make a ghost...
+'ghost1', *choice(places), => ...at one of the good places.
+ghost_path={'speed': uniform(55, 95), **GHOST}, => **This lets it find its way.** Some are slow, and some are fast.
+animation={'name': 'float', 'loop': True}) => It floats.
+self.ghosts.append(ghost.entity_id) => Remember its number.
+self.count = len(self.ghosts) => Count the ghosts, for the text at the top.
+def remove_ghosts(self, count): => This sends ghosts away.
+for _ in range(min(count, len(self.ghosts))): => Not more than there are.
+self.gameworld.remove_entity(self.ghosts.pop()) => Take the last one from the list, and out of the game.
+# def play(self, dt): => In every step
+def play(self, dt): => This happens about 60 times in a second.
+if self.girl is None: => Is the girl not there yet?
+self.time += dt => A bit of time has passed.
+if self.ghost_path.arrived and self.time > 1: => Has a ghost arrived at her? In the first second, nobody can catch her.
+self.caught() => Oh no!
+right, up = self.girl.girl_path.velocity => How fast does she walk to the right, and how fast up?
+if hypot(right, up) < 20: => Almost not at all?
+name = 'stand' => Then she stands.
+elif abs(up) > abs(right): => More up or down than to the side?
+name = 'up' if up > 0 else 'down' => Then show her back, or her face.
+name = 'side' => If not, she walks to the side.
+if name != self.girl.animation.animation: => Is this a new one?
+self.girl.animation.animation = name => Then change it.
+def caught(self): => A ghost has her.
+self.best = max(self.best, self.time) => Was this the longest time? Then remember it.
+self.time = 0 => The clock starts again.
+for ghost in self.ghosts: => And every ghost...
+self.gameworld.entities[ghost].position.pos = choice(places) => ...has to go back, far away.
+# def on_show_signs(self, instance, value): => The signs on the floor
+def on_show_signs(self, instance, value): => Kivy calls this when you press **Signs**.
+self.turn_signs() => Show them, or hide them.
+def turn_signs(self, *args): => This turns all arrows.
+for sign in self.signs: => Take each sign.
+way = self.ghost_path.sign_at(*sign.position.pos) => **Ask: which way do the ghosts go from here?**
+sign.signs.render = self.show_signs and way not in (None, (0, 0)) => Show it only if you want to see signs. `None` means there's no way from here, and `0, 0` is where the girl is.
+if way is not None: => If there is a way:
+sign.rotate.r = atan2(way[1], way[0]) => Turn the arrow, so it points there.
+# def look_at_garden(self, *args): => Look at the garden
+def look_at_garden(self, *args): => This puts the garden into the middle of the window.
+camera = self.ids.camera => Get the camera.
+lower = (self.ids.buttons.height - self.ids.score.height) / 2 => The buttons at the bottom are higher than the text at the top. So look a bit lower.
+camera.look_at((WIDTH / 2, HEIGHT / 2 - lower * camera.camera_scale)) => Look at the middle of the garden.
+# def on_touch_down(self, touch): => You click
+x, y = self.ids.camera.convert_from_screen_to_world(touch.pos) => Where in the garden is this?
+column, row = int(x // SQUARE), int(y // SQUARE) => On which square? `//` counts how many whole squares fit.
+inside = 0 < column < COLUMNS - 1 and 0 < row < ROWS - 1 => Is it inside? The hedge around the garden has to stay.
+if self.planting and inside: => Do you want to plant?
+elif (column, row) in self.free: => If not, is the square free?
+self.girl_path.goal = x, y => Then she runs there. **She finds the way by herself.**
+def on_touch_move(self, touch): => You move your finger, or the mouse.
+return False if self.planting else self.on_touch_down(touch) => She follows your finger. But hedges only grow when you click.
+return Garden() => Our game is the garden.
+[Rules] def update(self, dt): => KivEnt calls this in every step of the game.
+[Garden] return => Then wait.
+# <Garden>: => The world and its systems
+<Garden>: => What our garden is made of.
+size_of_gameworld: 100 * 1024 => How much memory the game may use: 100 MB.
+system_count: 12 => There are not more than 12 systems.
+zones: {'general': 4000} => Space for 4000 things. That's enough for many ghosts.
+# PathSystem: => Two path finders
+PathSystem: => A path finder. The first one is for the girl, and the second one for the ghosts.
+id: girl_path => Our name for it, so `main.py` can find it.
+id: ghost_path => ^
+system_id: 'girl_path' => Its name in the game.
+system_id: 'ghost_path' => ^
+system_names: ['girl_path', 'position'] => It needs its own part of the girl, and her place. Its own name comes first.
+system_names: ['ghost_path', 'position'] => The same for the ghosts.
+square: 48 => How big a square of the floor is. It's the same number as `SQUARE` in `main.py`.
+map_size: 1440, 960 => How big the garden is.
+near: 12 => A ghost has arrived when it is very close to her.
+# Rules: => The rules and the camera
+Rules: => Our own small system.
+system_id: 'rules' => Its name in the game.
+updateable: True => Call it in every step.
+do_components: False => Nothing in the game has a part of it.
+camera_scale: max(1440 / max(1, root.width), 960 / max(1, root.height - score.height - buttons.height)) => Go so far away that the whole garden fits between the text and the buttons.
+do_scroll_lock: False => The camera may look over the edge.
+do_scroll: False => Your finger doesn't move the camera.
+touch_pass_through: True => The camera leaves your clicks to us.
+render_system_order: ['renderer', 'signs', 'ground'] => The first one is in front: the things, then the signs, then the grass.
+# Label: => The text and the buttons
+id: score => Our name for it.
+size: root.width, '34sp' => As wide as the window, and 34 high.
+top: root.height => At the top.
+text: f'Not caught for {root.time:.0f} s     Best: {root.best:.0f} s     {root.count} ghosts' => It changes by itself when the numbers change. `:.0f` leaves out everything after the point.
+id: buttons => Our name for the row of buttons.
+size: root.width, '50sp' => As wide as the window, and 50 high.
+text: '+100 ghosts' => What the button says.
+on_press: root.add_ghosts(100) => 100 more ghosts!
+text: '-100 ghosts' => What the button says.
+on_press: root.remove_ghosts(100) => 100 ghosts go away.
+text: 'Click: hedges' if root.planting else 'Click: run' => It says what a click does now.
+on_press: root.planting = not root.planting => `not` turns yes into no, and no into yes.
+text: 'Signs: on' if root.show_signs else 'Signs: off' => It says if you can see the signs.
+on_press: root.show_signs = not root.show_signs => Show them, or hide them.
+def on_kv_post(self, base_widget): => Kivy calls this when the kv file is ready.
+self.gameworld = self.ids.gameworld => Give the game world a short name.
+[Garden] def start(self): => The game world is ready. Now we fill it.
+self.gameworld.add_state( => Make a screen for the game:
+state_name='main', screenmanager_screen='main', => it is called `main`, and it uses the screen `main` of the kv file.
+self.load_pictures() => Get all pictures ready.
+def load_pictures(self): => This loads all pictures.
+world = self.gameworld => A short name, so we type less.
+width, height = texture_manager.get_size_by_name(name) => How big is it?
+world.model_manager.load_textured_rectangle( => Make a shape for the picture:
+'vertex_format_4f', width, height, name, name) => a rectangle that is as big as this, with the picture on it.
+world.animation_manager.load_animation(name, count, [ => Make the moving picture. It is a list:
+{'texture': f'{picture}{n}', 'model': f'{picture}{n}', => `down1`, `down2`, `down3`, `down4`...
+entity_id = self.gameworld.init_entity(box, order) => Make it. We get its number.
+return self.gameworld.entities[entity_id] => Give the finished thing back.
+else: => If not:
+def on_touch_down(self, touch): => You click or tap somewhere.
+if super().on_touch_down(touch): => Was it a button?
+return True => Then we are done with this click.
+gamescreenmanager: screens => The helper that shows the pages. It's further down.
+system_names: ['animation', 'renderer'] => It swaps the pictures that the `renderer` draws.
+id: camera => Our name for it.
+system_names: ['ground', 'position'] => It needs a picture and a place.
+system_names: ['signs', 'position', 'rotate'] => It needs a picture, a place, and how much it is turned.
+gameview: 'camera' => It draws what the camera sees.
+y_sort: True => **Who stands further down is in front.** So she can walk behind a hedge.
+id: screens => Our name for the helper that shows the pages.
+BoxLayout: => Puts the buttons next to each other.

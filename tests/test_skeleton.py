@@ -345,6 +345,71 @@ def test_show(robots):
         robots['skeleton'].show(entity.entity_id, 'tail')
 
 
+def seen(entity):
+    """The names of the parts that can be seen. The corners of a hidden one
+    are all in one point."""
+    vertices = entity.renderer.model.vertices
+    corners = [tuple(vertex.pos) for vertex in vertices]
+    return {name for i, name in enumerate(entity.skeleton.skeleton.part_names)
+            if len(set(corners[4 * i:4 * i + 4])) > 1}
+
+
+def test_a_move_changes_pictures(robots):
+    robots['skeleton'].skeletons['robot'].add_move('dress', {'poses': [
+        {'time': 0},
+        {'time': .1, 'show': {'hat': True, 'antenna': False}},
+        {'time': .2}, {'time': .3}]})
+    robot, other = add(robots), add(robots)
+    usual = seen(robot)
+    assert 'antenna' in usual and 'hat' not in usual
+    robots['skeleton'].play(robot.entity_id, 'dress')
+    looks = []
+    for _ in range(18):
+        robots.run(FRAME)
+        looks.append(seen(robot))
+    changed = usual - {'antenna'} | {'hat'}
+    # Between .1 and .2 seconds, and only this robot
+    assert looks[2] == usual and looks[8] == changed and looks[15] == usual
+    assert all(look in (usual, changed) for look in looks)
+    assert seen(other) == usual
+
+
+def test_the_next_move_has_its_own_pictures(robots):
+    system = robots['skeleton']
+    system.skeletons['robot'].add_move('dress', {'poses': [
+        {'time': 0, 'show': {'antenna': False}},
+        {'time': .1, 'show': {'antenna': False}}]})
+    robot = add(robots)
+    system.show(robot.entity_id, 'hat')     # The game does this
+    system.play(robot.entity_id, 'dress')
+    robots.run(20 * FRAME)
+    assert 'antenna' not in seen(robot)     # Also after its end
+    assert 'hat' in seen(robot)
+    system.play(robot.entity_id, 'stand')
+    robots.run(FRAME)
+    assert {'antenna', 'hat'} <= seen(robot)
+
+
+def test_pictures_in_a_loop(robots):
+    skeleton = robots['skeleton'].skeletons['robot']
+    hat = {'hat': True}
+    skeleton.add_move('wink', {'loop': True, 'length': 1, 'poses': [
+        {'time': 0}, {'time': .5, 'show': hat}]})
+    move = skeleton.moves['wink']
+    assert [move.show_at(time) for time in (0, .4, .5, .9, 1.1, 1.6, -.2)] == [
+        {}, {}, hat, hat, {}, hat, hat]
+    robot = add(robots, 'wink')
+    robots['skeleton'].play(robot.entity_id, 'wink', rate=-1)
+    robots.run(6 * FRAME)
+    assert 'hat' in seen(robot)
+
+
+def test_a_move_shows_what_is_not_there(robots):
+    with pytest.raises(ValueError, match="there is no part 'tail'"):
+        robots['skeleton'].skeletons['robot'].add_move('wag', {
+            'poses': [{'time': 0, 'show': {'tail': True}}]})
+
+
 def test_hold(robots):
     """It keeps the pose from outside, until it gets a move again"""
     entity = add(robots, 'walk')

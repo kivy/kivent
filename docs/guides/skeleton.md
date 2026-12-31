@@ -212,6 +212,38 @@ skeletons.show(entity_id, 'hat', False)
 
 The first line shows all parts with the name `hat`, and the second one hides them.
 
+### Pictures that change during a move
+
+A move can do this by itself. So a fist opens, or a sword appears, at the right moment. Write `show`
+into a pose:
+
+```json
+{
+ "poses": [
+  {"time": 0},
+  {"time": 0.2, "show": {"hand": false, "open_hand": true}},
+  {"time": 0.6}
+ ]
+}
+```
+
+- After 0 seconds, everything looks as usual.
+- After 0.2 seconds, the part `hand` is hidden, and the part `open_hand` can be seen.
+- After 0.6 seconds, the usual hand is back. `show` counts **from its pose to the next one**, so write
+  it into every pose that needs it.
+
+For this, the skeleton file needs both hands. They are two parts on the same bone, and the second one
+is hidden at the start:
+
+```json
+{"bone": "hand", "image": "robot_hand", "width": 30, "height": 30},
+{"name": "open_hand", "bone": "hand", "image": "robot_open_hand",
+ "width": 30, "height": 30, "hidden": true}
+```
+
+All other parts stay as they are, for example a hat that you have shown with `skeletons.show`. When
+another move begins, the pictures of the last move are gone too.
+
 ## Do they touch?
 
 Add **touch areas** to the skeleton file. Each one is a thick line along a bone:

@@ -24,8 +24,13 @@ cdef class Move:
     # For every key: all channels
     cdef float* values
     cdef float* slopes
+    # For every key and every part: 1 shows it, 0 hides it, and -1 leaves it
+    # as it is. NULL if this move changes no pictures.
+    cdef signed char* pictures
+    cdef list shows
 
     cdef void sample(self, float time, float* pose) noexcept nogil
+    cdef int key_at(self, float time) noexcept nogil
 
 
 cdef class Skeleton:

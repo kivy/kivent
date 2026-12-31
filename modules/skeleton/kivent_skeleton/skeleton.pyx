@@ -103,12 +103,20 @@ cdef class Move:
         'poses' (list): A dict for every key pose, with 'time', 'x' and 'y' for
         the first bone, and 'angles' with the degrees each bone is turned away
         from its place in the skeleton. A bone that is left out isn't turned.
+        Optionally 'show', a dict with names of parts and True or False: from
+        this pose to the next one, these pictures can be seen or not. So a
+        hand can open, or a sword can appear. All other pictures, and all
+        pictures in other moves, stay as SkeletonSystem.show has left them.
+
+        parts (list): Names of the parts, see Skeleton. If it is given, there
+        is an error for a name in 'show' that doesn't exist.
     """
 
     def __cinit__(self):
         self.times = self.values = self.slopes = NULL
+        self.pictures = NULL
 
-    def __init__(self, str name, dict bones, dict data):
+    def __init__(self, str name, dict bones, dict data, list parts=None):
         poses = data['poses']
         self.name = name
         self.loop = data.get('loop', False)
@@ -128,6 +136,12 @@ cdef class Move:
                     raise ValueError(f'{name}: there is no bone {bone!r}')
                 row[FIRST_BONE + bones[bone]] = radians(angle)
             rows.append(row)
+        self.shows = [dict(pose.get('show') or {}) for pose in poses]
+        if parts is not None:
+            for show in self.shows:
+                for part in show:
+                    if part not in parts:
+                        raise ValueError(f'{name}: there is no part {part!r}')
         if self.loop:
             # At the end, it is back in the first pose
             length = float(data['length'])
@@ -136,6 +150,7 @@ cdef class Move:
                                  'the time of the last pose')
             times.append(length)
             rows.append(list(rows[0]))
+            self.shows.append(self.shows[0])
         self.length = times[-1]
         self.start = data.get('start', 0.)
         # Turn the short way round
@@ -157,6 +172,17 @@ cdef class Move:
                 self.values[i * channels + c_] = rows[i][c_]
                 self.slopes[i * channels + c_] = self._slope(
                     times, [row[c_] for row in rows], i)
+        cdef int p
+        if parts is None or not any(self.shows):
+            return
+        self.pictures = <signed char*>PyMem_Malloc(count * MAX_PARTS)
+        if not self.pictures:
+            raise MemoryError()
+        for i in range(count):
+            for p in range(MAX_PARTS):
+                show = self.shows[i].get(parts[p]) if p < len(parts) else None
+                self.pictures[i * MAX_PARTS + p] = (
+                    -1 if show is None else bool(show))
 
     def _slope(self, list times, list values, int i):
         """How fast a value changes at a key. It is 0 where the value turns
@@ -185,6 +211,27 @@ cdef class Move:
         PyMem_Free(self.times)
         PyMem_Free(self.values)
         PyMem_Free(self.slopes)
+        PyMem_Free(self.pictures)
+
+    cdef int key_at(self, float time) noexcept nogil:
+        """Index of the last key pose until this time"""
+        cdef int k = 0, last = self.key_count - 1
+        if self.loop:
+            time = fmodf(time, self.length)
+            if time < 0:
+                time += self.length
+        while k < last and self.times[k + 1] <= time:
+            k += 1
+        return k
+
+    def show_at(self, float time):
+        """
+        The pictures that this move shows or hides at this time.
+
+        Return:
+            dict: True or False by the name of the part.
+        """
+        return dict(self.shows[self.key_at(time)])
 
     cdef void sample(self, float time, float* pose) noexcept nogil:
         """Writes the pose at this time"""
@@ -329,7 +376,7 @@ cdef class Skeleton:
         """
         if name in self.moves:
             self.old_moves.append(self.moves[name])
-        self.moves[name] = Move(name, self.bones, data)
+        self.moves[name] = Move(name, self.bones, data, self.part_names)
 
     def load_move(self, path, str name=None):
         """Adds the move from a file. Its name is the name of the file."""
@@ -840,6 +887,11 @@ cdef class SkeletonSystem(StaticMemGameSystem):
         cdef float x, y, angle, turn_cos, turn_sin, behind
         cdef float wide = data.scale * data.facing, high = data.scale
         cdef int b, p, k, parent
+        cdef Move move = <Move>data.move
+        cdef signed char* pictures = NULL
+        cdef bint hidden
+        if move.pictures != NULL:
+            pictures = move.pictures + move.key_at(data.time) * MAX_PARTS
         for b in range(skeleton.bone_count):
             parent = skeleton.parent[b]
             x = skeleton.x[b]
@@ -896,7 +948,10 @@ cdef class SkeletonSystem(StaticMemGameSystem):
             b = skeleton.part_bone[p]
             turn_cos = data.bone_cos[b]
             turn_sin = data.bone_sin[b]
-            if data.hidden[p]:
+            hidden = data.hidden[p]
+            if pictures != NULL and pictures[p] >= 0:
+                hidden = pictures[p] == 0       # The move knows better
+            if hidden:
                 # All corners are in one point, so nothing is drawn
                 for k in range(4):
                     vertices[4 * p + k].pos[0] = wide * data.bone_x[b]

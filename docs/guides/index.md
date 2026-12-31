@@ -26,6 +26,7 @@ Read the first three in this order. Pick the others when you need them.
 | [Characters made of bones](skeleton.md) | How does my hero walk and wave without a hundred pictures? |
 | [Characters from Rigby2D](rigs.md) | How do I open a character that I made with the mouse? |
 | [Night and lights](lighting.md) | How do I make it dark, and give my hero a lantern? |
+| [Shadows](shadows.md) | How do walls stop the light, and how does my hero get a shadow? |
 | [Memory and zones](memory.md) | Which numbers do I write in `size_of_gameworld` and `zones`? |
 | [Fast Python](fast_python.md) | My game is slow. What now? |
 

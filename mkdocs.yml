@@ -121,6 +121,7 @@ nav:
       - Characters made of bones: guides/skeleton.md
       - Characters from Rigby2D: guides/rigs.md
       - Night and lights: guides/lighting.md
+      - Shadows: guides/shadows.md
       - Memory and zones: guides/memory.md
       - Fast Python: guides/fast_python.md
   - Examples: examples.md

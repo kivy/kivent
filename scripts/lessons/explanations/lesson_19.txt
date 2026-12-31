@@ -1,38 +1,53 @@
-# from math import cos, hypot, sin => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
-from math import cos, hypot, sin => Three tools for places. `cos` and `sin` draw circles, and `hypot` says how far away something is.
+# from math import cos, hypot, pi, sin => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+from math import cos, hypot, pi, sin => Tools for circles and places. `cos`, `sin` and `pi` draw circles, and `hypot` says how far away something is.
 from os.path import abspath, dirname, join => Tools to find files on your computer.
 from random import Random => A box of luck. With the same number, you always get the same luck.
-import kivent_lighting => The helper for night and lights. Loading it is enough: now the kv file knows `LightSystem`.
-from kivy.animation import Animation => `Animation` changes something slowly, for example from night to day.
-from kivy.properties import ListProperty => A list that the kv file can watch.
+import kivent_lighting => The helper for night, lights and shadows. Loading it is enough: now the kv file knows `LightSystem`, `ShadowSystem` and `BlockerSystem`.
+from kivy.animation import Animation => `Animation` changes something slowly. Here, it's the time of the day.
+from kivy.properties import ListProperty, NumericProperty => A list and a number that others can watch.
 # EXAMPLES = dirname(dirname(abspath(__file__))) => Pictures and colors | Some things that we need again and again get a name.
 EXAMPLES = dirname(dirname(abspath(__file__))) => The folder `examples`: two steps up from this file.
 PICTURES = join(EXAMPLES, '19_gem_forest', 'assets', 'forest.atlas') => The trees, the girl and the ghosts are the ones from the gem forest.
-NIGHT = (.07, .08, .2) => The color of the night: red, green and blue, from 0 to 1. A bit of blue looks like moonlight.
-DAY = (1, 1, 1) => The color of the day. With 1 everywhere, the pictures look as they are.
+WALL = join(dirname(abspath(__file__)), 'assets', 'wall.png') => The picture of the old wall. It lies next to this file.
+NIGHT = (.15, .17, .32) => The color of the night: red, green and blue, from 0 to 1. A bit more blue looks like moonlight.
+# # The color of the sky at each hour. Between two hours, it slowly changes. => The colors of a day | A list of hours, and the color of the sky at each one.
+SKY = ((0, NIGHT), (5, NIGHT), (6.5, (1, .74, .66)), (9, (1, 1, 1)), => At 0 and at 5 it's night. At half past 6 the sky is pink. At 9 it's a bright day: with 1 everywhere, the pictures look as they are.
+(15, (1, 1, 1)), (17.5, (1, .66, .4)), (19.5, NIGHT), (24, NIGHT)) => At 15 it's still bright. At half past 17 the sky is orange. From half past 19 on, it's night.
+NOON, EVENING, MORNING = 12, 20, 5 => Three hours get a name.
 # LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3, => Three kinds of light | Each one is a small list of words.
 LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3, => The lantern shines 260 far. Its color is orange, here from 0 to 255. It's a bit stronger than normal, which is 1.
-'flicker': .12, 'glow': .1} => It flickers a little, like fire. And the air around it shines a tiny bit.
+'flicker': .12, 'glow': .1, 'shadows': True, 'height': 70} => It flickers a little, like fire, and the air around it shines a tiny bit. **`shadows` means: things in this light throw shadows.** She holds it 70 above the ground.
 GHOST_LIGHT = {'radius': 120, 'color': (150, 255, 190), 'strength': .8, => A ghost has a small, green light. It's weaker than normal.
-'flicker': .3, 'glow': .12} => It flickers more. Brrr!
+'flicker': .3, 'glow': .12, 'shadows': True} => It flickers more. Brrr! And it makes shadows, too.
 FIREFLY = {'radius': 26, 'color': (255, 240, 120), 'strength': 1.2, => A firefly is a tiny, yellow light.
 'flicker': .9, 'glow': 1} => It goes almost off and on again. The air shines as much as possible, so you see it where nothing else is.
+# SHADOWS = { => Where do things stand? | A shadow starts at the feet. So we say where the feet are, and how wide a thing is on the ground.
+SHADOWS = { => A small dictionary for each picture:
+'tree1': {'foot': -56, 'base': .15}, 'tree2': {'foot': -56, 'base': .15}, => `foot`: a tree touches the ground 56 below its middle. `base`: its trunk is thin, only .15 of the picture.
+'bush': {'foot': -18, 'base': .6}, 'stone': {'foot': -14, 'base': .8}, => A bush and a stone are low, and wide on the ground.
+'down1': {'foot': -44, 'base': .5}, 'wall': {}} => The girl has her feet 44 below the middle. The wall fills its whole picture, so there is nothing to say.
+# WALLS = ((830, 880), (1090, 880)) => An old wall
+WALLS = ((830, 880), (1090, 880)) => The places of two pieces of wall. Between them is a gate.
 # class Walker(GameSystem): => The helper that moves
 class Walker(GameSystem): => Our own helper. KivEnt calls it again and again.
 [Walker] self.gameworld.parent.move(dt) => Ask the game to move everyone. `dt` is the time that went by.
 Factory.register('Walker', cls=Walker) => Tell the kv file about our helper.
 class Night(Widget): => This is our game.
-sky = ListProperty(NIGHT) => The color of the sky now. It starts with night. The light helper watches it.
+hour = NumericProperty(EVENING) => **What time is it?** It starts in the evening.
+sky = ListProperty(NIGHT) => The color of the sky now. The light helper watches it.
+sun = ListProperty([1, -.3]) => Which way do the shadows of the sun fall? The first number is to the right, the second one is up. Here: right, and a bit down.
+sun_length = NumericProperty(2) => How long are they? 2 is twice as long as the thing is high.
 hero = None => The girl. She isn't there yet.
 ['position', 'animation', 'walker', 'camera', 'ground', => ...these: who knows the places, who swaps the pictures, who walks, who looks, who draws the grass...
-'renderer', 'light'], callback=self.start) => ...who draws all the others, and who makes the lights. Then call `start`.
+'renderer', 'shadow', 'blocker', 'light'], callback=self.start) => ...who draws all the others, who makes the shadows, who knows the walls, and who makes the lights. Then call `start`.
 self.load_pictures() => Get the pictures.
-systems_added=['ground', 'renderer', 'light']) => In this screen, you see the grass, the others and the light.
+systems_added=['ground', 'shadow', 'renderer', 'light']) => In this screen, you see the grass, the shadows on it, the others, and the light.
 self.make_forest() => Plant the trees, and let everyone in.
 # def load_pictures(self): => Get the pictures
 def load_pictures(self): => Our own piece of code, with a name.
 world = self.gameworld => A short name, so we have to type less.
 pictures = texture_manager.load_atlas(PICTURES, mag_filter='nearest') => Load all pictures. `nearest` keeps the pixels sharp.
+pictures['wall'] = texture_manager.load_image(WALL, 'nearest') => Put the picture of the wall to the others.
 for name, key in pictures.items(): => Look at every picture, one after the other.
 width, height = texture_manager.get_size(key) => How big is it?
 world.model_manager.load_textured_rectangle( => Make a rectangle for it...
@@ -51,6 +66,10 @@ def make(self, picture, x, y, animation=None, light=None): => Tell it which pict
 box['animation'] = {'name': animation, 'loop': True} => Then the animation goes into the box. `loop` means again and again.
 [make] if light: => Does it shine?
 box['light'] = light => **Then the light goes into the box. That's all!** Now it carries its light wherever it goes.
+if picture == 'wall': => Is it a wall?
+box['blocker'] = {'width': 192, 'height': 90} => **Then it stops the light.** A `blocker` is an invisible box, as wide and as high as the wall. Behind it, it stays dark.
+if picture in SHADOWS: => Did we write down where it stands?
+box['shadow'] = SHADOWS[picture] => **Then it gets a shadow, with the shape of its picture.**
 entity_id = self.gameworld.init_entity(box, list(box)) => Make it. You get its number.
 return self.gameworld.entities[entity_id] => Give back the thing with this number.
 # def make_forest(self): => Plant the forest
@@ -65,9 +84,13 @@ self.gameworld.init_entity({ => In every place, make a piece of ground.
 for x in range(100, 1900, 190): => Now the trees. Go to the right again...
 for y in range(100, 1400, 210): => ...and up.
 x2, y2 = x + lucky.randrange(90), y + lucky.randrange(90) => Move each one a bit, or they stand like soldiers.
-if hypot(x2 - 960, y2 - 700) > 170: => Is it far enough from the middle? The girl stands there.
+by_the_wall = abs(x2 - 960) < 300 and abs(y2 - 860) < 110 => Is this place at the wall? `abs` says how far away it is, no matter on which side.
+if hypot(x2 - 960, y2 - 700) > 170 and not by_the_wall: => Is it far enough from the middle, where the girl stands? And is no wall there?
 self.make(lucky.choice(( => Then plant one of these:
 'tree1', 'tree2', 'bush', 'stone')), x2, y2) => a tree, another tree, a bush or a stone. None of them has a light.
+# for x, y in WALLS: => Build the wall
+for x, y in WALLS: => Look at both places...
+self.make('wall', x, y) => ...and put a piece of the wall there.
 # self.flying = [] => Let the lights in
 self.flying = [] => A list for everyone who flies.
 for _ in range(70): => Do this 70 times:
@@ -110,16 +133,36 @@ self.goal = self.ids.camera.convert_from_screen_to_world(touch.pos) => The camer
 # def switch_lantern(self): => Lantern on, lantern off
 def switch_lantern(self): => The button **Lantern** calls this.
 self.hero.light.on = not self.hero.light.on => `not` turns it around: on becomes off, and off becomes on.
-# def change_time(self): => Night and day
+# def change_time(self): => Let the time go on
 def change_time(self): => The button **Night or day** calls this.
-is_night = self.sky[0] < .5 => Is the sky dark now?
-Animation(sky=DAY if is_night else NIGHT, d=2).start(self) => Then change it to day, or else to night. It takes 2 seconds, like a small sunrise.
+"""Goes on to the next noon, or to the evening. Never backwards.""" => A note about what it does.
+Animation.cancel_all(self, 'hour') => Is the time still running? Then stop it.
+if self.hour == EVENING: => Is it evening?
+self.hour = MORNING => Then jump to the morning. It's still dark there, so nobody sees the jump.
+goal = NOON if self.hour < NOON else EVENING => Before noon, we go to noon. After that, we go to the evening.
+Animation(hour=goal, d=goal - self.hour).start(self) => Let the time run. One hour takes one second.
+# def on_hour(self, instance, hour): => The sun and the sky | Everything comes from one number: the hour.
+def on_hour(self, instance, hour): => Kivy calls this by itself whenever `hour` changes.
+for (start, old), (end, new) in zip(SKY, SKY[1:]): => Look at two neighbors in our list: an hour with its color, and the next one.
+if start <= hour <= end: => Is it between these two now?
+part = (hour - start) / (end - start) => How much of the way is done? 0 is the start, .5 is the middle, and 1 is the end.
+self.sky = [a + (b - a) * part for a, b in zip(old, new)] => Mix the two colors: this much of the way from the old one to the new one.
+# It rises at 6 on the right, and it sets at 18 on the left => A note: 18 is 6 o'clock in the evening.
+turn = pi * (min(18, max(6, hour)) - 6) / 12 => The way of the sun is half a circle. At 6 it's 0, and at 18 it's `pi`, which is half a circle. Before and after, it waits.
+self.sun = -cos(turn), -.3 - .7 * sin(turn) => In the morning, the shadows fall to the left. At noon they fall down, and in the evening to the right.
+self.sun_length = 2 - 1.5 * sin(turn) => In the morning and in the evening they are long: 2. At noon they are short: only .5.
 Window.clearcolor = (.09, .31, .27, 1) => The color behind everything: dark green.
 return Night() => Make the game, and show it.
+ShadowSystem: => **The helper that makes shadows with the shape of a thing.**
+[ShadowSystem] gameview: 'camera' => It looks through the camera, so the shadows stay with their things.
+sun: root.sun => Which way the shadows of the sun fall. It comes from `main.py`.
+sun_length: root.sun_length => How long they are.
+BlockerSystem: => **The helper that knows what stops the light.**
 LightSystem: => **The helper that makes night and lights.**
 [LightSystem] gameview: 'camera' => It looks through the camera, so the lights stay with their things.
 darkness: root.sky => The color of the night is `sky` from `main.py`. When `sky` changes, the night changes.
-render_system_order: ['light', 'renderer', 'ground'] => What is in front? The first one. The light has to be there, because it makes everything behind it dark.
+softness: 1 => The shadows behind the wall get softer the farther away they are. 0 is sharp, and 1 is very soft.
+render_system_order: ['light', 'renderer', 'shadow', 'ground'] => What is in front? The first one. The light has to be there, because it makes everything behind it dark. The shadows lie on the ground, and under the things.
 BoxLayout: => Puts the buttons next to each other.
 size: root.width, '60sp' => As wide as the window, and high enough for a finger.
 text: 'Lantern' => The word on the first button.

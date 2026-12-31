@@ -35,4 +35,4 @@ python main.py
 | `18_haunted_forest` | A whole game with a sword and monsters | [The haunted forest](tutorial/forest/index.md) |
 | `19_gem_forest` | A whole game made of classes | [The gem forest](tutorial/objects/index.md) |
 | `20_robot` | A robot made of bones that walks, waves and jumps | [Lesson 18](tutorial/robot.md) |
-| `21_night` | A dark forest with a lantern, fireflies and ghosts | [Lesson 19](tutorial/night.md) |
+| `21_night` | A dark forest with a lantern, fireflies, ghosts and shadows, until the sun rises | [Lesson 19](tutorial/night.md) |

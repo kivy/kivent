@@ -367,6 +367,7 @@ cdef class LightMesh(Instruction):
         return 0
 
     cdef int apply(self) except -1:
+        """Draws everything. Called by Kivy for every frame."""
         cdef int i, first = 0
         if self.count == 0:
             return 0

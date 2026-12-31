@@ -1,6 +1,7 @@
 from kivy.graphics.instructions cimport Instruction
 from kivy.graphics.vbo cimport VBO
 
+from kivent_core.memory_handlers.indexing cimport IndexedMemoryZone
 from kivent_core.systems.staticmemgamesystem cimport (
     MemComponent, StaticMemGameSystem)
 
@@ -73,6 +74,19 @@ ctypedef struct Walls:
     unsigned int count
 
 
+# Knows which things keep standing while the camera turns
+cdef class View:
+    # The renderers with upright, or an empty list if the camera is straight
+    cdef list renderers
+    # Where the entities keep the numbers of their components
+    cdef list slots
+    cdef IndexedMemoryZone entities
+    cdef float turn_cos
+    cdef float turn_sin
+    cdef int look(self, gameworld) except -1
+    cdef bint turn(self, unsigned int entity_id, float* x, float* y) except -1
+
+
 ctypedef struct LitStruct:
     unsigned int entity_id
     float foot
@@ -100,7 +114,7 @@ cdef class LitComponent(MemComponent):
 
 cdef class LitSystem(StaticMemGameSystem):
     cdef int light_up(self, Shine* shines, int count, night,
-                      Walls* walls) except -1
+                      Walls* walls, View view) except -1
 
 
 cdef class ShadowComponent(MemComponent):
@@ -118,9 +132,9 @@ cdef class ShadowSystem(StaticMemGameSystem):
     cdef int space
     cdef BlockerStruct* beams
     cdef int beam_space
-    cdef int find_beams(self, set walls) except -1
+    cdef int find_beams(self, set walls, View view) except -1
     cdef int draw(self, Shine* shines, int count, night, Walls* walls,
-                  seen) except -1
+                  seen, View view) except -1
     cdef int make_space(self, int count) except -1
     cdef object sheet_of(self, unsigned int texkey)
 
@@ -156,6 +170,7 @@ cdef class LightSystem(StaticMemGameSystem):
     # The walls and beams of this frame
     cdef void** stops
     cdef int stop_space
+    cdef View view
     cdef int find_walls(self, Walls* walls, ShadowSystem shadows) except -1
     # The lights that can be seen
     cdef Shine* shines

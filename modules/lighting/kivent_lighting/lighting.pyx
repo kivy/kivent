@@ -45,11 +45,13 @@ from libc.math cimport cos, fabs, sin, sinf, sqrtf
 from libc.string cimport memcpy, memset
 
 from kivent_core.managers.resource_managers import texture_manager
+from kivent_core.managers.system_manager cimport SystemManager
 from kivent_core.memory_handlers.zone cimport MemoryZone
 from kivent_core.rendering.model cimport VertexModel
 from kivent_core.systems.color_systems cimport ColorStruct
 from kivent_core.systems.position_systems cimport PositionStruct2D
-from kivent_core.systems.renderers cimport RenderStruct
+from kivent_core.systems.renderers cimport (
+    Renderer, RenderStruct, stands_at)
 from kivent_core.systems.staticmemgamesystem cimport (
     MemComponent, StaticMemGameSystem)
 
@@ -669,7 +671,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
         self.space = count
         return 0
 
-    cdef int find_beams(self, set walls) except -1:
+    cdef int find_beams(self, set walls, View view) except -1:
         """Makes a small blocker at the feet of each thing with a beam. A wall
         has its own one already. Returns how many there are."""
         cdef void** components = <void**>(
@@ -722,8 +724,12 @@ cdef class ShadowSystem(StaticMemGameSystem):
             beam.points[2], beam.points[3] = right, foot
             beam.points[4], beam.points[5] = right, top
             beam.points[6], beam.points[7] = left, top
-            beam.reach = (max(fabs(left), fabs(right))
-                          + max(fabs(foot), fabs(top)))
+            beam.reach = 0
+            for k in range(4):
+                view.turn(data.entity_id, &beam.points[2 * k],
+                          &beam.points[2 * k + 1])
+                beam.reach = max(beam.reach, fabs(beam.points[2 * k])
+                                 + fabs(beam.points[2 * k + 1]))
             found += 1
         return found
 
@@ -736,7 +742,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
         return sheet
 
     cdef int draw(self, Shine* shines, int count, night, Walls* walls,
-                  seen) except -1:
+                  seen, View view) except -1:
         """Draws the shadows of all things that are near a light"""
         cdef void** components = <void**>(
             self.entity_components.memory_block.data)
@@ -755,7 +761,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
         cdef float foot, top, x, y, dx, dy, far, part, stretch, depth, high
         cdef float light_x, light_y, wide, longest = self.longest
         cdef float darkest = self.depth
-        cdef bint is_wall
+        cdef bint is_wall, upright
+        cdef float across
         # Where the feet of someone with a light are
         cdef dict feet = {}
         cdef dict places = {}
@@ -793,9 +800,11 @@ cdef class ShadowSystem(StaticMemGameSystem):
             position = <PositionStruct2D*>components[i * width + 1]
             render = <RenderStruct*>components[i * width + 2]
             if render.model != NULL:
-                feet[data.entity_id] = (position.x, position.y + (
-                    data.foot if data.knows_foot
-                    else lowest(<VertexModel>render.model)))
+                across = 0
+                foot = (data.foot if data.knows_foot
+                        else lowest(<VertexModel>render.model))
+                view.turn(data.entity_id, &across, &foot)
+                feet[data.entity_id] = (position.x + across, position.y + foot)
         if feet or has_sun:
             for i in range(things):
                 data = <ShadowStruct*>components[i * width]
@@ -815,7 +824,9 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     cut_off(corner, foot, top)
                 wide = max(1., max(fabs(corner[0][0]), fabs(corner[2][0])))
                 high = max(1., top - foot)
-                x, y = position.x, position.y + foot
+                x, y = 0, foot
+                upright = view.turn(data.entity_id, &x, &y)
+                x, y = position.x + x, position.y + y
                 total[0] = total[1] = total[2] = 0
                 for j in range(count):
                     part = brightness(shines + j, x, y)
@@ -838,7 +849,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
                         self.data + drawn * CORNERS * SHADOW_FLOATS, corner,
                         borders, foot, high, wide, x, y, sun_x, sun_y,
                         sun_length, is_wall, 1., data.base, NULL, sunlight,
-                        lamps, 1.)
+                        lamps, 1., view if upright else None)
                     places.setdefault(self.sheet_of(render.texkey),
                                       []).append(drawn)
                     drawn += 1
@@ -868,7 +879,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
                         self.data + drawn * CORNERS * SHADOW_FLOATS, corner,
                         borders, foot, high, wide, x, y, dx, dy, stretch,
                         False, depth, data.base, shine, shine.color, total,
-                        part)
+                        part, view if upright else None)
                     places.setdefault(self.sheet_of(render.texkey),
                                       []).append(drawn)
                     drawn += 1
@@ -937,12 +948,14 @@ cdef void write_shadow(float* out, float[4]* corner, float* borders, float foot,
                        float high, float wide, float x, float y, float dx,
                        float dy, float stretch, bint is_wall, float depth,
                        float base, Shine* shine, float* color, float* total,
-                       float part) noexcept nogil:
+                       float part, View view) noexcept:
     """A box around the shadow. The graphics card finds the shadow in it.
-    Without a shine, the light is the sun, which is the same everywhere."""
+    Without a shine, the light is the sun, which is the same everywhere.
+    With a view, the thing keeps standing while the camera is turned."""
     cdef int k, m
     cdef float left = 0, right = 0, u_left = 0, u_right = 0
     cdef float v_foot = 0, v_top = 0, along, beside, px, py
+    cdef float turn_cos = 1, turn_sin = 0
     cdef float length = stretch * high / wide, turns = 0. if is_wall else 1.
     for k in range(CORNERS):
         if k == 0 or corner[k][0] < left:
@@ -955,12 +968,17 @@ cdef void write_shadow(float* out, float[4]* corner, float* borders, float foot,
             v_top = corner[k][3]
     left, right = left / wide, right / wide
     length = max(.01, length)
+    if view is not None:
+        # From here on, everything is seen on the screen
+        turn_cos, turn_sin = view.turn_cos, view.turn_sin
+        dx, dy = dx * turn_cos - dy * turn_sin, dx * turn_sin + dy * turn_cos
     for k in range(CORNERS):
         along = -fabs(dx) - .2 if k in (0, 1) else length + fabs(dx) + .2
         # With room for the soft border
         beside = -1.25 if k in (0, 3) else 1.25
         px, py = along * dx + beside * dy, along * dy - beside * dx
-        out[0], out[1] = x + px * wide, y + py * wide
+        out[0] = x + (px * turn_cos + py * turn_sin) * wide
+        out[1] = y + (py * turn_cos - px * turn_sin) * wide
         out[2], out[3] = px, py
         out[6] = (u_right - u_left) / max(.001, right - left)
         out[7] = v_top - v_foot
@@ -1036,6 +1054,55 @@ cdef float brightness(Shine* shine, float x, float y) noexcept nogil:
     cdef float dy = (y - shine.y) / shine.radius
     cdef float light = 1 - dx * dx - dy * dy
     return light * light if light > 0 else 0
+
+
+cdef class View:
+    """Knows which things keep standing while the camera turns, see
+    Renderer.upright. Their feet, lamps and beams turn with them."""
+
+    cdef int look(self, gameworld) except -1:
+        """Finds the renderers that keep things standing"""
+        cdef SystemManager manager = gameworld.system_manager
+        cdef float turn
+        self.renderers, self.slots = [], []
+        self.entities = gameworld.entities
+        self.turn_cos, self.turn_sin = 1, 0
+        for system in manager.systems:
+            if not isinstance(system, Renderer):
+                continue
+            turn = (<Renderer>system).get_turn()
+            if turn != 0:
+                self.renderers.append(system)
+                # The first number of an entity is the entity_id
+                self.slots.append(system.system_index + 1)
+                self.turn_cos, self.turn_sin = cos(turn), sin(turn)
+        return 0
+
+    cdef bint turn(self, unsigned int entity_id, float* x, float* y) except -1:
+        """Moves a place on a thing to where it is while the thing stands. The
+        place is seen from the position of the entity. Returns False, and
+        changes nothing, if this thing turns with the world."""
+        cdef Renderer renderer
+        cdef RenderStruct* component
+        cdef unsigned int index
+        cdef int i
+        cdef float foot, dx, dy
+        for i in range(len(self.renderers)):
+            renderer = <Renderer>self.renderers[i]
+            index = (<unsigned int*>self.entities.memory_zone.get_pointer(
+                entity_id))[<unsigned int>self.slots[i]]
+            if index == <unsigned int>-1:
+                continue
+            component = <RenderStruct*>(
+                renderer.imz_components.memory_zone.get_pointer(index))
+            if component.model == NULL:
+                continue
+            foot = stands_at(component)
+            dx, dy = x[0], y[0] - foot
+            x[0] = dx * self.turn_cos + dy * self.turn_sin
+            y[0] = foot + dy * self.turn_cos - dx * self.turn_sin
+            return True
+        return False
 
 
 cdef class LitComponent(MemComponent):
@@ -1126,7 +1193,7 @@ cdef class LitSystem(StaticMemGameSystem):
         pass
 
     cdef int light_up(self, Shine* shines, int count, night,
-                      Walls* walls) except -1:
+                      Walls* walls, View view) except -1:
         """Writes the light at the feet into the colors"""
         cdef void** components = <void**>(
             self.entity_components.memory_block.data)
@@ -1140,34 +1207,40 @@ cdef class LitSystem(StaticMemGameSystem):
         cdef float[3] total
         cdef float[3] dark
         cdef float x, y, part, behind
+        cdef bint upright
         for k in range(3):
             dark[k] = night[k]
-        with nogil:
-            for i in range(things):
-                data = <LitStruct*>components[i * width]
-                if data == NULL:
+        for i in range(things):
+            data = <LitStruct*>components[i * width]
+            if data == NULL:
+                continue
+            position = <PositionStruct2D*>components[i * width + 1]
+            color = <ColorStruct*>components[i * width + 2]
+            x, y = 0, data.foot
+            upright = view.turn(data.entity_id, &x, &y)
+            x, y = position.x + x, position.y + y
+            for k in range(3):
+                total[k] = dark[k]
+            for j in range(count):
+                part = brightness(shines + j, x, y)
+                if part <= 0:
                     continue
-                position = <PositionStruct2D*>components[i * width + 1]
-                color = <ColorStruct*>components[i * width + 2]
-                x, y = position.x, position.y + data.foot
+                if shines[j].shadows and walls.count:
+                    part *= 1 - covered(walls, shines + j, x, y,
+                                        data.entity_id)
+                # The light is higher on the screen, so it is behind
+                behind = shines[j].y - y
+                if upright:
+                    behind = (behind * view.turn_cos
+                              + (shines[j].x - x) * view.turn_sin)
+                behind /= .4 * shines[j].radius
+                if behind > 0 and shines[j].entity_id != data.entity_id:
+                    part *= 1 - (1 - data.back) * min(1., behind)
                 for k in range(3):
-                    total[k] = dark[k]
-                for j in range(count):
-                    part = brightness(shines + j, x, y)
-                    if part <= 0:
-                        continue
-                    if shines[j].shadows and walls.count:
-                        part *= 1 - covered(walls, shines + j, x, y,
-                                            data.entity_id)
-                    # The light is higher on the screen, so it is behind
-                    behind = (shines[j].y - y) / (.4 * shines[j].radius)
-                    if behind > 0 and shines[j].entity_id != data.entity_id:
-                        part *= 1 - (1 - data.back) * min(1., behind)
-                    for k in range(3):
-                        total[k] += part * shines[j].color[k]
-                for k in range(3):
-                    color.color[k] = <unsigned char>(
-                        255 * min(1., max(0., total[k])) + .5)
+                    total[k] += part * shines[j].color[k]
+            for k in range(3):
+                color.color[k] = <unsigned char>(
+                    255 * min(1., max(0., total[k])) + .5)
         return 0
 
 
@@ -1324,6 +1397,7 @@ cdef class LightSystem(StaticMemGameSystem):
         self.shines = NULL
         self.stops = NULL
         self.space = self.stop_space = 0
+        self.view = View()
 
     def __init__(self, **kwargs):
         self.projection = None
@@ -1471,7 +1545,7 @@ cdef class LightSystem(StaticMemGameSystem):
                 if (components[i * width] != NULL and
                         (<BlockerStruct*>components[i * width]).on):
                     own.add((<BlockerStruct*>components[i * width]).entity_id)
-            beams = shadows.find_beams(own)
+            beams = shadows.find_beams(own, self.view)
         if <int>count + beams > self.stop_space:
             stops = <void**>PyMem_Realloc(
                 self.stops, 2 * (count + beams) * sizeof(void*))
@@ -1545,6 +1619,7 @@ cdef class LightSystem(StaticMemGameSystem):
         cdef float night = 1. - max(self.darkness[:3])
         night = min(1., max(0., night))
         self.time += dt
+        self.view.look(self.gameworld)
         self.find_walls(&walls, shadows)
         self.make_space(self.get_active_component_count())
         left, bottom, right, top = self._seen()
@@ -1555,8 +1630,10 @@ cdef class LightSystem(StaticMemGameSystem):
             if data == NULL or not data.on or lights == self.space:
                 continue
             position = <PositionStruct2D*>component_data[i * width + 1]
-            x = position.x + data.x
-            y = position.y + data.y
+            x, y = data.x, data.y
+            self.view.turn(data.entity_id, &x, &y)
+            x += position.x
+            y += position.y
             radius = data.radius
             strength = data.strength
             if data.flicker > 0:
@@ -1594,9 +1671,10 @@ cdef class LightSystem(StaticMemGameSystem):
         self.visible_lights = lights
         if shadows is not None:
             shadows.draw(self.shines, lights, self.darkness[:3], &walls,
-                         (left, bottom, right, top))
+                         (left, bottom, right, top), self.view)
         if lit is not None:
-            lit.light_up(self.shines, lights, self.darkness[:3], &walls)
+            lit.light_up(self.shines, lights, self.darkness[:3], &walls,
+                         self.view)
 
     def _seen(self):
         """The part of the game that is on the screen: left, bottom, right,

@@ -844,8 +844,8 @@ cdef class Renderer(StaticMemGameSystem):
                                 vertex.uvs[1] = model_vertex.uvs[1]
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
     def remove_component(self, unsigned int component_index):
         '''
@@ -1174,8 +1174,8 @@ cdef class RotateRenderer(Renderer):
                                 vertex.center[1] = pos_comp.y
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 
 cdef class RotateScaleRenderer(RotateRenderer):
@@ -1290,8 +1290,8 @@ cdef class RotateScaleRenderer(RotateRenderer):
                                 vertex.center[1] = pos_comp.y
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
                 
 
 
@@ -1435,8 +1435,8 @@ cdef class RotateColorRenderer(Renderer):
 
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 
 cdef class RotateColorScaleRenderer(RotateColorRenderer):
@@ -1561,8 +1561,8 @@ cdef class RotateColorScaleRenderer(RotateColorRenderer):
 
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
     
 
 
@@ -1695,8 +1695,8 @@ cdef class ColorRenderer(Renderer):
                                     vertex.v_color[ii] = color_comp.color[ii]
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 cdef unsigned char blend_integer_colors(unsigned char color1,
                                         unsigned char color2) noexcept:
@@ -1832,8 +1832,8 @@ cdef class PolyRenderer(Renderer):
                                 vertex.v_color[3] = model_vertex.v_color[3]
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 
 cdef class RotatePolyRenderer(Renderer):
@@ -1972,8 +1972,8 @@ cdef class RotatePolyRenderer(Renderer):
                                 vertex.v_color[3] = model_vertex.v_color[3]
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 
 cdef class RotateColorScalePolyRenderer(RotatePolyRenderer):
@@ -2098,8 +2098,8 @@ cdef class RotateColorScalePolyRenderer(RotatePolyRenderer):
                                         color_comp.color[ii]) 
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 
 cdef class ColorPolyRenderer(Renderer):
@@ -2241,8 +2241,8 @@ cdef class ColorPolyRenderer(Renderer):
                                     color_comp.color[3]) 
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 cdef class ScaledPolyRenderer(Renderer):
     '''
@@ -2388,8 +2388,8 @@ cdef class ScaledPolyRenderer(Renderer):
                                     color_comp.color[3]) 
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 
 cdef class LerpScaledPolyRenderer(Renderer):
@@ -2549,8 +2549,8 @@ cdef class LerpScaledPolyRenderer(Renderer):
                                     color_comp.color[3])
                             index_offset += model._index_count
                     batch.set_index_count_for_frame(index_offset)
-                mesh_instruction = batch.mesh_instruction
-                mesh_instruction.flag_update()
+                    mesh_instruction = batch.mesh_instruction
+                    mesh_instruction.flag_update()
 
 
 

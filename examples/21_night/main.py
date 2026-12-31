@@ -1,4 +1,4 @@
-from math import cos, hypot, sin
+from math import cos, hypot, pi, sin
 from os.path import abspath, dirname, join
 from random import Random
 
@@ -17,7 +17,10 @@ EXAMPLES = dirname(dirname(abspath(__file__)))
 PICTURES = join(EXAMPLES, '19_gem_forest', 'assets', 'forest.atlas')
 WALL = join(dirname(abspath(__file__)), 'assets', 'wall.png')
 NIGHT = (.15, .17, .32)
-DAY = (1, 1, 1)
+# The color of the sky at each hour. Between two hours, it slowly changes.
+SKY = ((0, NIGHT), (5, NIGHT), (6.5, (1, .74, .66)), (9, (1, 1, 1)),
+       (15, (1, 1, 1)), (17.5, (1, .66, .4)), (19.5, NIGHT), (24, NIGHT))
+NOON, EVENING, MORNING = 12, 20, 5
 
 LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3,
            'flicker': .12, 'glow': .1, 'shadows': True, 'height': 70}
@@ -46,8 +49,9 @@ Factory.register('Walker', cls=Walker)
 
 
 class Night(Widget):
+    hour = NumericProperty(EVENING)
     sky = ListProperty(NIGHT)
-    sun = ListProperty([-1, -.6])
+    sun = ListProperty([1, -.3])
     sun_length = NumericProperty(2)
     hero = None
 
@@ -132,10 +136,6 @@ class Night(Widget):
         if self.hero is None:
             return
         self.time += dt
-        # From the morning to the evening, and back again
-        hour = -cos(self.time * .2)
-        self.sun = hour, -.6
-        self.sun_length = .5 + 1.3 * abs(hour)
         for number, (place, x, y, speed, far) in enumerate(self.flying):
             turn = self.time * speed + number
             place.pos = (x + far * cos(turn), y + far * .6 * sin(turn))
@@ -159,8 +159,23 @@ class Night(Widget):
         self.hero.light.on = not self.hero.light.on
 
     def change_time(self):
-        is_night = self.sky[0] < .5
-        Animation(sky=DAY if is_night else NIGHT, d=2).start(self)
+        """Goes on to the next noon, or to the evening. Never backwards."""
+        Animation.cancel_all(self, 'hour')
+        if self.hour == EVENING:
+            # The rest of the night looks the same, so nobody has to wait
+            self.hour = MORNING
+        goal = NOON if self.hour < NOON else EVENING
+        Animation(hour=goal, d=goal - self.hour).start(self)
+
+    def on_hour(self, instance, hour):
+        for (start, old), (end, new) in zip(SKY, SKY[1:]):
+            if start <= hour <= end:
+                part = (hour - start) / (end - start)
+                self.sky = [a + (b - a) * part for a, b in zip(old, new)]
+        # It rises at 6 on the right, and it sets at 18 on the left
+        turn = pi * (min(18, max(6, hour)) - 6) / 12
+        self.sun = -cos(turn), -.3 - .7 * sin(turn)
+        self.sun_length = 2 - 1.5 * sin(turn)
 
 
 class YourAppNameApp(App):

@@ -768,7 +768,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
             sun_x, sun_y = self.sun
             far = sqrtf(sun_x * sun_x + sun_y * sun_y)
             # It goes down while it gets dark
-            daylight = min(1., max(0., 2 * max(night) - .5))
+            daylight = min(1., max(0., 2 * max(night) - .8))
             for k in range(3):
                 sunlight[k] = (min(1., max(0., night[k]))
                                * self.sun_depth * daylight)

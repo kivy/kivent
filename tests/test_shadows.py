@@ -144,6 +144,14 @@ def test_the_sun(scene):
     assert bright(scene, 200, 170) < before - 30
 
 
+def test_no_sun_at_night(scene):
+    scene.light.darkness = (.2, .2, .4)
+    thing(scene)
+    before = bright(scene, 200, 170)
+    scene.world['shadow'].sun = (0, -1)
+    assert bright(scene, 200, 170) == before
+
+
 def lit_red(scene, entity):
     scene.world.gameworld.update(FRAME)
     return entity.color.r

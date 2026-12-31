@@ -55,7 +55,7 @@ cdef enum:
     # What one light can look at
     MOST_EDGES = 512
     # A soft shadow is the mean of this many sharp ones
-    SOFT_STEPS = 8
+    SOFT_STEPS = 16
     MOST_ANGLES = 2048
     # A corner of a shadow, see SHADOW_FORMAT
     SHADOW_FLOATS = 20
@@ -172,13 +172,17 @@ float shape(vec2 move) {
 void main(void) {
     vec2 far = (borders.zw - borders.xy) * blur * (0.15 + place.z);
     vec2 near = far * 0.5;
+    vec2 wide_ring = far * 1.3;
     float dark = 4.0 * shape(vec2(0.0));
     dark += 2.0 * (shape(vec2(near.x, 0.0)) + shape(vec2(-near.x, 0.0))
                    + shape(vec2(0.0, near.y)) + shape(vec2(0.0, -near.y)));
     dark += shape(far * 0.7) + shape(far * -0.7)
             + shape(vec2(far.x, -far.y) * 0.7)
             + shape(vec2(-far.x, far.y) * 0.7);
-    dark = dark / 16.0 * frag_color.a;
+    dark += shape(vec2(wide_ring.x, 0.0)) + shape(vec2(-wide_ring.x, 0.0))
+            + shape(vec2(0.0, wide_ring.y)) + shape(vec2(0.0, -wide_ring.y));
+    // The sky reaches the far end better than the foot
+    dark = dark / 20.0 * frag_color.a * (1.0 - 0.35 * place.z);
     // Like a tree: narrow on the ground, and soon as wide as the picture
     float wide = middle.y + place.z * 5.0;
     dark *= 1.0 - smoothstep(wide - 0.1, wide + 0.1, abs(middle.x));
@@ -187,6 +191,33 @@ void main(void) {
     vec3 full = min(vec3(1.0), without + frag_color.rgb * light * light);
     vec3 left = min(vec3(1.0), without) / max(full, vec3(0.004));
     gl_FragColor = vec4(mix(vec3(1.0), min(vec3(1.0), left), dark), 1.0);
+}
+'''
+
+# Lays the hidden picture over the game, a bit blurred, so that nobody sees the
+# steps of a soft shadow
+SOFT_FRAGMENT = '''
+#ifdef GL_ES
+    precision mediump float;
+#endif
+varying vec4 frag_color;
+varying vec2 tex_coord0;
+uniform sampler2D texture0;
+uniform vec2 spread;
+
+vec3 ring(vec2 a, vec2 b) {
+    return texture2D(texture0, tex_coord0 + a).rgb
+           + texture2D(texture0, tex_coord0 - a).rgb
+           + texture2D(texture0, tex_coord0 + b).rgb
+           + texture2D(texture0, tex_coord0 - b).rgb;
+}
+
+void main(void) {
+    vec3 light = 4.0 * texture2D(texture0, tex_coord0).rgb;
+    light += 2.0 * ring(spread * vec2(0.5, 0.0), spread * vec2(0.0, 0.5));
+    light += ring(spread * vec2(0.7, 0.7), spread * vec2(0.7, -0.7));
+    light += ring(spread * vec2(1.0, 0.0), spread * vec2(0.0, 1.0));
+    gl_FragColor = vec4(light / 20.0, 1.0);
 }
 '''
 
@@ -393,7 +424,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
     """The class of the components."""
     depth = NumericProperty(.8)
     """How dark shadows are. 1 takes all light of the lamp away."""
-    blur = NumericProperty(.08)
+    blur = NumericProperty(.16)
     """How soft the far end of a shadow is. 0 is as sharp as the picture."""
     longest = NumericProperty(2.5)
     """A shadow is at most this many times as long as the thing is high."""
@@ -897,7 +928,7 @@ cdef class LightSystem(StaticMemGameSystem):
     softness = NumericProperty(0.)
     """How soft the shadows of walls are, from 0 to 1. The farther from the
     wall, the softer they get. 0 is sharp and fast. Everything else needs
-    eight times the work for each light near a wall."""
+    sixteen times the work for each light near a wall."""
     blocker_system = StringProperty('blocker')
     """The name of the BlockerSystem. Only walls need it."""
     shadow_system = StringProperty('shadow')
@@ -936,6 +967,8 @@ cdef class LightSystem(StaticMemGameSystem):
         self.fbo.add(self.lights)
         Window.bind(size=self._resize)
         self.bind(detail=self._resize)
+        self.sharp = self.canvas.shader.fs
+        self.on_softness(self, self.softness)
 
     def __dealloc__(self):
         PyMem_Free(self.light_data)
@@ -950,11 +983,28 @@ cdef class LightSystem(StaticMemGameSystem):
     def _resize(self, *args):
         self.fbo.size = self._picture_size()
         self.overlay.texture = self.fbo.texture
+        self._spread()
 
     def on_darkness(self, instance, value):
         """Changes the color of the night."""
         if self.clear_color is not None:
             self.clear_color.rgba = (*value[:3], 1)
+
+    def on_softness(self, instance, value):
+        """Changes how the hidden picture is laid over the game."""
+        if self.sharp is None:
+            return
+        self.canvas.shader.fs = SOFT_FRAGMENT if value > 0 else self.sharp
+        if not self.canvas.shader.success:
+            raise RuntimeError('The shader for soft walls does not work here')
+        self._spread()
+
+    def _spread(self):
+        """How far the blur goes: a part of the height of the window"""
+        if self.softness > 0:
+            far = .014 * min(1, self.softness)
+            self.canvas['spread'] = [
+                far * Window.height / max(1, Window.width), far]
 
     def _camera(self):
         """The matrix that turns places in the game into places on the
@@ -1091,12 +1141,12 @@ cdef class LightSystem(StaticMemGameSystem):
         cdef PositionStruct2D* position
         cdef int lights = 0, glows = 0, shadow_lights = 0
         cdef int triangles = 0, glow_triangles = 0, edges, angles, added
-        cdef int step, first, first_glow
+        cdef int step, first, first_glow, attempt
         cdef int steps = SOFT_STEPS if self.softness > 0 else 1
         cdef bint fits
         cdef float lamp_x, lamp_y, reach, part, rest
         # How big the lamp is, where 1 is as far as it reaches
-        cdef float size = .15 * min(1., max(0., self.softness))
+        cdef float size = .25 * min(1., max(0., self.softness))
         cdef Edge[MOST_EDGES] edge
         cdef double[MOST_ANGLES] angle
         cdef void** blocker_data = NULL
@@ -1160,8 +1210,14 @@ cdef class LightSystem(StaticMemGameSystem):
                         part = size * radius * sqrtf((step + .5) / steps)
                         lamp_x = x + part * cos(step * 2.399963229728653)
                         lamp_y = y + part * sin(step * 2.399963229728653)
-                        if is_hidden(blocker_data, blocker_width,
-                                     blocker_count, x, y, lamp_x, lamp_y):
+                        for attempt in range(4):
+                            if not is_hidden(blocker_data, blocker_width,
+                                             blocker_count, x, y, lamp_x,
+                                             lamp_y):
+                                break
+                            lamp_x = (lamp_x + x) / 2
+                            lamp_y = (lamp_y + y) / 2
+                        else:
                             lamp_x, lamp_y = x, y
                         edges = find_edges(
                             blocker_data, blocker_width, blocker_count, lamp_x,

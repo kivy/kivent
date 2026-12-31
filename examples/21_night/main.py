@@ -16,7 +16,7 @@ from kivy.uix.widget import Widget
 EXAMPLES = dirname(dirname(abspath(__file__)))
 PICTURES = join(EXAMPLES, '19_gem_forest', 'assets', 'forest.atlas')
 WALL = join(dirname(abspath(__file__)), 'assets', 'wall.png')
-NIGHT = (.07, .08, .2)
+NIGHT = (.15, .17, .32)
 DAY = (1, 1, 1)
 
 LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3,

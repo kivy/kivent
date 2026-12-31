@@ -94,6 +94,8 @@ cdef class LightSystem(StaticMemGameSystem):
     cdef object glow_mesh
     cdef object clear_color
     cdef object overlay
+    # The shader without a blur
+    cdef object sharp
     # What was drawn last
     cdef object projection
     cdef float time

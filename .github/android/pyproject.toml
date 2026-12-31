@@ -14,6 +14,7 @@ dependencies = [
     "kivent-particles>=2.0.0.dev0",
     "kivent-projectiles>=2.0.0.dev0",
     "kivent-skeleton>=3.0.0.dev0",
+    "kivent-lighting>=3.0.0.dev0",
 ]
 
 [tool.kivy]

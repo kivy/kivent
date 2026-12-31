@@ -4,9 +4,9 @@ A release is built, tested and uploaded to [PyPI](https://pypi.org/) by
 [release.yml](workflows/release.yml). Nothing is uploaded until an admin publishes a release on GitHub
 **and** approves the upload.
 
-There are seven packages, and they always have the same version: `kivent-core`, `kivent-cymunk`,
-`kivent-maps`, `kivent-particles`, `kivent-projectiles`, `kivent-skeleton`, and `kivent`. The last
-one has no code. It installs the other six.
+There are eight packages, and they always have the same version: `kivent-core`, `kivent-cymunk`,
+`kivent-maps`, `kivent-particles`, `kivent-projectiles`, `kivent-skeleton`, `kivent-lighting`, and
+`kivent`. The last one has no code. It installs the other seven.
 
 **Release Cymunk first**, because KivEnt needs it. See
 [its steps](https://github.com/kivy/cymunk/blob/master/.github/RELEASING.md).
@@ -15,7 +15,7 @@ one has no code. It installs the other six.
 
 You need to be an admin of `kivy/kivent`, and you need an account on PyPI.
 
-1. On GitHub, open **Settings → Environments** and make these seven. In each one, turn on
+1. On GitHub, open **Settings → Environments** and make these eight. In each one, turn on
    **Required reviewers** and add the people who may release.
 
     - `pypi-kivent-core`
@@ -24,6 +24,7 @@ You need to be an admin of `kivy/kivent`, and you need an account on PyPI.
     - `pypi-kivent-particles`
     - `pypi-kivent-projectiles`
     - `pypi-kivent-skeleton`
+    - `pypi-kivent-lighting`
     - `pypi-kivent`
 
 2. On PyPI, open [Publishing](https://pypi.org/manage/account/publishing/), go to
@@ -37,6 +38,7 @@ You need to be an admin of `kivy/kivent`, and you need an account on PyPI.
     | `kivent-particles` | `pypi-kivent-particles` |
     | `kivent-projectiles` | `pypi-kivent-projectiles` |
     | `kivent-skeleton` | `pypi-kivent-skeleton` |
+    | `kivent-lighting` | `pypi-kivent-lighting` |
     | `kivent` | `pypi-kivent` |
 
     The other fields are the same for all: owner `kivy`, repository `kivent`, workflow `release.yml`.
@@ -49,20 +51,20 @@ project belongs to the account that added its publisher. Add the other maintaine
 
 ## For every release
 
-1. Check that `version` is right in the `setup.py` of all seven folders in [modules](../modules). They have to be the
+1. Check that `version` is right in the `setup.py` of all eight folders in [modules](../modules). They have to be the
    same.
 2. Rehearse it: **Actions → Release → Run workflow**. This builds and tests everything, but uploads
    nothing.
 3. Open **Releases → Draft a new release**. Make a new tag that is the same as the version, such as
    `3.0.0`, write what is new, and click **Publish release**.
 4. When everything is built, GitHub asks for your approval. Open the run under **Actions**, click
-   **Review deployments**, choose all seven, and approve them.
+   **Review deployments**, choose all eight, and approve them.
 5. Try it: `python -m pip install kivent`
-6. Raise `version` in all seven `setup.py` files, for example to `3.0.1`. Otherwise the test builds of the next
+6. Raise `version` in all eight `setup.py` files, for example to `3.0.1`. Otherwise the test builds of the next
    nights look older than the release.
 
 **In the first release, with only three pending publishers:** three uploads work, and the others fail. Now add the
-next three on PyPI and click **Re-run failed jobs**. Do the same for the last one. `kivent` can be installed when all of them are there.
+next three on PyPI and click **Re-run failed jobs**. Do the same for the last two. `kivent` can be installed when all of them are there.
 
 After the first release, `README.md` and `docs/install.md` can say that KivEnt is on PyPI.
 

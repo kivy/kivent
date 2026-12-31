@@ -1,0 +1,2 @@
+recursive-include kivent_lighting *.pxd *.pyx
+global-exclude *.c

@@ -14,8 +14,14 @@ on:
 permissions:
   contents: read
 
+# A newer run stops the older one. But a run after skipped wheels, or after the
+# wheels of a pull request, does nothing. So it gets its own group, or it would
+# stop the run that publishes the site after a merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: >-
+    ${{ github.workflow }}-${{ github.ref }}${{
+    (github.event.workflow_run.conclusion == 'skipped'
+    || github.event.workflow_run.event == 'pull_request') && '-nothing' || '' }}
   cancel-in-progress: true
 
 jobs:

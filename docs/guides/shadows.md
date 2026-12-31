@@ -91,6 +91,8 @@ the wall, and gets softer the farther away it is, like by a fire. Both are equal
 
 ## A shadow with the shape of a thing
 
+![The girl walks away from a fire and comes back. Her shadow always points away from the fire, and it gets longer when she is farther away](../images/guides/shadow_fire.gif){ .game }
+
 Put a `ShadowSystem` into your `GameWorld`:
 
 ```yaml
@@ -161,6 +163,8 @@ reaches.
 You can also change it while you play: `self.gameworld.entities[hero].shadow.kind = 'beam'`
 
 ## The sun
+
+![From the morning to the evening: the shadows of the girl and of a wall are long, get short at noon, and then grow to the other side](../images/guides/shadow_sun.gif){ .game }
 
 By day, there is one light for everything: the sun. You say which way its shadows fall, and how long they are:
 

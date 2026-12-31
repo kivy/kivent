@@ -100,6 +100,27 @@ def test_a_beam_is_as_long_as_the_light(scene):
     assert bright(scene, 200, 80) > 10
 
 
+def test_pictures_from_two_files(scene):
+    """Each shadow has the shape of its own picture"""
+    texture = Texture.create(size=(WIDTH, HEIGHT))
+    # Only the left half is there
+    texture.blit_buffer((b'\xff' * 40 + b'\0' * 40) * HEIGHT, colorfmt='rgba')
+    if 'half' not in texture_manager.loaded_textures:
+        texture_manager.load_texture('half', texture)
+    scene.world.gameworld.model_manager.load_textured_rectangle(
+        'vertex_format_4f', WIDTH, HEIGHT, 'half', 'half')
+    scene.world['shadow'].blur = 0
+    scene.light.darkness = (1, 1, 1)
+    ground = bright(scene, 105, 175)
+    scene.world['shadow'].sun = (0, -1)
+    thing(scene, 100, 200)
+    scene.world.add(
+        position=(300, 200),
+        renderer={'texture': 'half', 'model_key': 'half'}, shadow={})
+    dark = [bright(scene, x, 170) < ground - 30 for x in (95, 105, 295, 305)]
+    assert dark == [True, True, True, False]
+
+
 def test_the_kind(scene):
     assert thing(scene).shadow.kind == 'shape'
     entity = thing(scene, kind='beam')

@@ -887,7 +887,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
 
             night (list): The color of the night.
         """
-        cdef int number, count, k, size = CORNERS * SHADOW_FLOATS
+        cdef int number, count, k, start = 0
+        cdef int size = CORNERS * SHADOW_FLOATS
         cdef float* sorted_data
         self.canvas['night'] = [min(1., max(0., part)) for part in night]
         self.canvas['blur'] = float(self.blur)
@@ -897,6 +898,13 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     self.meshes[sheet] = Mesh(
                         fmt=SHADOW_FORMAT, mode='triangles',
                         texture=texture_manager.get_texture(sheet))
+        if len(places) > 1 and self.space > self.sorted_space:
+            sorted_data = <float*>PyMem_Realloc(
+                self.sorted_data, self.space * size * sizeof(float))
+            if sorted_data == NULL:
+                raise MemoryError()
+            self.sorted_data = sorted_data
+            self.sorted_space = self.space
         for sheet, mesh in self.meshes.items():
             numbers = places.get(sheet, [])[:MOST_PICTURES]
             if not numbers:
@@ -907,15 +915,10 @@ cdef class ShadowSystem(StaticMemGameSystem):
             count = len(numbers)
             sorted_data = self.data
             if len(places) > 1:
-                # Each mesh needs its own shadows next to each other
-                if count > self.sorted_space:
-                    sorted_data = <float*>PyMem_Realloc(
-                        self.sorted_data, 2 * count * size * sizeof(float))
-                    if sorted_data == NULL:
-                        raise MemoryError()
-                    self.sorted_data = sorted_data
-                    self.sorted_space = 2 * count
-                sorted_data = self.sorted_data
+                # Each mesh needs its own shadows next to each other. It only
+                # reads them later, so every mesh has its own place.
+                sorted_data = self.sorted_data + start * size
+                start += count
                 for k in range(count):
                     number = numbers[k]
                     memcpy(sorted_data + k * size, self.data + number * size,

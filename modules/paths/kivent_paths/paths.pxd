@@ -7,6 +7,8 @@ ctypedef struct PathStruct:
     bint on
     # Units in a second
     float speed
+    # How quickly it gets to its speed
+    float grip
     # How much space it needs
     float radius
     # Where it stands on the ground, seen from its position
@@ -55,5 +57,7 @@ cdef class PathSystem(StaticMemGameSystem):
     cdef void walls(self, PathStruct* one) noexcept
     cdef void stay_out(self, PathStruct* one, float x, float y,
                        float dt) noexcept
+    cdef int push_body(self, PathStruct* one, float want_x, float want_y,
+                       float dt) except -1
     cdef bint is_closed_at(self, float x, float y) noexcept
     cdef void squeeze_out(self, PathStruct* one, int column, int row) noexcept

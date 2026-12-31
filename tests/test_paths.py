@@ -5,7 +5,7 @@ from math import dist, hypot
 
 import pytest
 
-from conftest import FRAME
+from conftest import FRAME, physics
 
 SQUARE = 48
 COLUMNS, ROWS = 30, 20
@@ -308,3 +308,122 @@ def test_too_fat_for_the_gaps(garden):
 def test_a_wrong_word(garden):
     with pytest.raises(ValueError, match='spede'):
         garden.walker(2, 2, spede=30)
+
+
+@pytest.fixture
+def fight(make_world):
+    """Walkers and walls that have physics"""
+    garden = Garden(make_world, 'rotate', 'cymunk_physics')
+    garden.path.physics_system = 'cymunk_physics'
+    set_wall = garden.path.set_wall
+
+    def wall(*squares):
+        for square in squares:
+            garden.walls.add(square)
+            set_wall(*middle(*square))
+            garden.world.add(
+                position=middle(*square), rotate=0, cymunk_physics=physics(
+                    middle(*square), 0, (0, 0), 0, 0, 'box',
+                    {'width': SQUARE, 'height': SQUARE, 'mass': 1}))
+
+    def walker(column, row, mass=10, **path):
+        return garden.world.add_ball(
+            *middle(column, row), mass=mass, radius=13,
+            path={'speed': 100, 'radius': 13, **path})
+    garden.wall, garden.walker = wall, walker
+    return garden
+
+
+@pytest.mark.parametrize('seed', range(3))
+def test_bodies_find_their_way(fight, seed):
+    dice = fight.plant(seed)
+    fight.path.near = 60
+    who = [fight.walker(*square)
+           for square in dice.sample(sorted(fight.far()), 15)]
+    for _ in range(25):
+        fight.world.run(1)
+        if all(dist(one.position.pos, fight.path.goal) < 150 for one in who):
+            break
+    else:
+        pytest.fail('Somebody did not arrive')
+
+
+@pytest.mark.parametrize('grip, far', [(9, 55), (3, 190)])
+def test_a_knock(fight, grip, far):
+    """First it flies away, and then it comes back"""
+    one = fight.walker(6, 10, grip=grip)
+    fight.world.run(1)
+    x = one.position.x
+    one.cymunk_physics.body.velocity = -800, 0
+    fight.world.run(.1)
+    assert one.position.x < x - 40
+    lowest = min((fight.world.run(.1), one.position.x)[1] for _ in range(20))
+    assert x - lowest == pytest.approx(far, rel=.15)
+    fight.world.run(10)
+    assert dist(one.position.pos, fight.path.goal) < 30
+
+
+def test_a_wall_stops_a_knock(fight):
+    fight.wall(*((4, row) for row in range(ROWS)))
+    one = fight.walker(6, 10)
+    one.cymunk_physics.body.velocity = -900, 0
+    fight.world.run(.5)
+    assert one.position.x > 5 * SQUARE
+    fight.world.run(10)
+    assert one.path.arrived
+
+
+def test_knocked_into_a_wall_without_a_body(fight):
+    fight.path.set_wall(*middle(4, 10))
+    one = fight.walker(4, 10)
+    fight.world.run(3)
+    assert not fight.path.is_wall(*one.position.pos)
+
+
+def test_knocked_off_the_floor(fight):
+    one = fight.walker(1, 10)
+    one.cymunk_physics.body.position = -80, 300
+    fight.world.run(3)
+    assert one.position.x > 0
+
+
+def test_wake_up(fight):
+    """A body that doesn't move falls asleep, but it hears the goal"""
+    fight.wall((5, 9), (5, 11), (4, 10), (6, 10))
+    one = fight.walker(5, 10)
+    start = one.position.pos
+    fight.world.run(8)
+    assert one.path.lost and one.cymunk_physics.body.is_sleeping
+    fight.path.set_wall(*middle(4, 10), False)
+    fight.path.goal = middle(5, 10)
+    fight.path.goal = middle(4, 10)
+    fight.world.run(1)
+    assert one.position.pos != start
+
+
+def test_a_body_that_waits(fight):
+    one = fight.walker(5, 10, on=False)
+    one.cymunk_physics.body.velocity = 300, 0
+    fight.world.run(2)
+    x = one.position.x
+    fight.world.run(1)
+    assert one.position.x == pytest.approx(x, abs=1)
+
+
+def test_something_that_nothing_can_move(fight):
+    one = fight.walker(5, 10, mass=0)
+    fight.world.run(1)
+    assert one.position.pos == middle(5, 10)
+
+
+def test_no_body(fight):
+    fight.world.add(position=(50, 50), path={'speed': 10})
+    with pytest.raises(ValueError, match='no cymunk_physics'):
+        fight.world.run(.1)
+
+
+def test_grip_without_physics(garden):
+    quick, slow = garden.walker(1, 1), garden.walker(1, 18, grip=1)
+    garden.world.run(.3)
+    assert hypot(*quick.path.velocity) > 85
+    assert hypot(*slow.path.velocity) < 40

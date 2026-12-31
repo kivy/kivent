@@ -99,6 +99,7 @@ Give your things a `path`:
 | `speed` | How far it goes in a second. | You need this one. |
 | `radius` | How much space it needs, from its middle to its side. | About a third of a square |
 | `foot` | How far its feet are away from the middle of its picture. Below is minus. | `0` |
+| `grip` | How quickly it gets to its speed. 9 is quick, and 3 slides like on ice. | `9` |
 | `on` | `False`: it waits. | `True` |
 
 They keep their distance from each other, so they don't all stand on one spot.
@@ -153,7 +154,40 @@ Each one has its own walls, so tell both.
 | **Needs physics** | No | Yes |
 | **Good for** | Ghosts, zombies, soldiers | Space ships in open space |
 
-The path finder moves its things by itself. So don't give them `cymunk_physics` too: both would pull at them.
+## Zombies that you can knock away
+
+Do your zombies have [physics](cymunk.md), so that a bullet or a bang can knock them away? Then the path finder must not
+move them by itself, or both would pull at them. One line tells it to share:
+
+```yaml
+PathSystem:
+    id: path
+    gameworld: gameworld
+    zones: ['general']
+    square: 48
+    map_size: 1440, 960
+    physics_system: 'cymunk_physics'
+```
+
+Now Cymunk moves them, and the path finder only says how fast and which way. Everybody in this path finder needs
+`cymunk_physics` then.
+
+Knock one away like this:
+
+```python
+zombie.cymunk_physics.body.activate()
+zombie.cymunk_physics.body.velocity = 800, 0
+```
+
+It flies away first. Then it finds its feet again, and comes back. `grip` says how quickly: with 9 it stops soon, and
+with 3 it flies about three times as far.
+
+!!! warning "The walls need a body too"
+    `set_wall` only tells them which way to **walk**. A zombie that flies doesn't look at signs. So make a
+    [box with a mass of 0](cymunk.md) for each wall, or it flies right through.
+
+!!! tip "They get stuck at corners?"
+    Give the zombies and the walls a `friction` of 0, so they slide along.
 
 ## Is it fast?
 
@@ -165,6 +199,7 @@ of them for everything.
 | 100 walkers | 0.03 |
 | 1000 walkers | 0.7 |
 | 5000 walkers, all in one small garden | 18 |
+| 1000 walkers with physics, and the physics itself | 2 |
 | Writing all signs, 30 x 20 squares | 0.05 |
 | Writing all signs, 200 x 200 squares | 4.2 |
 

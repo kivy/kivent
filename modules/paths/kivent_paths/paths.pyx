@@ -68,6 +68,16 @@ cdef class PathComponent(MemComponent):
         (<PathStruct*>self.pointer).speed = value
 
     @property
+    def grip(self):
+        """float: How quickly it gets to its speed, and back to its way when
+        something knocks it away. 9 is quick, and 3 slides like on ice."""
+        return (<PathStruct*>self.pointer).grip
+
+    @grip.setter
+    def grip(self, float value):
+        (<PathStruct*>self.pointer).grip = value
+
+    @property
     def radius(self):
         """float: How much space it needs, from its middle to its side."""
         return (<PathStruct*>self.pointer).radius
@@ -274,7 +284,8 @@ cdef class PathSystem(StaticMemGameSystem):
     They go around walls, and they don't walk through each other. Use one
     system for each goal.
 
-    It writes the positions by itself, so its entities can't have physics.
+    It writes the positions by itself. If your entities have physics, set
+    **physics_system**.
     """
     system_id = StringProperty('path')
     """The name of this system."""
@@ -300,6 +311,11 @@ cdef class PathSystem(StaticMemGameSystem):
     None if they walk to a fixed place."""
     target_foot = NumericProperty(0.)
     """Where the target stands on the ground, seen from its position."""
+    physics_system = StringProperty(None, allownone=True)
+    """The name of the physics system, such as 'cymunk_physics', if everybody
+    here has physics. Then this system only changes how fast the bodies move,
+    and the physics does the rest: they bump into each other, and something can
+    knock them away. The walls need bodies too, or they fly through them."""
     near = NumericProperty(0.)
     """How far away from the goal they stop."""
     arrived = NumericProperty(0)
@@ -474,13 +490,13 @@ cdef class PathSystem(StaticMemGameSystem):
                        unsigned int entity_id, str zone, args):
         """
         Args:
-            args (dict): 'speed' is needed. 'radius', 'foot' and 'on' are
-            optional, see PathComponent. Without a radius, it takes a bit more
-            than half a **square**.
+            args (dict): 'speed' is needed. 'radius', 'foot', 'grip' and 'on'
+            are optional, see PathComponent. Without a radius, it takes a bit
+            more than half a **square**.
         """
         cdef PathStruct* data = <PathStruct*>(
             self.imz_components.memory_zone.get_pointer(component_index))
-        unknown = set(args) - {'speed', 'radius', 'foot', 'on'}
+        unknown = set(args) - {'speed', 'radius', 'foot', 'grip', 'on'}
         if unknown:
             raise ValueError(f'A path has no {sorted(unknown)}')
         cdef float speed = args['speed']
@@ -493,6 +509,7 @@ cdef class PathSystem(StaticMemGameSystem):
         data.entity_id = -1
         data.speed = speed
         data.radius = radius
+        data.grip = args.get('grip', 9.)
         data.foot = args.get('foot', 0.)
         data.on = args.get('on', True)
         data.entity_id = entity_id
@@ -511,6 +528,36 @@ cdef class PathSystem(StaticMemGameSystem):
             self.imz_components.memory_zone.get_pointer(component_index))
         memset(data, 0, sizeof(PathStruct))
         data.entity_id = -1
+
+    cdef int push_body(self, PathStruct* one, float want_x, float want_y,
+                       float dt) except -1:
+        """The physics moves this one. Changes how fast it goes, bit by bit, so
+        that it flies away first if something knocks it."""
+        cdef IndexedMemoryZone entities = self.gameworld.entities
+        cdef Entity entity = entities[one.entity_id]
+        cdef float turn = min(1., one.grip * dt)
+        cdef float x = one.x, y = one.y, far
+        if entity.get_component_index(self.physics_system) \
+                == <unsigned int>-1:
+            raise ValueError(f'Entity {one.entity_id} has a {self.system_id}, '
+                             f'but no {self.physics_system}')
+        body = getattr(entity, self.physics_system).body
+        if self.is_closed_at(x, y) and one.on and not one.arrived:
+            # It was knocked into a wall: back to the nearest open place
+            self.walls(one)
+            far = sqrtf((one.x - x) * (one.x - x) + (one.y - y) * (one.y - y))
+            if far > 0:
+                want_x = (one.x - x) / far * one.speed
+                want_y = (one.y - y) / far * one.speed
+        velocity = body.velocity
+        one.vx = velocity.x + (want_x - velocity.x) * turn
+        one.vy = velocity.y + (want_y - velocity.y) * turn
+        if body.is_sleeping:
+            if want_x == 0 and want_y == 0:
+                return 0
+            body.activate()
+        body.velocity = one.vx, one.vy
+        return 0
 
     cdef void stay_out(self, PathStruct* one, float x, float y,
                        float dt) noexcept:
@@ -606,13 +653,14 @@ cdef class PathSystem(StaticMemGameSystem):
         self.follow()
         cdef Signs signs = self.signs
         cdef float goal_x = self.goal[0], goal_y = self.goal[1]
-        cdef float stop = self.near, turn = min(1., 9 * dt)
+        cdef float stop = self.near, turn
         cdef float x, y, dx, dy, far, side_x, side_y, push, room
         cdef float[2] sign
         cdef PathStruct* one
         cdef PathStruct* other
         cdef PositionStruct2D* position
         cdef int i, j, k, column, row, here, arrived = 0
+        cdef bint has_physics = bool(self.physics_system)
         self.look()
         for i in range(count):
             one = <PathStruct*>data[i * width]
@@ -642,10 +690,19 @@ cdef class PathSystem(StaticMemGameSystem):
                     sign[0], sign[1] = dx / far * push, dy / far * push
                 else:
                     signs.read(x, y, sign)
+            if has_physics:
+                self.push_body(one, sign[0] * one.speed, sign[1] * one.speed,
+                               dt)
+                continue
+            turn = min(1., one.grip * dt)
             one.vx += (sign[0] * one.speed - one.vx) * turn
             one.vy += (sign[1] * one.speed - one.vy) * turn
             one.x += one.vx * dt
             one.y += one.vy * dt
+        self.arrived = arrived
+        if has_physics:
+            # The physics moves them, and lets them bump into each other
+            return
         # Who is on which square?
         memset(self.first, 255, signs.columns * signs.rows * sizeof(int))
         for i in range(count):
@@ -695,7 +752,6 @@ cdef class PathSystem(StaticMemGameSystem):
             position = <PositionStruct2D*>data[i * width + 1]
             self.stay_out(one, position.x, position.y + one.foot, dt)
             position.x, position.y = one.x, one.y - one.foot
-        self.arrived = arrived
 
 
 Factory.register('PathSystem', cls=PathSystem)

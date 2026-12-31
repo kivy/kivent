@@ -37,8 +37,11 @@ Then everything with a position can find its way:
 | `speed` | How far it goes in a second |
 | `radius` | How much space it needs |
 | `foot` | Where its feet are, seen from its position |
+| `grip` | How quickly it gets to its speed |
 | `on` | False lets it wait |
 
 The way is only looked for once for everybody, so a thousand walkers are no problem.
+
+If they have physics, write `physics_system: 'cymunk_physics'` into the kv file. Then something can knock them away.
 
 Try `examples/23_ghost_garden`.

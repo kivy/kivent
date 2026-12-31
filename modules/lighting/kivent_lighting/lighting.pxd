@@ -35,6 +35,8 @@ ctypedef struct BlockerStruct:
     float[MOST_POINTS * 2] points
     # How far the farthest corner is away
     float reach
+    # It belongs to a shadow, so it is not a wall
+    bint beam
 
 
 ctypedef struct ShadowStruct:
@@ -45,6 +47,8 @@ ctypedef struct ShadowStruct:
     bint knows_foot
     # How wide it is on the ground, where 1 is the whole picture
     float base
+    # The lamps throw a beam, and not the shape of the picture
+    bint beam
 
 
 # A light that was drawn in this frame
@@ -62,7 +66,7 @@ ctypedef struct Shine:
     float here
 
 
-# The components of the blockers and their positions
+# Everything that stops light: first the blocker, then its position
 ctypedef struct Walls:
     void** data
     unsigned int width
@@ -108,6 +112,9 @@ cdef class ShadowSystem(StaticMemGameSystem):
     cdef dict sheets
     cdef float* data
     cdef int space
+    cdef BlockerStruct* beams
+    cdef int beam_space
+    cdef int find_beams(self, set walls) except -1
     cdef int draw(self, Shine* shines, int count, night, Walls* walls,
                   seen) except -1
     cdef int make_space(self, int count) except -1
@@ -142,6 +149,10 @@ cdef class LightSystem(StaticMemGameSystem):
     # What was drawn last
     cdef object projection
     cdef float time
+    # The walls and beams of this frame
+    cdef void** stops
+    cdef int stop_space
+    cdef int find_walls(self, Walls* walls, ShadowSystem shadows) except -1
     # The lights that can be seen
     cdef Shine* shines
     cdef int space

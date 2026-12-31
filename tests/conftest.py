@@ -52,6 +52,9 @@ SYSTEMS = {
     'tile_map': 'MapSystem',
     'skeleton': 'SkeletonSystem',
     'renderer': 'Renderer',
+    'blocker': 'BlockerSystem',
+    'shadow': 'ShadowSystem',
+    'lit': 'LitSystem',
     'light': 'LightSystem',
     'camera': 'GameView',
 }

@@ -491,8 +491,27 @@ cdef class LightComponent(MemComponent):
         (<LightStruct*>self.pointer).height = value
 
 
+def _is_beam(kind):
+    """Checks the kind of a shadow"""
+    if kind not in ('shape', 'beam'):
+        raise ValueError(f"The kind of a shadow is 'shape' or 'beam', "
+                         f"not {kind!r}")
+    return kind == 'beam'
+
+
 cdef class ShadowComponent(MemComponent):
-    """The shadow of one entity. It has the shape of its picture."""
+    """The shadow of one entity."""
+
+    @property
+    def kind(self):
+        """str: 'shape' is a shadow that looks like the picture. 'beam' is a
+        shadow like behind a pillar: a dark beam that is as long as the light
+        reaches. The sun always makes a 'shape'."""
+        return 'beam' if (<ShadowStruct*>self.pointer).beam else 'shape'
+
+    @kind.setter
+    def kind(self, value):
+        (<ShadowStruct*>self.pointer).beam = _is_beam(value)
 
     @property
     def entity_id(self):
@@ -577,7 +596,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
 
     def __cinit__(self, **kwargs):
         self.data = NULL
-        self.space = 0
+        self.beams = NULL
+        self.space = self.beam_space = 0
 
     def __init__(self, **kwargs):
         self.meshes = {}
@@ -595,23 +615,25 @@ cdef class ShadowSystem(StaticMemGameSystem):
 
     def __dealloc__(self):
         PyMem_Free(self.data)
+        PyMem_Free(self.beams)
 
     def init_component(self, unsigned int component_index,
                        unsigned int entity_id, str zone, args):
         """
         Args:
-            args (dict): 'foot', 'base' and 'on' are optional, see
+            args (dict): 'kind', 'foot', 'base' and 'on' are optional, see
             ShadowComponent.
         """
         cdef ShadowStruct* data = <ShadowStruct*>(
             self.imz_components.memory_zone.get_pointer(component_index))
-        unknown = set(args) - {'foot', 'base', 'on'}
+        unknown = set(args) - {'kind', 'foot', 'base', 'on'}
         if unknown:
             raise ValueError(f'A shadow has no {sorted(unknown)}')
         foot = args.get('foot')
         data.foot = 0 if foot is None else foot
         data.knows_foot = foot is not None
         data.base = args.get('base', 1.)
+        data.beam = _is_beam(args.get('kind', 'shape'))
         data.on = bool(args.get('on', True))
         data.entity_id = entity_id
         self.entity_components.add_entity(entity_id, zone)
@@ -642,6 +664,64 @@ cdef class ShadowSystem(StaticMemGameSystem):
         self.data = data
         self.space = count
         return 0
+
+    cdef int find_beams(self, set walls) except -1:
+        """Makes a small blocker at the feet of each thing with a beam. A wall
+        has its own one already. Returns how many there are."""
+        cdef void** components = <void**>(
+            self.entity_components.memory_block.data)
+        cdef unsigned int width = self.entity_components.count
+        cdef unsigned int things = self.entity_components.memory_block.count
+        cdef unsigned int i
+        cdef int found = 0, k
+        cdef ShadowStruct* data
+        cdef RenderStruct* render
+        cdef BlockerStruct* beam
+        cdef float[CORNERS][4] corner
+        cdef float[4] borders
+        cdef float foot, top, left, right, middle, half
+        for i in range(things):
+            data = <ShadowStruct*>components[i * width]
+            if (data == NULL or not data.beam or not data.on
+                    or data.entity_id in walls):
+                continue
+            render = <RenderStruct*>components[i * width + 2]
+            if (not render.render or render.model == NULL
+                    or (<VertexModel>render.model)._vertex_count != CORNERS):
+                continue
+            if found == self.beam_space:
+                beam = <BlockerStruct*>PyMem_Realloc(
+                    self.beams,
+                    (2 * self.beam_space + 16) * sizeof(BlockerStruct))
+                if beam == NULL:
+                    raise MemoryError()
+                self.beams = beam
+                self.beam_space = 2 * self.beam_space + 16
+            read_corners(<VertexModel>render.model, corner, borders, &foot,
+                         &top)
+            if data.knows_foot:
+                foot = data.foot
+            left = right = corner[0][0]
+            for k in range(1, CORNERS):
+                left = min(left, corner[k][0])
+                right = max(right, corner[k][0])
+            # A picture has some room at its sides
+            middle = (left + right) / 2
+            half = .35 * data.base * (right - left)
+            left, right = middle - half, middle + half
+            top = foot + .7 * half
+            beam = self.beams + found
+            beam.entity_id = data.entity_id
+            beam.on = beam.beam = True
+            beam.count = 4
+            beam.points[0], beam.points[1] = left, foot
+            beam.points[2], beam.points[3] = right, foot
+            beam.points[4], beam.points[5] = right, top
+            beam.points[6], beam.points[7] = left, top
+            beam.reach = (max(fabs(left), fabs(right))
+                          + max(fabs(foot), fabs(top)))
+            found += 1
+        return found
 
     cdef object sheet_of(self, unsigned int texkey):
         """The number of the texture that this picture is a part of"""
@@ -696,7 +776,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 has_sun = True
                 sun_x, sun_y = sun_x / far, sun_y / far
         for i in range(walls.count):
-            if walls.data[i * walls.width] != NULL:
+            if not (<BlockerStruct*>walls.data[i * walls.width]).beam:
                 walled.add(
                     (<BlockerStruct*>walls.data[i * walls.width]).entity_id)
         for j in range(count):
@@ -737,7 +817,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     part = brightness(shines + j, x, y)
                     # Behind a wall, there is nothing to throw a shadow
                     if part > 0 and shines[j].shadows and walls.count:
-                        part *= 1 - covered(walls, shines + j, x, y)
+                        part *= 1 - covered(walls, shines + j, x, y,
+                                            data.entity_id)
                     shines[j].here = part
                     for k in range(3):
                         total[k] += part * shines[j].color[k]
@@ -757,8 +838,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
                     places.setdefault(self.sheet_of(render.texkey),
                                       []).append(drawn)
                     drawn += 1
-                # Its blocker already stops the lamps
-                if is_wall:
+                # Its blocker or its beam already stops the lamps
+                if is_wall or data.beam:
                     continue
                 for j in range(count):
                     shine = shines + j
@@ -1055,7 +1136,8 @@ cdef class LitSystem(StaticMemGameSystem):
                     if part <= 0:
                         continue
                     if shines[j].shadows and walls.count:
-                        part *= 1 - covered(walls, shines + j, x, y)
+                        part *= 1 - covered(walls, shines + j, x, y,
+                                            data.entity_id)
                     # The light is higher on the screen, so it is behind
                     behind = (shines[j].y - y) / (.4 * shines[j].radius)
                     if behind > 0 and shines[j].entity_id != data.entity_id:
@@ -1219,7 +1301,8 @@ cdef class LightSystem(StaticMemGameSystem):
 
     def __cinit__(self, **kwargs):
         self.shines = NULL
-        self.space = 0
+        self.stops = NULL
+        self.space = self.stop_space = 0
 
     def __init__(self, **kwargs):
         self.projection = None
@@ -1256,6 +1339,7 @@ cdef class LightSystem(StaticMemGameSystem):
 
     def __dealloc__(self):
         PyMem_Free(self.shines)
+        PyMem_Free(self.stops)
 
     def _picture_size(self):
         return [max(1, round(side * self.detail)) for side in Window.size]
@@ -1348,6 +1432,54 @@ cdef class LightSystem(StaticMemGameSystem):
         memset(data, 0, sizeof(LightStruct))
         data.entity_id = -1
 
+    cdef int find_walls(self, Walls* walls, ShadowSystem shadows) except -1:
+        """Finds everything that stops light: blockers, and beams"""
+        cdef BlockerSystem blockers = self._system(self.blocker_system)
+        cdef void** components = NULL
+        cdef void** stops
+        cdef BlockerStruct* data
+        cdef unsigned int width = 0, count = 0, i
+        cdef int beams = 0, found = 0, k
+        cdef set own = set()
+        if blockers is not None:
+            components = <void**>blockers.entity_components.memory_block.data
+            width = blockers.entity_components.count
+            count = blockers.entity_components.memory_block.count
+        if shadows is not None:
+            for i in range(count):
+                if (components[i * width] != NULL and
+                        (<BlockerStruct*>components[i * width]).on):
+                    own.add((<BlockerStruct*>components[i * width]).entity_id)
+            beams = shadows.find_beams(own)
+        if <int>count + beams > self.stop_space:
+            stops = <void**>PyMem_Realloc(
+                self.stops, 2 * (count + beams) * sizeof(void*))
+            if stops == NULL:
+                raise MemoryError()
+            self.stops = stops
+            self.stop_space = count + beams
+        for i in range(count):
+            data = <BlockerStruct*>components[i * width]
+            if data != NULL and data.on:
+                self.stops[2 * found] = data
+                self.stops[2 * found + 1] = components[i * width + 1]
+                found += 1
+        if beams:
+            components = <void**>shadows.entity_components.memory_block.data
+            width = shadows.entity_components.count
+            k = 0
+            for i in range(shadows.entity_components.memory_block.count):
+                # They are in the same order
+                if (k < beams and components[i * width] != NULL
+                        and (<ShadowStruct*>components[i * width]).entity_id
+                        == shadows.beams[k].entity_id):
+                    self.stops[2 * found] = &shadows.beams[k]
+                    self.stops[2 * found + 1] = components[i * width + 1]
+                    found += 1
+                    k += 1
+        walls.data, walls.width, walls.count = self.stops, 2, found
+        return 0
+
     cdef int make_space(self, int count) except -1:
         """Makes sure that this many lights can be seen"""
         if count <= self.space:
@@ -1381,7 +1513,6 @@ cdef class LightSystem(StaticMemGameSystem):
         cdef Walls walls = Walls(NULL, 0, 0)
         cdef Shine* shine
         cdef LightMesh mesh = self.light_mesh, glow_mesh = self.glow_mesh
-        cdef BlockerSystem blockers = self._system(self.blocker_system)
         cdef ShadowSystem shadows = self._system(self.shadow_system)
         cdef LitSystem lit = self._system(self.lit_system)
         cdef int lights = 0, glows = 0
@@ -1393,10 +1524,7 @@ cdef class LightSystem(StaticMemGameSystem):
         cdef float night = 1. - max(self.darkness[:3])
         night = min(1., max(0., night))
         self.time += dt
-        if blockers is not None:
-            walls.data = <void**>blockers.entity_components.memory_block.data
-            walls.width = blockers.entity_components.count
-            walls.count = blockers.entity_components.memory_block.count
+        self.find_walls(&walls, shadows)
         self.make_space(self.get_active_component_count())
         left, bottom, right, top = self._seen()
         mesh.start()
@@ -1509,7 +1637,8 @@ cdef int add_sides(LightMesh mesh, Walls* walls, Shine* shine) except -1:
     cdef float* corner
     for i in range(walls.count):
         data = <BlockerStruct*>walls.data[i * walls.width]
-        if data == NULL or not data.on:
+        # Someone with a lamp doesn't stop the own light
+        if data.beam and data.entity_id == shine.entity_id:
             continue
         position = <PositionStruct2D*>walls.data[i * walls.width + 1]
         far_x, far_y = position.x - shine.x, position.y - shine.y
@@ -1572,9 +1701,9 @@ cdef float lamp_part(float ex, float ey, float x, float y, float far,
 
 
 cdef float covered(Walls* walls, Shine* shine, float to_x,
-                   float to_y) noexcept nogil:
+                   float to_y, unsigned int entity_id) noexcept nogil:
     """How much of a lamp is covered at this place, from 0 to 1. The same as
-    in LIGHT_FRAGMENT."""
+    in LIGHT_FRAGMENT, but nothing is in its own shadow."""
     cdef unsigned int i
     cdef int side, after
     cdef BlockerStruct* data
@@ -1590,7 +1719,8 @@ cdef float covered(Walls* walls, Shine* shine, float to_x,
         return 0
     for i in range(walls.count):
         data = <BlockerStruct*>walls.data[i * walls.width]
-        if data == NULL or not data.on:
+        if (data.entity_id == entity_id
+                or (data.beam and data.entity_id == shine.entity_id)):
             continue
         position = <PositionStruct2D*>walls.data[i * walls.width + 1]
         if (position.x + data.reach < left or position.x - data.reach > right

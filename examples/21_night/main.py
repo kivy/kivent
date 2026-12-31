@@ -31,7 +31,7 @@ FIREFLY = {'radius': 26, 'color': (255, 240, 120), 'strength': 1.2,
 SHADOWS = {
     'tree1': {'foot': -56, 'base': .15}, 'tree2': {'foot': -56, 'base': .15},
     'bush': {'foot': -18, 'base': .6}, 'stone': {'foot': -14, 'base': .8},
-    'down1': {'foot': -44}, 'wall': {}}
+    'down1': {'foot': -44, 'base': .5}, 'wall': {}}
 
 # Two pieces of an old wall, with a gate between them
 WALLS = ((830, 880), (1090, 880))

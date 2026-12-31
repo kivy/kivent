@@ -6,11 +6,16 @@ Night and lights.
 - **LightSystem**: Makes the game dark, and every light brightens the place
   around it.
 - **LightComponent**: The light of one entity, for example a torch.
+- **BlockerSystem**: Knows what stops light, for example a tree or a wall.
+- **BlockerComponent**: The shape of one entity that stops light.
 
 How it works: all lights are drawn into a small hidden picture that is filled
 with the color of the night. This picture is laid over the game, and the colors
 of both are multiplied. So a white place in it leaves the game as it is, and a
 dark place makes it dark.
+
+A light without shadows is a square. A light with shadows is cut into
+triangles, like a cake: each of them ends at the first thing that is in the way.
 """
 from array import array
 
@@ -26,7 +31,8 @@ from kivy.graphics.transformation import Matrix
 from kivy.properties import (
     BooleanProperty, ListProperty, NumericProperty, ObjectProperty,
     StringProperty)
-from libc.math cimport sinf
+from libc.math cimport atan2, cos, fabs, sin, sinf
+from libc.stdlib cimport qsort
 from libc.string cimport memset
 
 from kivent_core.memory_handlers.zone cimport MemoryZone
@@ -40,6 +46,10 @@ cdef enum:
     CORNERS = 4
     # The graphics card counts the corners with 16 bits
     MOST_LIGHTS = 16383
+    MOST_TRIANGLES = 21845
+    # What one light can look at
+    MOST_EDGES = 512
+    MOST_ANGLES = 2048
 
 LIGHT_FORMAT = [
     (b'vPosition', 2, 'float'), (b'vPlace', 2, 'float'),
@@ -100,8 +110,9 @@ def _light_context():
     with context:
         Callback(_add)
         mesh = Mesh(fmt=LIGHT_FORMAT, mode='triangles')
+        shadow_mesh = Mesh(fmt=LIGHT_FORMAT, mode='triangles')
         Callback(_normal)
-    return context, mesh
+    return context, mesh, shadow_mesh
 
 
 cdef float unsteady(float time, unsigned int entity_id) noexcept nogil:
@@ -190,6 +201,126 @@ cdef class LightComponent(MemComponent):
         (<LightStruct*>self.pointer).on = bool(value)
 
 
+    @property
+    def shadows(self):
+        """bool: True if things with a blocker stop this light."""
+        return bool((<LightStruct*>self.pointer).shadows)
+
+    @shadows.setter
+    def shadows(self, value):
+        (<LightStruct*>self.pointer).shadows = bool(value)
+
+
+cdef class BlockerComponent(MemComponent):
+    """What stops light at one entity."""
+
+    @property
+    def entity_id(self):
+        """unsigned int: The entity, or <unsigned int>-1 if not in use."""
+        return (<BlockerStruct*>self.pointer).entity_id
+
+    @property
+    def points(self):
+        """list: The corners, seen from the position of the entity. You can
+        set new ones, for example when a door opens."""
+        cdef BlockerStruct* data = <BlockerStruct*>self.pointer
+        return [(data.points[2 * i], data.points[2 * i + 1])
+                for i in range(data.count)]
+
+    @points.setter
+    def points(self, value):
+        write_points(<BlockerStruct*>self.pointer, value)
+
+    @property
+    def on(self):
+        """bool: False lets the light through."""
+        return bool((<BlockerStruct*>self.pointer).on)
+
+    @on.setter
+    def on(self, value):
+        (<BlockerStruct*>self.pointer).on = bool(value)
+
+
+cdef int write_points(BlockerStruct* data, points) except -1:
+    """Saves the corners, always against the clock"""
+    points = [(float(x), float(y)) for x, y in points]
+    if not 3 <= len(points) <= MOST_POINTS:
+        raise ValueError(f'A blocker has 3 to {MOST_POINTS} corners, '
+                         f'not {len(points)}')
+    # Twice the area. It is negative if they go around with the clock.
+    if sum(points[i - 1][0] * y - x * points[i - 1][1]
+           for i, (x, y) in enumerate(points)) < 0:
+        points.reverse()
+    cdef int i
+    data.count = len(points)
+    data.reach = max((x * x + y * y) ** .5 for x, y in points)
+    for i in range(data.count):
+        data.points[2 * i], data.points[2 * i + 1] = points[i]
+    return 0
+
+
+cdef class BlockerSystem(StaticMemGameSystem):
+    """
+    Processing Depends On: BlockerSystem, PositionSystem2D
+
+    Knows what stops light. It draws nothing. LightSystem asks it for every
+    light that has shadows.
+    """
+    system_id = StringProperty('blocker')
+    """The name of this system."""
+    processor = BooleanProperty(True)
+    """It keeps its own list of components, together with the positions."""
+    system_names = ListProperty(['blocker', 'position'])
+    """The components it works with. Keep this order."""
+    type_size = NumericProperty(sizeof(BlockerStruct))
+    """Bytes for each component."""
+    component_type = ObjectProperty(BlockerComponent)
+    """The class of the components."""
+
+    def init_component(self, unsigned int component_index,
+                       unsigned int entity_id, str zone, args):
+        """
+        Args:
+            args (dict): The shape: 'width' and 'height' for a box, 'radius'
+            for a circle, or 'points' for your own corners. 'offset' and 'on'
+            are optional.
+        """
+        cdef BlockerStruct* data = <BlockerStruct*>(
+            self.imz_components.memory_zone.get_pointer(component_index))
+        shape = set(args) - {'offset', 'on'}
+        x, y = args.get('offset', (0, 0))
+        if shape == {'width', 'height'}:
+            w, h = args['width'] / 2, args['height'] / 2
+            points = [(-w, -h), (w, -h), (w, h), (-w, h)]
+        elif shape == {'radius'}:
+            points = [(args['radius'] * cos(turn * .5235987755982988),
+                       args['radius'] * sin(turn * .5235987755982988))
+                      for turn in range(12)]
+        elif shape == {'points'}:
+            points = args['points']
+        else:
+            raise ValueError("A blocker needs 'width' and 'height', or "
+                             f"'radius', or 'points', not {sorted(shape)}")
+        write_points(data, [(px + x, py + y) for px, py in points])
+        data.on = bool(args.get('on', True))
+        data.entity_id = entity_id
+        self.entity_components.add_entity(entity_id, zone)
+
+    def remove_component(self, unsigned int component_index):
+        """Removes the blocker of an entity."""
+        cdef BlockerStruct* data = <BlockerStruct*>(
+            self.imz_components.memory_zone.get_pointer(component_index))
+        self.entity_components.remove_entity(data.entity_id)
+        super().remove_component(component_index)
+
+    def clear_component(self, unsigned int component_index):
+        """Resets the component, so that the next entity can use it."""
+        cdef BlockerStruct* data = <BlockerStruct*>(
+            self.imz_components.memory_zone.get_pointer(component_index))
+        memset(data, 0, sizeof(BlockerStruct))
+        data.entity_id = -1
+
+
 cdef class LightSystem(StaticMemGameSystem):
     """
     Processing Depends On: LightSystem, PositionSystem2D
@@ -216,12 +347,15 @@ cdef class LightSystem(StaticMemGameSystem):
     detail = NumericProperty(.5)
     """Size of the hidden picture, where 1 is as big as the window. Lights are
     soft, so a small one looks the same and is faster."""
+    blocker_system = StringProperty('blocker')
+    """The name of the BlockerSystem. Only lights with shadows need it."""
     visible_lights = NumericProperty(0)
     """How many lights were on the screen in the last frame."""
 
     def __cinit__(self, **kwargs):
         self.light_data = self.glow_data = NULL
-        self.space = 0
+        self.shadow_data = self.shadow_glow_data = NULL
+        self.space = self.shadow_space = 0
 
     def __init__(self, **kwargs):
         self.projection = None
@@ -230,8 +364,8 @@ cdef class LightSystem(StaticMemGameSystem):
                                     use_parent_modelview=False)
         self.canvas['projection_mat'] = Matrix()
         self.canvas['modelview_mat'] = Matrix()
-        self.lights, self.light_mesh = _light_context()
-        self.glows, self.glow_mesh = _light_context()
+        self.lights, self.light_mesh, self.shadow_mesh = _light_context()
+        self.glows, self.glow_mesh, self.shadow_glow_mesh = _light_context()
         super().__init__(**kwargs)
         with self.canvas:
             # The camera can still move after our update
@@ -252,6 +386,8 @@ cdef class LightSystem(StaticMemGameSystem):
     def __dealloc__(self):
         PyMem_Free(self.light_data)
         PyMem_Free(self.glow_data)
+        PyMem_Free(self.shadow_data)
+        PyMem_Free(self.shadow_glow_data)
 
     def _picture_size(self):
         return [max(1, round(side * self.detail)) for side in Window.size]
@@ -286,14 +422,19 @@ cdef class LightSystem(StaticMemGameSystem):
         """
         Args:
             args (dict): 'radius' is needed. 'color', 'strength', 'glow',
-            'flicker', 'offset' and 'on' are optional, see LightComponent.
+            'flicker', 'offset', 'on' and 'shadows' are optional, see
+            LightComponent.
         """
         cdef LightStruct* data = <LightStruct*>(
             self.imz_components.memory_zone.get_pointer(component_index))
         unknown = set(args) - {'radius', 'color', 'strength', 'glow',
-                               'flicker', 'offset', 'on'}
+                               'flicker', 'offset', 'on', 'shadows'}
         if unknown:
             raise ValueError(f'A light has no {sorted(unknown)}')
+        if args.get('shadows') and self._blockers() is None:
+            raise ValueError(
+                "A light with shadows needs a BlockerSystem with the name "
+                f"'{self.blocker_system}'")
         cdef float radius = args['radius'], strength = args.get('strength', 1.)
         cdef float glow = args.get('glow', 0.), flicker = args.get('flicker', 0.)
         cdef float x, y, red, green, blue
@@ -309,8 +450,17 @@ cdef class LightSystem(StaticMemGameSystem):
         data.color[1] = green / 255.
         data.color[2] = blue / 255.
         data.on = bool(args.get('on', True))
+        data.shadows = bool(args.get('shadows', False))
         data.entity_id = entity_id
         self.entity_components.add_entity(entity_id, zone)
+
+    def _blockers(self):
+        """The BlockerSystem, or None"""
+        manager = self.gameworld.system_manager
+        try:
+            return manager[self.blocker_system]
+        except (KeyError, IndexError):
+            return None
 
     def remove_component(self, unsigned int component_index):
         """Removes the light of an entity."""
@@ -342,6 +492,23 @@ cdef class LightSystem(StaticMemGameSystem):
         self.space = count
         return 0
 
+    cdef int make_shadow_space(self, int triangles) except -1:
+        """Makes sure that this many triangles can be drawn"""
+        if triangles <= self.shadow_space:
+            return 0
+        triangles = max(triangles, 2 * self.shadow_space)
+        cdef size_t size = triangles * 3 * FLOATS * sizeof(float)
+        cdef float* data = <float*>PyMem_Realloc(self.shadow_data, size)
+        if data == NULL:
+            raise MemoryError()
+        self.shadow_data = data
+        data = <float*>PyMem_Realloc(self.shadow_glow_data, size)
+        if data == NULL:
+            raise MemoryError()
+        self.shadow_glow_data = data
+        self.shadow_space = triangles
+        return 0
+
     def _update(self, dt):
         # Once in every frame is enough, like the renderers do it
         self.update(dt)
@@ -360,7 +527,17 @@ cdef class LightSystem(StaticMemGameSystem):
         cdef unsigned int i
         cdef LightStruct* data
         cdef PositionStruct2D* position
-        cdef int lights = 0, glows = 0
+        cdef int lights = 0, glows = 0, shadow_lights = 0
+        cdef int triangles = 0, glow_triangles = 0, edges, angles, added
+        cdef Edge[MOST_EDGES] edge
+        cdef double[MOST_ANGLES] angle
+        cdef void** blocker_data = NULL
+        cdef unsigned int blocker_width = 0, blocker_count = 0
+        cdef BlockerSystem blockers = self._blockers()
+        if blockers is not None:
+            blocker_data = <void**>blockers.entity_components.memory_block.data
+            blocker_width = blockers.entity_components.count
+            blocker_count = blockers.entity_components.memory_block.count
         cdef float x, y, radius, strength, wild
         cdef float left, bottom, right, top
         # By day, nobody sees the air shine
@@ -387,6 +564,28 @@ cdef class LightSystem(StaticMemGameSystem):
                     or x - radius > right or y + radius < bottom
                     or y - radius > top):
                 continue
+            if data.shadows and blocker_data != NULL:
+                edges = find_edges(blocker_data, blocker_width, blocker_count,
+                                   x, y, radius, edge)
+                # Without anything near, it is a light like all others
+                if edges > 0:
+                    angles = find_angles(edge, &edges, angle)
+                    if triangles + angles <= MOST_TRIANGLES:
+                        self.make_shadow_space(triangles + angles)
+                        added = write_cake(
+                            self.shadow_data + triangles * 3 * FLOATS, edge,
+                            edges, angle, angles, x, y, radius, strength,
+                            data.color)
+                        triangles += added
+                        shadow_lights += 1
+                        if data.glow > 0 and night > 0:
+                            write_cake(
+                                self.shadow_glow_data
+                                + glow_triangles * 3 * FLOATS, edge, edges,
+                                angle, angles, x, y, radius,
+                                strength * data.glow * night, data.color)
+                            glow_triangles += added
+                        continue
             if lights == self.space:
                 break
             write_light(self.light_data + lights * CORNERS * FLOATS, x, y,
@@ -398,7 +597,10 @@ cdef class LightSystem(StaticMemGameSystem):
                 glows += 1
         show(self.light_mesh, self.light_data, lights)
         show(self.glow_mesh, self.glow_data, glows)
-        self.visible_lights = lights
+        show_triangles(self.shadow_mesh, self.shadow_data, triangles)
+        show_triangles(self.shadow_glow_mesh, self.shadow_glow_data,
+                       glow_triangles)
+        self.visible_lights = lights + shadow_lights
 
     def _seen(self):
         """The part of the game that is on the screen: left, bottom, right,
@@ -433,6 +635,208 @@ cdef void write_light(float* corner, float x, float y, float radius,
         corner += FLOATS
 
 
+# One side of a blocker. All places are seen from the light, and 1 is as far as
+# it reaches.
+ctypedef struct Edge:
+    double ax
+    double ay
+    double bx
+    double by
+
+
+cdef bint is_inside(BlockerStruct* data, float x, float y) noexcept nogil:
+    """If the light is in the middle of the blocker"""
+    cdef int i, j = data.count - 1
+    cdef float ax, ay, bx, by
+    cdef bint inside = False
+    for i in range(data.count):
+        ax, ay = data.points[2 * i], data.points[2 * i + 1]
+        bx, by = data.points[2 * j], data.points[2 * j + 1]
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            inside = not inside
+        j = i
+    return inside
+
+
+cdef bint cut(Edge* edge) noexcept nogil:
+    """Cuts off what is outside the square of the light. False if nothing is
+    left"""
+    cdef double dx = edge.bx - edge.ax, dy = edge.by - edge.ay
+    cdef double start = 0, end = 1, step, room, part
+    cdef int side
+    for side in range(4):
+        if side == 0:
+            step, room = -dx, edge.ax + 1
+        elif side == 1:
+            step, room = dx, 1 - edge.ax
+        elif side == 2:
+            step, room = -dy, edge.ay + 1
+        else:
+            step, room = dy, 1 - edge.ay
+        if step == 0:
+            if room < 0:
+                return False
+            continue
+        part = room / step
+        if step < 0:
+            start = max(start, part)
+        else:
+            end = min(end, part)
+    if start >= end:
+        return False
+    edge.bx, edge.by = edge.ax + dx * end, edge.ay + dy * end
+    edge.ax, edge.ay = edge.ax + dx * start, edge.ay + dy * start
+    return True
+
+
+cdef int find_edges(void** components, unsigned int width, unsigned int count,
+                    float x, float y, float radius, Edge* edges) noexcept nogil:
+    """The sides that stop this light. Only the sides at the back count, so a
+    thing itself is bright, and its shadow starts behind it. A light that is
+    inside a blocker, such as a lamp in its post, is not stopped by it."""
+    cdef unsigned int i
+    cdef int side, after, found = 0
+    cdef BlockerStruct* data
+    cdef PositionStruct2D* position
+    cdef float far_x, far_y, reach
+    cdef Edge* edge
+    for i in range(count):
+        data = <BlockerStruct*>components[i * width]
+        if data == NULL or not data.on:
+            continue
+        position = <PositionStruct2D*>components[i * width + 1]
+        far_x, far_y = position.x - x, position.y - y
+        reach = radius + data.reach
+        if (fabs(far_x) > reach or fabs(far_y) > reach
+                or is_inside(data, -far_x, -far_y)):
+            continue
+        for side in range(data.count):
+            # Four places stay free for the border
+            if found == MOST_EDGES - 4:
+                return found
+            after = side + 1 if side + 1 < data.count else 0
+            edge = edges + found
+            edge.ax = (far_x + data.points[2 * side]) / radius
+            edge.ay = (far_y + data.points[2 * side + 1]) / radius
+            edge.bx = (far_x + data.points[2 * after]) / radius
+            edge.by = (far_y + data.points[2 * after + 1]) / radius
+            # The light sees the inner side of it
+            if edge.ax * edge.by - edge.ay * edge.bx > 1e-9 and cut(edge):
+                found += 1
+    return found
+
+
+cdef int smaller(const void* a, const void* b) noexcept nogil:
+    cdef double first = (<double*>a)[0], second = (<double*>b)[0]
+    return (first > second) - (first < second)
+
+
+cdef int find_angles(Edge* edges, int* count, double* angles) noexcept nogil:
+    """The directions in which something begins, ends or crosses, in order. It
+    adds the border of the light to the sides."""
+    cdef int i, j, found = 0, blocking = count[0]
+    cdef double ex, ey, fx, fy, across, s, t
+    cdef Edge* a
+    cdef Edge* b
+    cdef double* corner = [-1, -1, 1, -1, 1, 1, -1, 1, -1, -1]
+    for i in range(4):
+        a = edges + blocking + i
+        a.ax, a.ay = corner[2 * i], corner[2 * i + 1]
+        a.bx, a.by = corner[2 * i + 2], corner[2 * i + 3]
+        angles[found] = atan2(a.ay, a.ax)
+        found += 1
+    for i in range(blocking):
+        a = edges + i
+        angles[found] = atan2(a.ay, a.ax)
+        angles[found + 1] = atan2(a.by, a.bx)
+        found += 2
+    # Two things can stand in each other
+    for i in range(blocking):
+        a = edges + i
+        ex, ey = a.bx - a.ax, a.by - a.ay
+        for j in range(i + 1, blocking):
+            b = edges + j
+            fx, fy = b.bx - b.ax, b.by - b.ay
+            across = ex * fy - ey * fx
+            if across == 0:
+                continue
+            s = ((b.ax - a.ax) * fy - (b.ay - a.ay) * fx) / across
+            t = ((b.ax - a.ax) * ey - (b.ay - a.ay) * ex) / across
+            if 0 < s < 1 and 0 < t < 1 and found < MOST_ANGLES:
+                angles[found] = atan2(a.ay + s * ey, a.ax + s * ex)
+                found += 1
+    qsort(angles, found, sizeof(double), smaller)
+    count[0] = blocking + 4
+    return found
+
+
+cdef void place_on(Edge* edge, double turn, double* x, double* y) noexcept nogil:
+    """Where a ray meets this side"""
+    cdef double dx = cos(turn), dy = sin(turn)
+    cdef double ex = edge.bx - edge.ax, ey = edge.by - edge.ay
+    cdef double across = dx * ey - dy * ex, part = 0
+    if across != 0:
+        part = min(1., max(0., (edge.ax * dy - edge.ay * dx) / across))
+    x[0], y[0] = edge.ax + part * ex, edge.ay + part * ey
+
+
+cdef int write_cake(float* corner, Edge* edges, int count, double* angles,
+                    int angle_count, float x, float y, float radius,
+                    float strength, float* color) noexcept nogil:
+    """Between two directions, the nearest side is always the same. So each
+    piece is a triangle. Returns how many there are."""
+    cdef int i, j, k, nearest, written = 0
+    cdef double start, end, dx, dy, ex, ey, across, part, far, best
+    cdef double[6] places
+    cdef Edge* edge
+    for i in range(angle_count):
+        start = angles[i]
+        end = (angles[i + 1] if i + 1 < angle_count
+               else angles[0] + 6.283185307179586)
+        if end - start < 1e-7:
+            continue
+        dx, dy = cos((start + end) / 2), sin((start + end) / 2)
+        nearest, best = -1, 1e9
+        for j in range(count):
+            edge = edges + j
+            ex, ey = edge.bx - edge.ax, edge.by - edge.ay
+            across = dx * ey - dy * ex
+            if across == 0:
+                continue
+            part = (edge.ax * dy - edge.ay * dx) / across
+            far = (edge.ax * ey - edge.ay * ex) / across
+            if -1e-9 <= part <= 1 + 1e-9 and 0 < far < best:
+                nearest, best = j, far
+        if nearest < 0:
+            continue
+        places[0] = places[1] = 0
+        place_on(edges + nearest, start, &places[2], &places[3])
+        place_on(edges + nearest, end, &places[4], &places[5])
+        for k in range(3):
+            corner[0] = x + places[2 * k] * radius
+            corner[1] = y + places[2 * k + 1] * radius
+            corner[2] = places[2 * k]
+            corner[3] = places[2 * k + 1]
+            corner[4] = color[0] * strength
+            corner[5] = color[1] * strength
+            corner[6] = color[2] * strength
+            corner += FLOATS
+        written += 1
+    return written
+
+
+cdef show_triangles(mesh, float* data, int count):
+    """Gives the triangles to the graphics card"""
+    if count == 0:
+        if mesh.indices:
+            mesh.indices = []
+            mesh.vertices = []
+        return
+    mesh.vertices = <float[:count * 3 * FLOATS]>data
+    if len(mesh.indices) != count * 3:
+        mesh.indices = array('H', range(count * 3))
+
+
 cdef show(mesh, float* data, int count):
     """Gives the corners to the graphics card"""
     if count == 0:
@@ -448,3 +852,4 @@ cdef show(mesh, float* data, int count):
 
 
 Factory.register('LightSystem', cls=LightSystem)
+Factory.register('BlockerSystem', cls=BlockerSystem)

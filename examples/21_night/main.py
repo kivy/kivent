@@ -19,11 +19,16 @@ NIGHT = (.07, .08, .2)
 DAY = (1, 1, 1)
 
 LANTERN = {'radius': 260, 'color': (255, 190, 110), 'strength': 1.3,
-           'flicker': .12, 'glow': .1}
+           'flicker': .12, 'glow': .1, 'shadows': True}
 GHOST_LIGHT = {'radius': 120, 'color': (150, 255, 190), 'strength': .8,
-               'flicker': .3, 'glow': .12}
+               'flicker': .3, 'glow': .12, 'shadows': True}
 FIREFLY = {'radius': 26, 'color': (255, 240, 120), 'strength': 1.2,
            'flicker': .9, 'glow': 1}
+
+BLOCKERS = {
+    'tree1': {'width': 30, 'height': 14, 'offset': (0, -52)},
+    'tree2': {'width': 24, 'height': 14, 'offset': (0, -52)},
+    'stone': {'radius': 13, 'offset': (0, -4)}}
 
 
 class Walker(GameSystem):
@@ -42,7 +47,7 @@ class Night(Widget):
         self.gameworld = self.ids.gameworld
         self.gameworld.init_gameworld(
             ['position', 'animation', 'walker', 'camera', 'ground',
-             'renderer', 'light'], callback=self.start)
+             'renderer', 'blocker', 'light'], callback=self.start)
 
     def start(self):
         self.load_pictures()
@@ -73,6 +78,8 @@ class Night(Widget):
             box['animation'] = {'name': animation, 'loop': True}
         if light:
             box['light'] = light
+        if picture in BLOCKERS:
+            box['blocker'] = BLOCKERS[picture]
         entity_id = self.gameworld.init_entity(box, list(box))
         return self.gameworld.entities[entity_id]
 

@@ -14,9 +14,33 @@ ctypedef struct LightStruct:
     float x
     float y
     bint on
+    bint shadows
+
+
+cdef enum:
+    MOST_POINTS = 16
+
+
+ctypedef struct BlockerStruct:
+    unsigned int entity_id
+    bint on
+    # The corners, seen from the position of the entity. They go around
+    # against the clock.
+    int count
+    float[MOST_POINTS * 2] points
+    # How far the farthest corner is away
+    float reach
 
 
 cdef class LightComponent(MemComponent):
+    pass
+
+
+cdef class BlockerComponent(MemComponent):
+    pass
+
+
+cdef class BlockerSystem(StaticMemGameSystem):
     pass
 
 
@@ -36,3 +60,10 @@ cdef class LightSystem(StaticMemGameSystem):
     cdef float* glow_data
     cdef int space
     cdef int make_space(self, int count) except -1
+    # The lights with shadows, made of triangles
+    cdef object shadow_mesh
+    cdef object shadow_glow_mesh
+    cdef float* shadow_data
+    cdef float* shadow_glow_data
+    cdef int shadow_space
+    cdef int make_shadow_space(self, int triangles) except -1

@@ -187,13 +187,15 @@ Is the wall only a part of the ground? Then you don't have to do anything.
 You can change it while you play: `self.gameworld.entities[wall].blocker.front = 0`. Now shadows lie flat on the ground again,
 and the wall covers them.
 
-**Four things to know:**
+**Five things to know:**
 
 - **The light has to come from the front**, so the shadow must fall up on the screen. For the sun, the second number of
   `sun` has to be more than 0.
 - **It's for straight walls** that you see from the front. It doesn't work for round pillars, for trees or for people.
 - **Only shadows with a shape** climb up. The dark beam behind a pillar goes on in a straight line.
-- **The shadow is as wide as a box.** If the upper border of your wall is broken, make `front` a bit smaller.
+- **When the camera is turned** and your things [keep standing](#when-the-camera-turns), the shadow of a lamp still climbs up, but it
+  doesn't get bigger.
+- **The front is a box.** If the upper border of your wall is broken, make `front` a bit smaller.
 
 ## The sun
 

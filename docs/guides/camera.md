@@ -52,6 +52,8 @@ In a game seen from above, you may want to turn the camera, to look behind a hou
 everything on the screen turns: the floor, and also the people and the trees. They lie on their side,
 or stand on their head.
 
+![The same room twice, and the camera turns. Left, the girl, the pillars and the fire fall over. Right, they keep standing](../images/guides/upright.gif){ .game }
+
 One line on their renderer helps:
 
 ```yaml

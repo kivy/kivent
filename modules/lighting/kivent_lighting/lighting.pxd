@@ -1,3 +1,6 @@
+from kivy.graphics.instructions cimport Instruction
+from kivy.graphics.vbo cimport VBO
+
 from kivent_core.systems.staticmemgamesystem cimport (
     MemComponent, StaticMemGameSystem)
 
@@ -51,10 +54,49 @@ ctypedef struct Shine:
     float y
     float radius
     float height
+    # The size of the lamp, where 1 is as far as it reaches
+    float lamp
     float[3] color
     bint shadows
     # How bright it is at the thing that is looked at
     float here
+
+
+# The components of the blockers and their positions
+ctypedef struct Walls:
+    void** data
+    unsigned int width
+    unsigned int count
+
+
+ctypedef struct LitStruct:
+    unsigned int entity_id
+    float foot
+    float back
+
+
+cdef class LightMesh(Instruction):
+    cdef VBO vbo
+    cdef float* data
+    cdef int count
+    cdef int space
+    # How many corners: lights, sides, lights, sides...
+    cdef int* runs
+    cdef int run_count
+    cdef int run_space
+    cdef unsigned short* numbers
+    cdef void start(self)
+    cdef float* add(self, int corners, bint is_side) except? NULL
+    cdef int show(self) except -1
+
+
+cdef class LitComponent(MemComponent):
+    pass
+
+
+cdef class LitSystem(StaticMemGameSystem):
+    cdef int light_up(self, Shine* shines, int count, night,
+                      Walls* walls) except -1
 
 
 cdef class ShadowComponent(MemComponent):
@@ -66,8 +108,7 @@ cdef class ShadowSystem(StaticMemGameSystem):
     cdef dict sheets
     cdef float* data
     cdef int space
-    cdef int draw(self, Shine* shines, int count, night, void** walls,
-                  unsigned int wall_width, unsigned int wall_count,
+    cdef int draw(self, Shine* shines, int count, night, Walls* walls,
                   seen) except -1
     cdef int make_space(self, int count) except -1
     cdef object sheet_of(self, unsigned int texkey)
@@ -86,28 +127,22 @@ cdef class BlockerSystem(StaticMemGameSystem):
 
 
 cdef class LightSystem(StaticMemGameSystem):
-    # Draws the lights into the hidden picture, and the glow into the game
+    # Draws the lights into the hidden picture
     cdef object fbo
     cdef object lights
-    cdef object glows
     cdef object light_mesh
-    cdef object glow_mesh
     cdef object clear_color
     cdef object overlay
-    # The shader without a blur
-    cdef object sharp
+    # The same for the glow in the air
+    cdef object air
+    cdef object glows
+    cdef object glow_mesh
+    cdef object air_overlay
+    cdef int glows_before
     # What was drawn last
     cdef object projection
     cdef float time
-    cdef float* light_data
-    cdef float* glow_data
+    # The lights that can be seen
+    cdef Shine* shines
     cdef int space
     cdef int make_space(self, int count) except -1
-    # The lights with shadows, made of triangles
-    cdef object shadow_mesh
-    cdef object shadow_glow_mesh
-    cdef float* shadow_data
-    cdef float* shadow_glow_data
-    cdef int shadow_space
-    cdef Shine* shines
-    cdef int make_shadow_space(self, int triangles) except -1

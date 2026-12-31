@@ -53,6 +53,8 @@ ctypedef struct Shine:
     float height
     float[3] color
     bint shadows
+    # How bright it is at the thing that is looked at
+    float here
 
 
 cdef class ShadowComponent(MemComponent):
@@ -64,7 +66,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
     cdef dict sheets
     cdef float* data
     cdef int space
-    cdef int draw(self, Shine* shines, int count, night) except -1
+    cdef int draw(self, Shine* shines, int count, night, void** walls,
+                  unsigned int wall_width, unsigned int wall_count) except -1
     cdef int make_space(self, int count) except -1
     cdef object sheet_of(self, unsigned int texkey)
 

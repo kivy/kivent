@@ -15,6 +15,7 @@ from kivy.uix.widget import Widget
 
 EXAMPLES = dirname(dirname(abspath(__file__)))
 PICTURES = join(EXAMPLES, '19_gem_forest', 'assets', 'forest.atlas')
+WALL = join(dirname(abspath(__file__)), 'assets', 'wall.png')
 NIGHT = (.07, .08, .2)
 DAY = (1, 1, 1)
 
@@ -31,6 +32,9 @@ SHADOWS = {
     'tree1': {'foot': -56, 'base': .15}, 'tree2': {'foot': -56, 'base': .15},
     'bush': {'foot': -18, 'base': .6}, 'stone': {'foot': -14, 'base': .8},
     'down1': {'foot': -44}}
+
+# Two pieces of an old wall, with a gate between them
+WALLS = ((830, 880), (1090, 880))
 
 
 class Walker(GameSystem):
@@ -49,7 +53,7 @@ class Night(Widget):
         self.gameworld = self.ids.gameworld
         self.gameworld.init_gameworld(
             ['position', 'animation', 'walker', 'camera', 'ground',
-             'renderer', 'shadow', 'light'], callback=self.start)
+             'renderer', 'shadow', 'blocker', 'light'], callback=self.start)
 
     def start(self):
         self.load_pictures()
@@ -62,6 +66,7 @@ class Night(Widget):
     def load_pictures(self):
         world = self.gameworld
         pictures = texture_manager.load_atlas(PICTURES, mag_filter='nearest')
+        pictures['wall'] = texture_manager.load_image(WALL, 'nearest')
         for name, key in pictures.items():
             width, height = texture_manager.get_size(key)
             world.model_manager.load_textured_rectangle(
@@ -80,6 +85,8 @@ class Night(Widget):
             box['animation'] = {'name': animation, 'loop': True}
         if light:
             box['light'] = light
+        if picture == 'wall':
+            box['blocker'] = {'width': 192, 'height': 90}
         if picture in SHADOWS:
             box['shadow'] = SHADOWS[picture]
         entity_id = self.gameworld.init_entity(box, list(box))
@@ -96,9 +103,12 @@ class Night(Widget):
         for x in range(100, 1900, 190):
             for y in range(100, 1400, 210):
                 x2, y2 = x + lucky.randrange(90), y + lucky.randrange(90)
-                if hypot(x2 - 960, y2 - 700) > 170:
+                by_the_wall = abs(x2 - 960) < 300 and abs(y2 - 860) < 110
+                if hypot(x2 - 960, y2 - 700) > 170 and not by_the_wall:
                     self.make(lucky.choice((
                         'tree1', 'tree2', 'bush', 'stone')), x2, y2)
+        for x, y in WALLS:
+            self.make('wall', x, y)
         self.flying = []
         for _ in range(70):
             x, y = lucky.randrange(100, 1800), lucky.randrange(100, 1350)

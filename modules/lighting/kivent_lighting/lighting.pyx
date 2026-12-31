@@ -472,7 +472,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 texture_manager.get_groupkey_from_texkey(texkey))
         return sheet
 
-    cdef int draw(self, Shine* shines, int count, night) except -1:
+    cdef int draw(self, Shine* shines, int count, night, void** walls,
+                  unsigned int wall_width, unsigned int wall_count) except -1:
         """Draws the shadows of all things that are near a light"""
         cdef void** components = <void**>(
             self.entity_components.memory_block.data)
@@ -531,13 +532,19 @@ cdef class ShadowSystem(StaticMemGameSystem):
                 total[0] = total[1] = total[2] = 0
                 for j in range(count):
                     part = brightness(shines + j, x, y)
+                    # Behind a wall, there is nothing to throw a shadow
+                    if (part > 0 and shines[j].shadows and walls != NULL
+                            and is_hidden(walls, wall_width, wall_count,
+                                          shines[j].x, shines[j].y, x, y)):
+                        part = 0
+                    shines[j].here = part
                     for k in range(3):
                         total[k] += part * shines[j].color[k]
                 for j in range(count):
                     shine = shines + j
                     if not shine.shadows or shine.entity_id == data.entity_id:
                         continue
-                    part = brightness(shine, x, y)
+                    part = shine.here
                     if part <= 0:
                         continue
                     light_x, light_y = shine.x, shine.y
@@ -1092,7 +1099,8 @@ cdef class LightSystem(StaticMemGameSystem):
         self.visible_lights = lights + shadow_lights
         if shadows is not None:
             shadows.draw(self.shines, min(self.space, lights + shadow_lights),
-                         self.darkness[:3])
+                         self.darkness[:3], blocker_data, blocker_width,
+                         blocker_count)
 
     def _seen(self):
         """The part of the game that is on the screen: left, bottom, right,
@@ -1148,6 +1156,46 @@ cdef bint is_inside(BlockerStruct* data, float x, float y) noexcept nogil:
             inside = not inside
         j = i
     return inside
+
+
+cdef bint is_hidden(void** components, unsigned int width, unsigned int count,
+                    float x, float y, float to_x, float to_y) noexcept nogil:
+    """If a blocker stops the light between x, y and to_x, to_y. It follows
+    the same rules as find_edges."""
+    cdef unsigned int i
+    cdef int side, after
+    cdef BlockerStruct* data
+    cdef PositionStruct2D* position
+    cdef float left = min(x, to_x), right = max(x, to_x)
+    cdef float bottom = min(y, to_y), top = max(y, to_y)
+    cdef float ax, ay, bx, by, dx = to_x - x, dy = to_y - y, across, part, far
+    for i in range(count):
+        data = <BlockerStruct*>components[i * width]
+        if data == NULL or not data.on:
+            continue
+        position = <PositionStruct2D*>components[i * width + 1]
+        if (position.x + data.reach < left or position.x - data.reach > right
+                or position.y + data.reach < bottom
+                or position.y - data.reach > top
+                or is_inside(data, x - position.x, y - position.y)):
+            continue
+        for side in range(data.count):
+            after = side + 1 if side + 1 < data.count else 0
+            ax = position.x + data.points[2 * side] - x
+            ay = position.y + data.points[2 * side + 1] - y
+            bx = position.x + data.points[2 * after] - x
+            by = position.y + data.points[2 * after + 1] - y
+            # Only the sides at the back stop the light
+            if ax * by - ay * bx <= 0:
+                continue
+            across = dx * (by - ay) - dy * (bx - ax)
+            if across == 0:
+                continue
+            part = (ax * dy - ay * dx) / across
+            far = (ax * (by - ay) - ay * (bx - ax)) / across
+            if 0 <= part <= 1 and 0 < far < 1:
+                return True
+    return False
 
 
 cdef bint cut(Edge* edge) noexcept nogil:

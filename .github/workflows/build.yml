@@ -90,7 +90,7 @@ jobs:
 
       - name: Build and install modules
         run: |
-          for module in core cymunk maps particles projectiles skeleton lighting; do
+          for module in core cymunk maps particles projectiles skeleton lighting paths; do
             echo "::group::$module"
             python -m pip wheel --no-build-isolation --no-deps \
               -w "dist/$module" "./modules/$module"

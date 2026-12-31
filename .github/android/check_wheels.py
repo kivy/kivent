@@ -8,7 +8,7 @@ import zipfile
 
 MODULES = pathlib.Path(__file__).resolve().parents[2] / 'modules'
 FOLDERS = ('core', 'cymunk', 'maps', 'particles', 'projectiles', 'skeleton',
-           'lighting')
+           'lighting', 'paths')
 
 
 def extensions(folder):

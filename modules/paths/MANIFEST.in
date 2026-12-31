@@ -1,0 +1,2 @@
+recursive-include kivent_paths *.pxd *.pyx
+global-exclude *.c

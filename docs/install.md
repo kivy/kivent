@@ -93,7 +93,7 @@ Kivy has to be there already.
 
 ??? info "Do you have a Mac?"
     The Mac packages of a new test build sometimes come later than the others. Then pip takes the newest build
-    that has them, so yours can be some days old. A new module can be missing in it, such as `kivent-lighting`.
+    that has them, so yours can be some days old. A new module can be missing in it, such as `kivent-paths`.
     This shows what you have:
 
     ```bash
@@ -121,6 +121,7 @@ Kivy has to be there already.
     | `kivent-projectiles` | Weapons and bullets |
     | `kivent-skeleton` | Characters made of bones |
     | `kivent-lighting` | Night, torches and other lights |
+    | `kivent-paths` | Many who find their way around walls |
 
     With uv: `uv add --index test-builds=https://kengoon.github.io/kivent/simple/ "kivent-core[kivy2]" kivent-cymunk`
 
@@ -301,6 +302,7 @@ cd kivent
     python -m pip install --no-build-isolation ./modules/projectiles
     python -m pip install --no-build-isolation ./modules/skeleton
     python -m pip install --no-build-isolation ./modules/lighting
+    python -m pip install --no-build-isolation ./modules/paths
     ```
 
 === "macOS"
@@ -354,6 +356,7 @@ Get a drink while it works. :coffee:
     uv pip install --no-build-isolation ./modules/projectiles
     uv pip install --no-build-isolation ./modules/skeleton
     uv pip install --no-build-isolation ./modules/lighting
+    uv pip install --no-build-isolation ./modules/paths
     ```
 
     On Windows, also run this after the second command:
@@ -420,6 +423,7 @@ Get a drink while it works. :coffee:
         kivent-projectiles = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         kivent-skeleton = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         kivent-lighting = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
+        kivent-paths = ["kivy_deps.glew_dev", "kivy_deps.sdl2_dev"]
         ```
 
     **Using pip?** `pip` can't install these modules straight from GitHub, because

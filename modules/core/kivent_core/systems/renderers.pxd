@@ -32,6 +32,10 @@ cdef class RenderComponent(MemComponent):
     pass
 
 
+# Where the entity stands, seen from its position. See Renderer.upright.
+cdef float stands_at(RenderStruct* component)
+
+
 cdef class Renderer(StaticMemGameSystem):
     #: The BatchManager that is responsible for actually submitting vertex data
     #: to the GPU.
@@ -43,6 +47,12 @@ cdef class Renderer(StaticMemGameSystem):
     cdef SortedMesh sorted_mesh
     cdef SortItem* sort_items
     cdef unsigned int sort_space
+    #: How far the camera was turned when everything was drawn, if **upright**
+    #: is True, else 0.
+    cdef float drawn_turn
+    #: Where the center and the rotation are in the vertex format, or -1.
+    cdef int center_offset
+    cdef int rot_offset
     #: The ModelManager of **gameworld**, see **get_model_manager**.
     cdef ModelManager _model_manager
 
@@ -57,6 +67,8 @@ cdef class Renderer(StaticMemGameSystem):
         args) except -1
     cdef int wipe_component(self, void* pointer) except -1
     cdef ModelManager get_model_manager(self)
+    cdef float get_turn(self) except? -1000
+    cdef int _stand_up(self, float turn) except -1
     cdef int _sort_by_y(self) except -1
     cdef void* _batch_entity(self, unsigned int entity_id,
         RenderStruct* component_data) except NULL

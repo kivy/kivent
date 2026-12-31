@@ -262,6 +262,20 @@ The [room with the fire](../tutorial/room.md) does exactly this. You may copy it
   `system_count: 12` into it.
 - **A thing without `lit`** stays bright in the `ColorRenderer`, such as a fire.
 
+## When the camera turns
+
+Do your things [keep standing](camera.md#keep-everybody-standing) with `upright: True`? Then you don't
+have to do anything more. A shadow with the shape of a thing starts at the feet, a beam too, and a lamp
+in somebody's hand stays in the hand. The sun stays at its place in the world.
+
+Only a **blocker** lies on the ground and turns with it, because it's a part of the world. So put it
+right at the feet, and make it flat. Else the shadow doesn't begin at the thing when you see it from
+behind. Here is one for a pillar that is 40 wide, and whose feet are 60 below its position:
+
+```python
+'blocker': {'width': 40, 'height': 14, 'offset': (0, -60)}
+```
+
 ## How it works inside
 
 **Walls.** For every side of a wall, the graphics card asks: how much of the lamp can this place still see? All of it is

@@ -279,7 +279,8 @@ Then say how much, with `sort_offset`. Here the tree has long roots, and the her
 ```
 
 A negative number brings something to the front. That's good for smoke, or for a bird in the air. You
-can change it later too: `entity.sorted.sort_offset = -50`. It never moves the picture.
+can change it later too: `entity.sorted.sort_offset = -50`. It doesn't move the picture. (With
+[`upright`](camera.md#keep-everybody-standing), a picture turns around this place.)
 
 !!! tip "Three things to know"
     - **Set `y_sort` in the kv file.** After `init_gameworld` it's too late.

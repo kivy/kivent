@@ -64,7 +64,7 @@ cdef enum:
     SIDE_CORNERS = 9
     MOST_PICTURES = 16383
     # A corner of a shadow, see SHADOW_FORMAT
-    SHADOW_FLOATS = 20
+    SHADOW_FLOATS = 24
 
 LIGHT_FORMAT = [
     # On the screen, and seen from the light, where 1 is as far as it reaches
@@ -145,49 +145,54 @@ void main(void) {
 '''
 
 SHADOW_FORMAT = [
-    (b'vPosition', 2, 'float'),
-    # The place in the picture, and the borders of the picture
-    (b'vPicture', 2, 'float'), (b'vBorders', 4, 'float'),
+    # On the screen, and seen from the middle of the feet, where 1 is half as
+    # wide as the picture
+    (b'vPosition', 4, 'float'),
+    # Turns a place on the thing into one in the picture file
+    (b'vPicture', 4, 'float'),
+    # The left and right border, how long the shadow is, and its base
+    (b'vSize', 4, 'float'),
+    # Where it falls, how thick the thing is, and how dark
+    (b'vWay', 4, 'float'),
     # The place in the light, and its color
     (b'vPlace', 2, 'float'), (b'vColor', 3, 'float'),
     # How bright the other lights are here
-    (b'vOthers', 3, 'float'),
-    # How far from the foot, from 0 to 1, and how dark
-    (b'vFar', 1, 'float'), (b'vDepth', 1, 'float'),
-    # How far from the middle, from -1 to 1, and how wide it is on the ground
-    (b'vMiddle', 1, 'float'), (b'vBase', 1, 'float')]
+    (b'vOthers', 3, 'float')]
 
 SHADOW_VERTEX = '''
 #ifdef GL_ES
     precision highp float;
 #endif
-attribute vec2 vPosition;
-attribute vec2 vPicture;
-attribute vec4 vBorders;
+attribute vec4 vPosition;
+attribute vec4 vPicture;
+attribute vec4 vSize;
+attribute vec4 vWay;
 attribute vec2 vPlace;
 attribute vec3 vColor;
 attribute vec3 vOthers;
-attribute float vFar;
-attribute float vDepth;
-attribute float vMiddle;
-attribute float vBase;
 uniform mat4 projection_mat;
 varying vec2 tex_coord0;
 varying vec4 frag_color;
-varying vec4 borders;
-varying vec4 others;
-varying vec3 place;
-varying vec2 middle;
+varying vec4 picture;
+varying vec4 size;
+varying vec3 way;
+varying vec2 place;
+varying vec3 others;
 void main(void) {
-    tex_coord0 = vPicture;
-    frag_color = vec4(vColor, vDepth);
-    borders = vBorders;
-    others = vec4(vOthers, 1.0);
-    place = vec3(vPlace, vFar);
-    middle = vec2(vMiddle, vBase);
-    gl_Position = projection_mat * vec4(vPosition, 0.0, 1.0);
+    tex_coord0 = vPosition.zw;
+    frag_color = vec4(vColor, vWay.w);
+    picture = vPicture;
+    size = vSize;
+    way = vWay.xyz;
+    place = vPlace;
+    others = vOthers;
+    gl_Position = projection_mat * vec4(vPosition.xy, 0.0, 1.0);
 }
 '''
+# The feet stay where they are, so the shadow starts at both of them. Farther
+# up, the picture turns with the light. So someone looks like someone, also if
+# the light is at the side.
+#
 # The shadow takes away only what its own light gives. So it fades with the
 # light, other lights brighten it, and by day it is gone. The farther from the
 # foot, the softer it is.
@@ -201,44 +206,68 @@ SHADOW_FRAGMENT = '''
 #endif
 varying vec2 tex_coord0;
 varying vec4 frag_color;
-varying vec4 borders;
-varying vec4 others;
-varying vec3 place;
-varying vec2 middle;
+varying vec4 picture;
+varying vec4 size;
+varying vec3 way;
+varying vec2 place;
+varying vec3 others;
 uniform sampler2D texture0;
 uniform vec3 night;
 uniform float blur;
 
-float shape(vec2 move) {
-    vec2 at = tex_coord0 + move;
-    vec2 inside = step(borders.xy, at) * step(at, borders.zw);
-    return texture2D(texture0, at).a * inside.x * inside.y;
+float shape(vec2 at) {
+    vec2 inside = step(vec2(size.x, 0.0), at) * step(at, vec2(size.y, 1.0));
+    return inside.x * inside.y
+           * texture2D(texture0, picture.xy + picture.zw * at).a;
+}
+
+// Which place on the thing is between here and the light? The first number is
+// from -1 at the left to 1 at the right, the second from 0 at the feet to 1.
+vec2 find(float side) {
+    float ahead = dot(tex_coord0, way.xy);
+    float beside = side * (tex_coord0.x * way.y - tex_coord0.y * way.x);
+    float straight = max(abs(way.y), 0.05 + 0.25 * way.z);
+    vec2 at = vec2(0.0, clamp(ahead / size.z, 0.0, 1.0));
+    for (int i = 0; i < 2; i++) {
+        float turned = smoothstep(0.0, 0.6, at.y) * way.z;
+        at.x = clamp(beside / mix(straight, 1.0, turned), -1.5, 1.5);
+        at.y = (ahead - at.x * way.x * (1.0 - turned)) / size.z;
+    }
+    return at;
+}
+
+float softly(vec2 at) {
+    // Most of the box is empty
+    if (abs(at.x) > 1.4 || at.y < -0.1 || at.y > 1.25) return 0.0;
+    float ring = blur * (0.15 + clamp(at.y, 0.0, 1.0));
+    vec2 one = vec2(1.7, 0.2) * ring;
+    vec2 two = vec2(0.35, 0.55) * ring;
+    vec2 three = vec2(-1.0, 0.6) * ring;
+    // Narrow on the ground, and soon as wide as the picture
+    float wide = size.w + at.y * 5.0;
+    return (1.0 - smoothstep(wide - 0.1, wide + 0.1, abs(at.x)))
+        * (shape(at) + shape(at + one) + shape(at - one) + shape(at + two)
+           + shape(at - two) + shape(at + three) + shape(at - three)) / 7.0;
 }
 
 void main(void) {
-    vec2 far = (borders.zw - borders.xy) * blur * (0.15 + place.z);
-    vec2 near = far * 0.5;
-    vec2 wide_ring = far * 1.3;
-    float dark = 4.0 * shape(vec2(0.0));
-    dark += 2.0 * (shape(vec2(near.x, 0.0)) + shape(vec2(-near.x, 0.0))
-                   + shape(vec2(0.0, near.y)) + shape(vec2(0.0, -near.y)));
-    dark += shape(far * 0.7) + shape(far * -0.7)
-            + shape(vec2(far.x, -far.y) * 0.7)
-            + shape(vec2(-far.x, far.y) * 0.7);
-    dark += shape(vec2(wide_ring.x, 0.0)) + shape(vec2(-wide_ring.x, 0.0))
-            + shape(vec2(0.0, wide_ring.y)) + shape(vec2(0.0, -wide_ring.y));
+    float up = clamp(dot(tex_coord0, way.xy) / size.z, 0.0, 1.0);
+    // Left and right change places when the light goes past the side. Both
+    // are mixed there, so nothing jumps.
+    float front = smoothstep(-0.1, 0.1, way.y);
+    float dark = 0.0;
+    if (front > 0.0) dark += front * softly(find(1.0));
+    if (front < 1.0) dark += (1.0 - front) * softly(find(-1.0));
     // The sky reaches the far end better than the foot
-    dark = dark / 20.0 * frag_color.a * (1.0 - 0.35 * place.z);
-    // Like a tree: narrow on the ground, and soon as wide as the picture
-    float wide = middle.y + place.z * 5.0;
-    dark *= 1.0 - smoothstep(wide - 0.1, wide + 0.1, abs(middle.x));
-    float light = max(0.0, 1.0 - dot(place.xy, place.xy));
-    vec3 without = max(vec3(0.0), night + others.rgb);
+    dark = dark * frag_color.a * (1.0 - 0.35 * up);
+    float light = max(0.0, 1.0 - dot(place, place));
+    vec3 without = max(vec3(0.0), night + others);
     vec3 full = min(vec3(1.0), without + frag_color.rgb * light * light);
     vec3 left = min(vec3(1.0), without) / max(full, vec3(0.004));
     gl_FragColor = vec4(mix(vec3(1.0), min(vec3(1.0), left), dark), 1.0);
 }
 '''
+
 
 def _add(instruction):
     cgl.glBlendFunc(GL_ONE, GL_ONE)
@@ -508,8 +537,8 @@ cdef class ShadowSystem(StaticMemGameSystem):
     """
     Processing Depends On: ShadowSystem, PositionSystem2D, Renderer
 
-    Lays the picture of a thing on the ground, black and turned away from the
-    light. It is short if the light is near, and long if it is far away.
+    Lays the picture of a thing on the ground, black and away from the light. It
+    starts at both feet. It is short if the light is near, and long if it is far away.
 
     Draw it after the ground and before the things. It is only drawn for lights
     that have shadows.
@@ -804,34 +833,48 @@ cdef class ShadowSystem(StaticMemGameSystem):
 
 cdef void write_shadow(float* out, float[4]* corner, float* borders, float foot,
                        float high, float wide, float x, float y, float dx,
-                       float dy, float stretch, bint stays, float depth,
+                       float dy, float stretch, bint is_wall, float depth,
                        float base, Shine* shine, float* color, float* total,
                        float part) noexcept nogil:
-    """Lays a picture on the ground, away from the light. Something thin turns
-    with the light. The foot of a wall stays where it is. Without a shine, the
-    light is the sun, which is the same everywhere."""
+    """A box around the shadow. The graphics card finds the shadow in it.
+    Without a shine, the light is the sun, which is the same everywhere."""
     cdef int k, m
-    cdef float up
+    cdef float left = 0, right = 0, u_left = 0, u_right = 0
+    cdef float v_foot = 0, v_top = 0, along, beside, px, py
+    cdef float length = stretch * high / wide, turns = 0. if is_wall else 1.
     for k in range(CORNERS):
-        up = (corner[k][1] - foot) * stretch
-        out[0] = x + corner[k][0] * (1. if stays else dy) + up * dx
-        out[1] = y - corner[k][0] * (0. if stays else dx) + up * dy
-        out[2], out[3] = corner[k][2], corner[k][3]
-        for m in range(4):
-            out[4 + m] = borders[m]
-        out[8] = out[9] = 0
-        if shine != NULL:
-            out[8] = (out[0] - shine.x) / shine.radius
-            out[9] = (out[1] - shine.y) / shine.radius
-        for m in range(3):
-            out[10 + m] = color[m]
-            # The sun is a part of the daylight, so it can be below 0
-            out[13 + m] = total[m] - part * color[m]
-        out[16] = (corner[k][1] - foot) / high
-        out[17] = depth
-        out[18] = corner[k][0] / wide
+        if k == 0 or corner[k][0] < left:
+            left, u_left = corner[k][0], corner[k][2]
+        if k == 0 or corner[k][0] > right:
+            right, u_right = corner[k][0], corner[k][2]
+        if fabs(corner[k][1] - foot) < .01 * high:
+            v_foot = corner[k][3]
+        else:
+            v_top = corner[k][3]
+    left, right = left / wide, right / wide
+    length = max(.01, length)
+    for k in range(CORNERS):
+        along = -fabs(dx) - .2 if k in (0, 1) else length + fabs(dx) + .2
+        # With room for the soft border
+        beside = -1.25 if k in (0, 3) else 1.25
+        px, py = along * dx + beside * dy, along * dy - beside * dx
+        out[0], out[1] = x + px * wide, y + py * wide
+        out[2], out[3] = px, py
+        out[6] = (u_right - u_left) / max(.001, right - left)
+        out[7] = v_top - v_foot
+        out[4], out[5] = u_left - left * out[6], v_foot
+        out[8], out[9], out[10] = left, right, length
         # At 1, nothing is cut off at the sides
-        out[19] = base * 1.2
+        out[11] = base * 1.2
+        out[12], out[13], out[14], out[15] = dx, dy, turns, depth
+        out[16] = out[17] = 0
+        if shine != NULL:
+            out[16] = (out[0] - shine.x) / shine.radius
+            out[17] = (out[1] - shine.y) / shine.radius
+        for m in range(3):
+            out[18 + m] = color[m]
+            # The sun is a part of the daylight, so it can be below 0
+            out[21 + m] = total[m] - part * color[m]
         out += SHADOW_FLOATS
 
 

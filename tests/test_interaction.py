@@ -1,5 +1,6 @@
 """Steering, following, and dragging with a finger."""
 import pytest
+from conftest import physics
 
 STEERING = {'turn_speed': 10, 'stability': 900000, 'max_force': 200000,
             'speed': 150, 'arrived_radius': 50}
@@ -68,6 +69,62 @@ def test_touch_beside_it(world):
     world.add_ball(100, 100)
     assert not world['cymunk_touch'].on_touch_down(Finger(400, 400))
     assert world.count == 1
+
+
+@pytest.fixture
+def floor(world):
+    """A floor that nothing can move, and a ball that lies on it"""
+    world['cymunk_physics'].gravity = 0, -300
+    box = {'width': 200, 'height': 30, 'mass': 0}
+    floor = world.add(
+        position=(100, 100), rotate=0,
+        cymunk_physics=physics((100, 100), 0, (0, 0), 0, 0, 'box', box),
+        steering=STEERING)
+    ball = world.add_ball(100, 125)
+    world.run(1)
+    return floor, ball
+
+
+def test_a_floor_can_not_be_dragged(world, floor):
+    floor, ball = floor
+    touch, finger = world['cymunk_touch'], Finger(30, 95)
+    touch.touch_radius = 2
+    assert not touch.on_touch_down(finger)
+    assert 'ent_id' not in finger.ud and world.count == 2
+    finger.x = 300
+    touch.on_touch_move(finger)
+    world.run(1)
+    touch.on_touch_up(finger)
+    assert floor.position.pos == (100, 100)
+    assert ball.position.y == pytest.approx(125, abs=1)
+
+
+def test_drag_something_from_a_floor(world, floor):
+    """The finger touches both, but only the ball can be dragged"""
+    floor, ball = floor
+    touch, finger = world['cymunk_touch'], Finger(100, 118)
+    assert touch.on_touch_down(finger)
+    assert finger.ud['touched_ent_id'] == ball.entity_id
+    finger.y = 300
+    touch.on_touch_move(finger)
+    world.run(2)
+    assert ball.position.y == pytest.approx(300, abs=10)
+    touch.on_touch_up(finger)
+    world.run(3)
+    assert ball.position.y == pytest.approx(125, abs=1)
+
+
+def test_steering_does_not_break_a_floor(world, floor):
+    floor, ball = floor
+    floor.steering.target = 400, 100
+    floor.steering.active = True
+    world.run(2)
+    assert floor.position.pos == (100, 100)
+    assert floor.cymunk_physics.body.velocity.x == 0
+    assert ball.position.y == pytest.approx(125, abs=1)
+    world.gameworld.remove_entity(floor.entity_id)
+    world.run(1)
+    assert ball.position.y < 0
 
 
 @pytest.fixture

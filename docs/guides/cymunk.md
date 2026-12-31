@@ -145,6 +145,9 @@ This is fast even with thousands of bodies. It's much better than asking each en
 | [SteeringSystem](../reference/cymunk.md#SteeringSystem) | Things drive to a place by themselves. |
 | [SteeringAISystem](../reference/cymunk.md#SteeringAISystem) | Things follow another entity, and look out for what is in their way. |
 
+**Walls stay where they are.** You can't drag or steer something with a mass of 0. If your finger touches a
+wall and a ball, you get the ball.
+
 `SteeringAISystem` needs to know the physics system. In the kv file, write it with `__self__`:
 
 ```yaml

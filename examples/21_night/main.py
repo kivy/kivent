@@ -51,7 +51,7 @@ Factory.register('Walker', cls=Walker)
 class Night(Widget):
     hour = NumericProperty(EVENING)
     sky = ListProperty(NIGHT)
-    sun = ListProperty([1, -.3])
+    sun = ListProperty([1, 1])
     sun_length = NumericProperty(2)
     hero = None
 
@@ -92,7 +92,7 @@ class Night(Widget):
         if light:
             box['light'] = light
         if picture == 'wall':
-            box['blocker'] = {'width': 192, 'height': 90}
+            box['blocker'] = {'width': 192, 'height': 90, 'front': 66}
         if picture in SHADOWS:
             box['shadow'] = SHADOWS[picture]
         entity_id = self.gameworld.init_entity(box, list(box))
@@ -174,7 +174,7 @@ class Night(Widget):
                 self.sky = [a + (b - a) * part for a, b in zip(old, new)]
         # It rises at 6 on the right, and it sets at 18 on the left
         turn = pi * (min(18, max(6, hour)) - 6) / 12
-        self.sun = -cos(turn), -.3 - .7 * sin(turn)
+        self.sun = -cos(turn), 1 - 2 * sin(turn)
         self.sun_length = 2 - 1.5 * sin(turn)
 
 

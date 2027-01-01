@@ -50,7 +50,11 @@ And `'camera'` must be in the list of `init_gameworld`, like every system.
 
 ## Shake
 
-Something explodes, or the hero lands hard? Let the whole picture tremble. It's one line:
+Something explodes, or the hero lands hard? Let the whole picture tremble:
+
+![A girl falls down and lands hard. The whole picture trembles, and then it is still again](../images/guides/shake.gif){ .game }
+
+It's one line:
 
 ```python
 self.ids.camera.shake(10, .3)
@@ -77,7 +81,7 @@ At the edge of the map, a shake can show a tiny bit of what is behind the edge. 
 Look out of the window of a train. The trees next to you fly by, but the hills far away hardly move. Your game can do
 this too. It makes a flat world look deep:
 
-![A girl falls down and the picture shakes. Then she runs to the right. The trees behind her move slower than the ground](../images/guides/background.gif){ .game }
+![A girl runs to the right. The trees behind her move slower than the ground](../images/guides/background.gif){ .game }
 
 Use one `BackgroundSystem` for each picture:
 

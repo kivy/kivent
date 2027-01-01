@@ -3,7 +3,7 @@ from cymunk.cymunk cimport (Body, PivotJoint, GearJoint, cpBody, cpPivotJoint,
 from cpython cimport bool
 from kivent_core.systems.staticmemgamesystem cimport (StaticMemGameSystem,
     MemComponent)
-from kivent_cymunk.physics cimport PhysicsStruct
+from kivent_cymunk.physics cimport PhysicsComponent, PhysicsStruct
 
 ctypedef struct CymunkTouchStruct:
     unsigned int entity_id
@@ -58,5 +58,5 @@ cdef class SteeringAIComponent(MemComponent):
 cdef class SteeringAISystem(StaticMemGameSystem):
     cdef void set_target(self, SteeringAIStruct* component,
         object target_id) except *
-    cdef cpVect calculate_avoid_vector(self, list obstacles,
-        PhysicsStruct* entity_physics, SteeringAIStruct* entity_ai) except *
+    cdef cpVect steer_around(self, list obstacles, PhysicsComponent physics,
+        SteeringAIStruct* entity_ai, cpVect goal) except *

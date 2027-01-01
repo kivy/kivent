@@ -7,7 +7,7 @@ description: "A whole game made of classes: find the gems, and run from the ghos
 
 **Find all the gems. But don't wake the ghosts!**
 
-![A girl runs through a forest. Purple ghosts fly after her.](../../images/tutorial/gem_forest.gif){ .game }
+![A girl runs through a forest and takes blue gems. Purple ghosts fly after her.](../../images/tutorial/gem_forest.gif){ .game }
 
 ```bash
 cd examples/19_gem_forest

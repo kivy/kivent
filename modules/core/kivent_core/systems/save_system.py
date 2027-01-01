@@ -8,13 +8,14 @@ What is inside:
 import json
 import os
 import re
+from copy import deepcopy
 from itertools import count
 from os.path import exists, join
 
 from kivy.app import App
 from kivy.factory import Factory
 from kivy.logger import Logger
-from kivy.properties import DictProperty, StringProperty
+from kivy.properties import DictProperty, ObjectProperty, StringProperty
 
 from kivent_core.entity import NoComponentActiveError
 from kivent_core.systems.gamesystem import GameSystem
@@ -108,6 +109,20 @@ class SaveSystem(GameSystem):
     {'hero': ['speed', 'keys']}. The key is the system_id.
     """
 
+    update_old = ObjectProperty(None, allownone=True)
+    """
+    A function for saves from an older version of your game. **read** calls
+    update_old(name, message) for every entity before it makes it. Change what
+    you want in the message, such as the name of a picture. In the message are
+    the values from when the game was saved.
+    """
+
+    values = DictProperty({})
+    """
+    The values in the save that **read** is reading, or has read. So
+    **update_old** can look there for the version of the game.
+    """
+
     def __init__(self, **kwargs):
         self.numbers = count()
         super().__init__(**kwargs)
@@ -136,10 +151,12 @@ class SaveSystem(GameSystem):
         # A copy, because the game can change its dictionary later
         message = unpack({system: pack(components_to_use[system], system)
                           for system in order})
-        entity_id = self.gameworld.init_entity(
-            {**components_to_use, self.system_id: {
+        # Unlike GameWorld.init_entity, this leaves nothing behind if something
+        # is wrong
+        entity_id, = self.gameworld.init_entities(
+            [{**components_to_use, self.system_id: {
                 'name': name, 'message': message, 'order': order,
-                'zone': zone, 'number': next(self.numbers)}},
+                'zone': zone, 'number': next(self.numbers)}}],
             order + [self.system_id], zone)
         entity = self.gameworld.entities[entity_id]
         getattr(entity, self.system_id).first = self.look_at(entity)
@@ -249,6 +266,9 @@ class SaveSystem(GameSystem):
         of this system, and makes what is in the save. The entities have new
         numbers then, so use **find** to get them.
 
+        If something in the save can't be made, such as a picture that isn't
+        there any more, this raises the error, and the game stays as it was.
+
         Args:
             slot (str): The name of the save.
 
@@ -259,16 +279,74 @@ class SaveSystem(GameSystem):
         data = self.load(self.path_of(slot))
         if data is None:
             return None
-        self.gameworld.remove_entities(
-            [saved.entity_id for saved in self.saved()])
-        for each in data['entities']:
-            self.make_again(each)
+        self.values = data['values']
+        if self.update_old is not None:
+            for saved in data['entities']:
+                self.bring_up_to_date(saved)
+        old = [saved.entity_id for saved in self.saved()]
+        try:
+            self.make_all(data['entities'])
+        except MemoryError:
+            # There is no space for both, so the old ones have to go first
+            self.gameworld.remove_entities(old)
+            self.make_all(data['entities'])
+        else:
+            self.gameworld.remove_entities(old)
         return data['values']
 
-    def make_again(self, saved):
-        """Makes one entity from a save."""
+    def bring_up_to_date(self, saved):
+        """Lets **update_old** change one entity of a save."""
+        message, changes = saved['message'], saved['changes']
+        now = {}
+        for system, args in message.items():
+            if isinstance(args, dict):
+                args = {**args, **{
+                    name: value
+                    for name, value in changes.get(system, {}).items()
+                    if name in args}}
+            now[system] = args
+        before = deepcopy(now)
+        self.update_old(saved['name'], now)
+        saved['order'] = [system for system in saved['order'] if system in now]
+        saved['order'] += [system for system in now
+                           if system not in saved['order']]
+        for system in set(message) - set(now):
+            del message[system]
+            changes.pop(system, None)
+        for system, args in now.items():
+            was = before.get(system)
+            if system in before and args == was:
+                continue
+            # What the function has changed is more important than what has
+            # changed in the old game
+            if isinstance(args, dict) and isinstance(was, dict):
+                for name in set(was) | set(args):
+                    if name in was and name in args and (
+                            was[name] == args[name]):
+                        continue
+                    changes.get(system, {}).pop(name, None)
+                    message[system].pop(name, None)
+                    if name in args:
+                        message[system][name] = args[name]
+            else:
+                message[system] = args
+                changes.pop(system, None)
+
+    def make_all(self, entities):
+        """Makes all entities of a save, or none if something is wrong."""
+        made = []
+        try:
+            for saved in entities:
+                self.make_again(saved, made)
+        except BaseException:
+            self.gameworld.remove_entities(made)
+            raise
+
+    def make_again(self, saved, made):
+        """Makes one entity from a save, and adds its number to **made**."""
         entity_id = self.init_entity(
             saved['message'], saved['order'], saved['zone'], saved['name'])
+        made.append(entity_id)
         entity = self.gameworld.entities[entity_id]
         for system, values in saved['changes'].items():
             component = getattr(entity, system)

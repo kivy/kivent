@@ -92,6 +92,44 @@ class MyApp(App):
         return True
 ```
 
+## When you update your game
+
+Your players have saves from the old version. **A save remembers the old messages**, and not what is in your new code.
+
+- You made the monsters slower? The monsters in an old save are still fast.
+- You gave a picture a new name? The old save asks for the old one, and `read` stops with an error. Don't worry, the
+  game that is running stays as it was.
+
+So write a function that changes the old messages. `read` calls it for each thing, before it makes it:
+
+```python
+def update_old(name, message):
+    if name == 'monster':
+        message['health']['speed'] = 50
+        message['renderer']['texture'] = 'new_ghost'
+
+self.ids.saves.update_old = update_old
+```
+
+- `name` is the name that you gave to the thing.
+- `message` is what you gave to `init_entity`, but with the values from when the game was saved. Change what you want.
+
+Do you need to know how old a save is? Save the version of your game, and look at it in the function:
+
+```python
+self.ids.saves.write('slot 1', version=2)
+```
+
+```python
+if self.ids.saves.values.get('version', 1) < 2:
+    ...
+```
+
+Before each update of your game:
+
+1. Keep the old names of pictures and sounds, or change them in `update_old`.
+2. Load a save from the old version, and look if everything is right.
+
 !!! tip "Good to know"
     - **The battery is empty while the game is saving?** Then the save from before is still good, and `read` takes it.
     - **Where are the files?** In a folder for your app that the computer or the phone has for this. Do you want another
@@ -99,6 +137,4 @@ class MyApp(App):
     - **Does one thing remember the number of another?** For example, a ghost that follows the hero. The numbers are new
       after `read`, so tell the ghost again who the hero is.
     - **An animation** starts again with its first picture.
-    - **You made a new version of your game?** Old saves still have the old messages. Save the version too,
-      `write('slot 1', version=2)`, and then you know which one it is.
     - **Don't save a lot while somebody plays.** Once in a while is good, but not in every frame.

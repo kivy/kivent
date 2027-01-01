@@ -265,6 +265,108 @@ def test_an_error_keeps_the_old_save(start):
     assert game.saves.read('a') == {'level': 1}
 
 
+def test_all_or_nothing(start, picture):
+    """A picture of the last thing isn't there any more"""
+    game = start('health', 'renderer')
+    for n in range(3):
+        game.add('ghost', position=(n, 0), health={'points': n},
+                 renderer={'texture': picture})
+    game.saves.write('a', level=1)
+    path = os.path.join(game.saves.folder, 'a.json')
+    with open(path) as file:
+        before, _, after = file.read().rpartition(f'"{picture}"')
+    with open(path, 'w') as file:
+        file.write(before + '"gone"' + after)
+
+    game = start('health', 'renderer')
+    heroes = [game.add('hero', position=(n, 5), health={'points': 7})
+              for n in range(4)]
+    for _ in range(3):
+        with pytest.raises(KeyError, match='gone'):
+            game.saves.read('a')
+        assert [hero.entity_id for hero in game.find('hero')] == [
+            hero.entity_id for hero in heroes]
+        assert heroes[3].position.pos == (3, 5)
+        assert game.world.count == 4 and not game.find('ghost')
+        game.world.run(.1)
+
+    def update_old(name, message):
+        if message['renderer']['texture'] == 'gone':
+            message['renderer']['texture'] = picture
+
+    game.saves.update_old = update_old
+    assert game.saves.read('a') == {'level': 1}
+    assert len(game.find('ghost')) == 3 and game.world.count == 3
+
+
+def test_no_space_for_both(start):
+    """More than half of the zone is full"""
+    game = start()
+    for n in range(150):
+        game.add('x', position=(n, 0))
+    game.saves.write('a')
+    for _ in range(3):
+        game.saves.read('a')
+        assert [thing.position.x for thing in game.find('x')] == list(
+            range(150))
+
+
+def test_bring_an_old_save_up_to_date(start):
+    game = start('health')
+    for n in range(2):
+        game.add('monster', position=(n, 0),
+                 health={'points': 10, 'speed': 100, 'old': 1})
+    game.add('hero', position=(5, 5), health={'points': 3, 'speed': 7})
+    first, _ = game.find('monster')
+    first.health.points = 4
+    first.health.speed = 30
+    first.position.pos = 50, 60
+    game.saves.write('a', version=1)
+
+    seen = []
+
+    def update_old(name, message):
+        seen.append((name, game.saves.values['version'],
+                     message['health']['points']))
+        if name == 'monster':
+            message['health']['speed'] = 50
+            message['health']['points'] *= 2
+            message['health']['color'] = 'green'
+            del message['health']['old']
+
+    game = start('health')
+    game.saves.update_old = update_old
+    game.saves.read('a')
+    assert seen == [('monster', 1, 4), ('monster', 1, 10), ('hero', 1, 3)]
+    first, second = game.find('monster')
+    hero, = game.find('hero')
+    assert [(each.health.points, each.health.speed, each.health.color)
+            for each in (first, second)] == [
+                (8, 50, 'green'), (20, 50, 'green')]
+    assert not hasattr(first.health, 'old')
+    # What the function doesn't touch is as it was saved
+    assert first.position.pos == (50, 60)
+    assert (hero.health.points, hero.health.speed) == (3, 7)
+
+
+def test_update_whole_systems(start):
+    game = start('rotate', 'health')
+    thing = game.add('x', position=(1, 1), health={'points': 1})
+    thing.position.pos = 2, 2
+    game.saves.write('a')
+
+    def update_old(name, message):
+        message['position'] = 9, 9
+        message['rotate'] = .5
+        del message['health']
+
+    game.saves.update_old = update_old
+    game.saves.read('a')
+    thing, = game.find('x')
+    assert thing.load_order == ['position', 'rotate', 'saves']
+    assert thing.position.pos == (9, 9) and thing.rotate.r == .5
+
+
 def test_names_and_delete(start, tmp_path):
     game = start()
     assert game.saves.names() == []

@@ -71,3 +71,66 @@ kind in the file, so you don't have to say it.
     just one entity.
 
 All details: [Maps](../reference/maps.md).
+
+## Ground that fits by itself
+
+![Ground with grass on all its edges, and a ring of stone](../images/guides/terrain.png)
+
+You don't need Tiled for this. You say where the ground is, and KivEnt finds the right corners and edges. You draw only
+**one picture with five squares** side by side:
+
+![The five squares: alone, in a row, in a tower, a cross, inside](../images/guides/terrain-five.png)
+
+| Square | Where is more ground? |
+|---|---|
+| 1. alone | nowhere |
+| 2. in a row | left and right |
+| 3. in a tower | above and below |
+| 4. a cross | on all four sides, but not at the corners |
+| 5. inside | everywhere around it |
+
+KivEnt cuts them into quarters, and puts all other shapes together from them. Now make a level:
+
+```python
+from kivent_core.managers.resource_managers import texture_manager
+from kivent_maps.terrain import Terrain
+
+LEVEL = '''
+..##....
+..##..#.
+########
+'''.split()
+
+texture_manager.load_image('assets/grass.png')
+
+# After init_gameworld:
+self.grass = Terrain(self.gameworld, 'grass', size=48)
+self.grass.add_many(
+    (column, row) for row, line in enumerate(reversed(LEVEL))
+    for column, letter in enumerate(line) if letter == '#')
+```
+
+- `load_image` loads the picture. Its name is `grass`, the file name without `.png`.
+- `Terrain` is one kind of ground. `size=48` says how big a square is in your world.
+- `add_many` gets the `(column, row)` of every square. Row 0 is at the bottom, but the first line of `LEVEL` is at the
+  top. That's why we need `reversed`.
+
+Your world needs the `position` system and a renderer with the name `renderer`. Is yours called differently? Say it:
+`Terrain(..., renderer='ground')`
+
+**Dig a hole** while the game runs. The ground around it gets new edges at once:
+
+```python
+column, row = self.grass.find(x, y)     # from a place to a square
+self.grass.remove(column, row)          # dig
+self.grass.add(column, row)             # build
+if (column, row) in self.grass:         # is there ground?
+    ...
+```
+
+!!! tip "Good to know"
+    - **Two kinds of ground?** Make two `Terrain`. They don't see each other, so each of them has its own edges.
+    - **A slope that you draw yourself?** Say where it is, and the ground next to it has no edge there:
+      `self.grass.count_as_ground([(5, 1)])`. This also helps at the end of your level.
+    - **Pixel art?** Load it with `load_image('assets/grass.png', mag_filter='nearest')`, and it stays sharp.
+    - **It's only a picture.** It doesn't stop your hero. Use `in` to find out if she stands on ground.

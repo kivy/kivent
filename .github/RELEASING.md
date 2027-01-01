@@ -5,7 +5,7 @@ A release is built, tested and uploaded to [PyPI](https://pypi.org/) by
 **and** approves the upload.
 
 There are eight packages, and they always have the same version: `kivent-core`, `kivent-cymunk`,
-`kivent-maps`, `kivent-particles`, `kivent-projectiles`, `kivent-skeleton`, `kivent-lighting`, and
+`kivent-maps`, `kivent-particles`, `kivent-projectiles`, `kivent-skeleton`, `kivent-lighting`, `kivent-paths`, and
 `kivent`. The last one has no code. It installs the other seven.
 
 **Release Cymunk first**, because KivEnt needs it. See
@@ -25,6 +25,7 @@ You need to be an admin of `kivy/kivent`, and you need an account on PyPI.
     - `pypi-kivent-projectiles`
     - `pypi-kivent-skeleton`
     - `pypi-kivent-lighting`
+    - `pypi-kivent-paths`
     - `pypi-kivent`
 
 2. On PyPI, open [Publishing](https://pypi.org/manage/account/publishing/), go to
@@ -39,6 +40,7 @@ You need to be an admin of `kivy/kivent`, and you need an account on PyPI.
     | `kivent-projectiles` | `pypi-kivent-projectiles` |
     | `kivent-skeleton` | `pypi-kivent-skeleton` |
     | `kivent-lighting` | `pypi-kivent-lighting` |
+    | `kivent-paths` | `pypi-kivent-paths` |
     | `kivent` | `pypi-kivent` |
 
     The other fields are the same for all: owner `kivy`, repository `kivent`, workflow `release.yml`.

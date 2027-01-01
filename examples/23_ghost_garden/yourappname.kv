@@ -1,0 +1,96 @@
+<Garden>:
+    GameWorld:
+        id: gameworld
+        gamescreenmanager: screens
+        size_of_gameworld: 100 * 1024
+        system_count: 12
+        zones: {'general': 4000}
+        PositionSystem2D:
+            gameworld: gameworld
+            zones: ['general']
+        RotateSystem2D:
+            gameworld: gameworld
+            zones: ['general']
+        AnimationSystem:
+            system_names: ['animation', 'renderer']
+            gameworld: gameworld
+            zones: ['general']
+        PathSystem:
+            id: girl_path
+            system_id: 'girl_path'
+            system_names: ['girl_path', 'position']
+            gameworld: gameworld
+            zones: ['general']
+            square: 48
+            map_size: 1440, 960
+        PathSystem:
+            id: ghost_path
+            system_id: 'ghost_path'
+            system_names: ['ghost_path', 'position']
+            gameworld: gameworld
+            zones: ['general']
+            square: 48
+            map_size: 1440, 960
+            near: 12
+        Rules:
+            system_id: 'rules'
+            gameworld: gameworld
+            updateable: True
+            do_components: False
+        GameView:
+            id: camera
+            system_id: 'camera'
+            gameworld: gameworld
+            size: root.size
+            window_size: root.size
+            camera_scale: max(1440 / max(1, root.width), 960 / max(1, root.height - score.height - buttons.height))
+            do_scroll_lock: False
+            do_scroll: False
+            touch_pass_through: True
+            render_system_order: ['renderer', 'signs', 'ground']
+        Renderer:
+            system_id: 'ground'
+            system_names: ['ground', 'position']
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            shader_source: '../assets/glsl/positionshader.glsl'
+        RotateRenderer:
+            system_id: 'signs'
+            system_names: ['signs', 'position', 'rotate']
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            shader_source: '../assets/glsl/positionrotateshader.glsl'
+        Renderer:
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            y_sort: True
+            shader_source: '../assets/glsl/positionshader.glsl'
+    GameScreenManager:
+        id: screens
+        size: root.size
+        gameworld: gameworld
+        GameScreen:
+            name: 'main'
+    Label:
+        id: score
+        size: root.width, '34sp'
+        top: root.height
+        text: f'Not caught for {root.time:.0f} s     Best: {root.best:.0f} s     {root.count} ghosts'
+    BoxLayout:
+        id: buttons
+        size: root.width, '50sp'
+        Button:
+            text: '+100 ghosts'
+            on_press: root.add_ghosts(100)
+        Button:
+            text: '-100 ghosts'
+            on_press: root.remove_ghosts(100)
+        Button:
+            text: 'Click: hedges' if root.planting else 'Click: run'
+            on_press: root.planting = not root.planting
+        Button:
+            text: 'Signs: on' if root.show_signs else 'Signs: off'
+            on_press: root.show_signs = not root.show_signs

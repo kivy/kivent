@@ -52,7 +52,8 @@ export CIBW_ENVIRONMENT="PIP_CONSTRAINT=$work/constraints.txt KIVY_NO_ARGS=1"
 export PIP_FIND_LINKS="$output/wheels"
 export PIP_EXTRA_INDEX_URL=https://elliotgarbus.github.io/kivy-mobile-wheels/simple/
 for package in cymunk-src modules/core modules/cymunk modules/maps \
-    modules/particles modules/projectiles modules/skeleton modules/lighting; do
+    modules/particles modules/projectiles modules/skeleton modules/lighting \
+    modules/paths; do
   # Each run replaces the job summary, so leave it out.
   GITHUB_STEP_SUMMARY=/dev/null python -m cibuildwheel \
     --output-dir "$output/wheels" "$work/$package"

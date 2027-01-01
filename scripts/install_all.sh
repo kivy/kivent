@@ -25,6 +25,6 @@ export CYTHON_FORCE_REGEN=1
 
 # The modules aren't on PyPI and build against each other, so they are
 # installed in order, and built in this environment instead of in isolation.
-for module in core cymunk maps particles projectiles skeleton lighting; do
+for module in core cymunk maps particles projectiles skeleton lighting paths; do
     "$PYTHON" -m pip install --no-build-isolation "./modules/$module"
 done

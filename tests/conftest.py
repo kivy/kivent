@@ -19,6 +19,7 @@ import kivent_cymunk
 import kivent_lighting
 import kivent_maps.map_system
 import kivent_particles
+import kivent_paths
 import kivent_projectiles
 import kivent_skeleton
 from kivent_core.managers.resource_managers import texture_manager
@@ -52,6 +53,7 @@ SYSTEMS = {
     'tile_map': 'MapSystem',
     'skeleton': 'SkeletonSystem',
     'renderer': 'Renderer',
+    'path': 'PathSystem',
     'blocker': 'BlockerSystem',
     'shadow': 'ShadowSystem',
     'lit': 'LitSystem',

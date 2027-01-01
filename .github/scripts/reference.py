@@ -57,6 +57,8 @@ PAGES = {
         'skeleton/kivent_skeleton/skeleton.pyx']),
     'lighting': ('Lights (kivent_lighting)', 'Night, torches and other lights.', [
         'lighting/kivent_lighting/lighting.pyx']),
+    'paths': ('Finding the way (kivent_paths)', 'Many who walk around walls.', [
+        'paths/kivent_paths/paths.pyx']),
     'drawing': ('Inside the drawing', 'How vertices get to the graphics card. For Cython.', [
         'core/kivent_core/rendering/vertex_formats.pyx', 'core/kivent_core/rendering/vertex_format.pyx',
         'core/kivent_core/rendering/batching.pyx', 'core/kivent_core/rendering/frame_objects.pyx',

@@ -85,6 +85,64 @@ sounds.play('jump', volume=.5)
 - So never load a sound for each monster! Load it one time, and let all monsters use the name.
 - You hear nothing? Look at the log. If the file isn't there, it says `There is no sound file`.
 
+### Sounds that come from a place
+
+A waterfall is loud when you stand next to it. From far away, you can't hear it. The `SoundSystem` does this for you.
+Put one into your `GameWorld`:
+
+```yaml
+SoundSystem:
+    id: sound
+    gameworld: gameworld
+    zones: ['general']
+```
+
+Add `'sound'` to the names in `init_gameworld`, after `'position'`. Then load the sound, and give it to the waterfall:
+
+```python
+self.gameworld.sound_manager.load_sound('waterfall', 'assets/waterfall.wav', track_count=1)
+```
+
+```python
+'sound': {'sound': 'waterfall', 'reach': 800, 'volume': .7}   # in the dictionary
+```
+
+| Word | What it says | If you leave it out |
+|---|---|---|
+| `sound` | The name of the sound. It plays again and again. | You need it. |
+| `reach` | How far away you can hear it. | `600` |
+| `volume` | How loud it is when you are right there. 1 is the loudest. | `1` |
+
+Who listens? Your hero! Say it once, after you made her:
+
+```python
+self.ids.sound.listener = self.hero
+```
+
+`self.hero` is her number, the one that `init_entity` gave you. That's all. She walks, and the waterfall gets louder.
+
+**Nobody is there?** In a game with a big map and no hero, listen from the middle of the camera:
+
+```python
+self.ids.sound.ears = self.ids.camera.get_camera_center()
+```
+
+**A short sound**, like an explosion far away, is one line:
+
+```python
+self.ids.sound.play('boom', (900, 200))
+```
+
+!!! tip "Five things to know"
+    - **Many fires, one sound.** If 20 fires have the same sound, you hear only the one that is the loudest for you. So
+      you can have as many as you like.
+    - **Not too many different ones.** Kivy 2 can play only 8 sounds at the same moment, and every sound you hear all
+      the time takes one of them.
+    - **Take a long sound**, 8 seconds or more. Kivy 2 makes a tiny break before it starts again, and in a short sound
+      you hear that all the time.
+    - **Left and right are the same.** Kivy can't play a sound on only one side.
+    - **In a break, it's silent.** Pause the system with the others, see [states](states.md).
+
 ## Music
 
 ```python

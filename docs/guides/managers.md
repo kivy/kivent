@@ -71,6 +71,41 @@ self.gameworld.entities[hero].animation.animation = 'jump'  # change it later
         system_names: ['animation', 'rotate_renderer']
     ```
 
+### A sound for one picture
+
+Your hero runs, and you want to hear her steps. When? Exactly when her foot touches the ground! Look at your pictures,
+and find the ones where the foot comes down. Then write a `sound` into them:
+
+```python
+self.gameworld.sound_manager.load_sound('step', 'assets/step.wav')
+self.gameworld.animation_manager.load_animation('run', 4, [
+    {'texture': 'run1', 'model': 'run1', 'duration': 80},
+    {'texture': 'run2', 'model': 'run2', 'duration': 80, 'sound': 'step', 'volume': .4},
+    {'texture': 'run3', 'model': 'run3', 'duration': 80},
+    {'texture': 'run4', 'model': 'run4', 'duration': 80, 'sound': 'step', 'volume': .4},
+])
+```
+
+| Line | What it says |
+|---|---|
+| `load_sound('step', ...)` | Load the sound **first**. If you forget it, KivEnt tells you which one is missing. |
+| `'sound': 'step'` | Play this sound in the moment the picture begins. |
+| `'volume': .4` | How loud it is. 0 is silent, and 1 is the loudest. You can leave it out, then it's 1. |
+
+That's all. She runs, and you hear each step. She stops, and it's quiet. You don't have to count anything.
+
+It's good for more than steps: a sword that swings, a door that closes, a bird that flaps its wings. Put a sound on the
+**first** picture of an explosion, and you hear it at once.
+
+**Too many monsters, too much noise?** Each one has its own volume:
+
+```python
+monster.animation.volume = .2   # It is far away
+monster.animation.volume = 0    # You can't hear it at all
+```
+
+If many monsters step at the very same moment, KivEnt plays the sound only once, as loud as the loudest of them.
+
 ## Sounds
 
 ```python

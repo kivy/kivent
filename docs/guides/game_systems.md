@@ -147,7 +147,7 @@ renderers for shapes without a picture have `poly` in their name. They only want
 
 | Name | System | Its message | What it does |
 |---|---|---|---|
-| `animation` | [AnimationSystem](../reference/animation.md#AnimationSystem) | `{'name': 'run', 'loop': True}` | Swaps pictures. |
+| `animation` | [AnimationSystem](../reference/animation.md#AnimationSystem) | `{'name': 'run', 'loop': True}` | Swaps pictures, and can play [a sound with one of them](managers.md#a-sound-for-one-picture). |
 | `lifespan` | [LifespanSystem](../reference/data.md#LifespanSystem) | `{'lifespan': 5.}` | Removes the entity after 5 seconds. |
 | `emitters` | [EmitterSystem](../reference/particles.md#EmitterSystem) | `['smoke', 'fire']` | Throws out particles. |
 

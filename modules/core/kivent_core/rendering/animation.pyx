@@ -22,7 +22,7 @@ cdef class Frame:
     The Frame class allows you to access the render information
     for one frame of the animation sequence from python.
     It internally stores a pointer to a FrameStruct and provides
-    python apis to access model and texture names of the frame.
+    python apis to access model, texture and sound names of the frame.
     '''
 
     def __cinit__(self, ModelManager model_manager):
@@ -58,6 +58,34 @@ cdef class Frame:
     def duration(self, float value):
         self.frame_pointer.duration = value
 
+    @property
+    def sound(self):
+        '''
+        str: The name of the sound that is played when this frame begins, such
+        as a step when the foot touches the ground. None if there is no sound.
+        '''
+        sound = self.sounds[self.index]
+        return None if sound is None else sound[0]
+
+    @sound.setter
+    def sound(self, str value):
+        self.sounds[self.index] = (
+            None if value is None else (value, self.volume))
+
+    @property
+    def volume(self):
+        '''
+        float: How loud the **sound** of this frame is, between 0.0 and 1.0. It
+        is 1.0 if there is no sound. Set the sound first.
+        '''
+        sound = self.sounds[self.index]
+        return 1. if sound is None else sound[1]
+
+    @volume.setter
+    def volume(self, float value):
+        if self.sound is not None:
+            self.sounds[self.index] = (self.sound, value)
+
 
 cdef class FrameList:
     '''
@@ -69,6 +97,7 @@ cdef class FrameList:
         self.frame_count = frame_count
         self.model_manager = model_manager
         self.name = name
+        self.sounds = [None] * frame_count
 
         cdef MemoryBlock frames_block = MemoryBlock(
             frame_count*sizeof(FrameStruct), sizeof(FrameStruct), 1)
@@ -92,6 +121,8 @@ cdef class FrameList:
 
         cdef Frame frame = Frame(self.model_manager)
         frame.frame_pointer = <FrameStruct*>self.frames_block.get_pointer(i)
+        frame.sounds = self.sounds
+        frame.index = i
         return frame
 
     def free_memory(self):
@@ -127,3 +158,5 @@ cdef class FrameList:
             frame.model = data['model']
             frame.texture = data['texture']
             frame.duration = data['duration']
+            frame.sound = data.get('sound')
+            frame.volume = data.get('volume', 1.)

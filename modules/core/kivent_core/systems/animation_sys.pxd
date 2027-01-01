@@ -10,9 +10,11 @@ ctypedef struct AnimationStruct:
     float current_duration
     bint loop
     bint dirty
+    float volume
 
 cdef class AnimationComponent(MemComponent):
     pass
 
 cdef class AnimationSystem(StaticMemGameSystem):
-    pass
+    cdef void hear(self, FrameList frames, unsigned int index, float volume,
+                   dict sounds)

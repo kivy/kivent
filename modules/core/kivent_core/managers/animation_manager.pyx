@@ -29,6 +29,10 @@ cdef class AnimationManager(GameManager):
         'model' : model name for animation,
         'duration' : time 
     }
+
+    A frame can also have a 'sound', the name of a sound in the SoundManager.
+    It is played when this frame begins. Its 'volume' is between 0 and 1, and
+    defaults to 1.
     '''
 
     def __init__(self, allocation_size=1024*10):
@@ -43,6 +47,7 @@ cdef class AnimationManager(GameManager):
         '''
 
         self.model_manager = gameworld.managers["model_manager"]
+        self.sound_manager = gameworld.managers["sound_manager"]
 
         cdef MemoryBlock memory_block = MemoryBlock(self.allocation_size, 1, 1)
         memory_block.allocate_memory_with_buffer(master_buffer)
@@ -61,8 +66,15 @@ cdef class AnimationManager(GameManager):
             frame_count (int): Number of frames in the sequence
 
             frames (list): The list of frames, each item in the list
-            is a dict containing 'texture','model' and 'duration'.
+            is a dict containing 'texture','model' and 'duration'. It can also
+            contain 'sound' and 'volume'. Load the sound before.
         '''
+        for frame in frames or ():
+            sound = frame.get('sound')
+            if sound is not None and (
+                    sound not in self.sound_manager.sound_keys):
+                raise KeyError(f'The animation {name!r} needs the sound '
+                               f'{sound!r}, load it first')
 
         cdef FrameList frame_list = FrameList(frame_count,
                                             self.memory_block,
@@ -102,7 +114,10 @@ cdef class AnimationManager(GameManager):
         for name in names:
             json_obj[name] = [{'model':frame.model,
                             'texture':frame.texture,
-                            'duration':frame.duration}
+                            'duration':frame.duration,
+                            **({} if frame.sound is None else
+                               {'sound': frame.sound,
+                                'volume': frame.volume})}
                             for frame in self.animations[name].frames]
 
         with open(filename, 'w+') as json_file:

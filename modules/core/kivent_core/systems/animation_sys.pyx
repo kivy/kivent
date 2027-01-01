@@ -19,6 +19,7 @@ from kivent_core.rendering.model cimport VertexModel
 from kivent_core.managers.resource_managers import texture_manager
 from kivent_core.managers.resource_managers cimport ModelManager
 from kivent_core.managers.animation_manager cimport AnimationManager
+from kivent_core.managers.sound_manager cimport SoundManager
 from kivy.properties import (StringProperty, ObjectProperty, NumericProperty,
         BooleanProperty, ListProperty)
 from kivy.factory import Factory
@@ -94,6 +95,20 @@ cdef class AnimationComponent(MemComponent):
         data.dirty = value
 
     @property
+    def volume(self):
+        '''
+        float: How loud the sounds of the animation are for this entity. 0 is
+        silent, for example because it is far away. Defaults to 1.0.
+        '''
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        return data.volume
+
+    @volume.setter
+    def volume(self, float value):
+        cdef AnimationStruct* data = <AnimationStruct*>self.pointer
+        data.volume = value
+
+    @property
     def animation(self):
         '''
         str: Name of the animation which this component is playing. You can set
@@ -121,7 +136,9 @@ cdef class AnimationSystem(StaticMemGameSystem):
     Processing depends on: Renderer, AnimationSystem
 
     This GameSystem updates the model and texkey of the RenderComponent
-    as per frames of the animation.
+    as per frames of the animation. If a frame has a sound, it is played when
+    this frame begins. The same sound is played only once in an update, even if
+    many entities need it.
     '''
 
     system_id = StringProperty('animation')
@@ -162,6 +179,7 @@ cdef class AnimationSystem(StaticMemGameSystem):
             name (str): name of the animation which is registered
                         in animation_manager
             loop (bool): whether to loop this animation or not
+            volume (float): how loud its sounds are, defaults to 1.0
         '''
         model_manager = self.gameworld.model_manager
         animation_manager = self.gameworld.animation_manager
@@ -176,6 +194,7 @@ cdef class AnimationSystem(StaticMemGameSystem):
         component.current_frame_index = 0
         component.current_duration = 0
         component.loop = args['loop']
+        component.volume = args.get('volume', 1.)
 
         return self.entity_components.add_entity(entity_id, zone)
 
@@ -214,7 +233,8 @@ cdef class AnimationSystem(StaticMemGameSystem):
     def update(self, dt):
         '''
         Adds **dt** to the time of every animation, and shows the next frame
-        when the current one is over.
+        when the current one is over. Then plays the sounds of the frames that
+        have just begun.
 
         Args:
             dt (float): Time since the last update in seconds.
@@ -234,7 +254,9 @@ cdef class AnimationSystem(StaticMemGameSystem):
         cdef unsigned int groupkey
         cdef Renderer renderer
         cdef ModelManager model_manager = self.gameworld.model_manager
-
+        cdef SoundManager sound_manager
+        # The sounds of this update by their name, and how loud they are
+        cdef dict sounds = {}
 
         for i in range(count):
             real_index = i*component_count
@@ -254,6 +276,10 @@ cdef class AnimationSystem(StaticMemGameSystem):
             frame = frame_list[current_index]
             frame_data = <FrameStruct*>frame.frame_pointer
 
+            # Nothing of its time is over, so this frame begins now
+            if anim_comp.current_duration == 0 and dt > 0:
+                self.hear(frame_list, current_index, anim_comp.volume, sounds)
+
             anim_comp.current_duration += dt * 1000
 
             if frame_data.duration < anim_comp.current_duration:
@@ -271,6 +297,9 @@ cdef class AnimationSystem(StaticMemGameSystem):
                 anim_comp.current_duration = (anim_comp.current_duration
                                               - frame_data.duration)
                 anim_comp.dirty = True
+                if current_index != <unsigned int>-1:
+                    self.hear(frame_list, current_index, anim_comp.volume,
+                              sounds)
 
             if current_index != <unsigned int>-1 and anim_comp.dirty:
                 # Animation is dirty
@@ -298,6 +327,21 @@ cdef class AnimationSystem(StaticMemGameSystem):
                     renderer._batch_entity(render_comp.entity_id,
                         render_comp)
                 anim_comp.dirty = False
+
+        if sounds:
+            sound_manager = self.gameworld.sound_manager
+            for name, volume in sounds.items():
+                sound_manager.play(name, volume)
+
+    cdef void hear(self, FrameList frames, unsigned int index, float volume,
+                   dict sounds):
+        '''Remembers the sound of a frame that begins. The loudest wins.'''
+        sound = frames.sounds[index]
+        if sound is not None:
+            name, loud = sound
+            loud *= volume
+            if loud > sounds.get(name, 0.):
+                sounds[name] = loud
 
 
 Factory.register('AnimationSystem', cls=AnimationSystem)

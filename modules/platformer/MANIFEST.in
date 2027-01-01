@@ -1,0 +1,2 @@
+recursive-include kivent_platformer *.pxd *.pyx
+global-exclude *.c

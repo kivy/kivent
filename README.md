@@ -80,6 +80,7 @@ python -m pip install --no-build-isolation ./modules/projectiles
 python -m pip install --no-build-isolation ./modules/skeleton
 python -m pip install --no-build-isolation ./modules/lighting
 python -m pip install --no-build-isolation ./modules/paths
+python -m pip install --no-build-isolation ./modules/platformer
 ```
 
 The [install page][install] shows how to get a compiler, how to choose between
@@ -120,6 +121,7 @@ KivEnt is split into modules, so a game only needs the ones it uses.
 | `kivent_skeleton` | Characters made of bones, with smooth moves | `kivent_core` |
 | `kivent_lighting` | Night, torches, other lights and shadows | `kivent_core` |
 | `kivent_paths` | Many who find their way around walls | `kivent_core` |
+| `kivent_platformer` | A hero who runs, jumps and climbs hills | `kivent_core` |
 
 ## Get help
 

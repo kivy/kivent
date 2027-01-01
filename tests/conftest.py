@@ -16,6 +16,7 @@ from kivy.lang import Builder
 
 import kivent_core
 import kivent_cymunk
+import kivent_platformer
 import kivent_lighting
 import kivent_maps.map_system
 import kivent_particles
@@ -54,6 +55,7 @@ SYSTEMS = {
     'skeleton': 'SkeletonSystem',
     'renderer': 'Renderer',
     'path': 'PathSystem',
+    'hero': 'HeroSystem',
     'blocker': 'BlockerSystem',
     'shadow': 'ShadowSystem',
     'lit': 'LitSystem',

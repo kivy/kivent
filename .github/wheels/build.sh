@@ -29,7 +29,7 @@ export CIBW_ENVIRONMENT="
   KIVY_WHEELS=$root/kivy-wheels
   KIVY_NO_ARGS=1"
 
-for package in cymunk core kivent_cymunk maps particles projectiles skeleton lighting paths; do
+for package in cymunk core kivent_cymunk maps particles projectiles skeleton lighting paths platformer; do
   case $package in
     cymunk) folder=cymunk-src test='python -c "import cymunk"' ;;
     kivent_cymunk) folder=modules/cymunk name=kivent_cymunk ;;

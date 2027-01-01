@@ -130,6 +130,7 @@ jobs:
           - kivent-skeleton
           - kivent-lighting
           - kivent-paths
+          - kivent-platformer
           - kivent  # No code, it installs the others
     # An admin has to approve these environments. They have no password: PyPI
     # trusts this workflow. Each package needs its own, because PyPI wants

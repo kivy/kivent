@@ -78,7 +78,7 @@ jobs:
           python -m pip install cibuildwheel==4.4.0
           for package in cymunk-src modules/core modules/cymunk modules/maps \
               modules/particles modules/projectiles modules/skeleton modules/lighting \
-              modules/paths; do
+              modules/paths modules/platformer; do
             # Each run replaces the job summary, so collect them separately.
             GITHUB_STEP_SUMMARY="$RUNNER_TEMP/summary.md" \
               python -m cibuildwheel --output-dir wheels "$package"

@@ -200,7 +200,7 @@ jobs:
           python -m pip install \
             --index-url "file:///$(cygpath -m "$PWD")/simple" \
             kivent-maps kivent-particles kivent-projectiles kivent-skeleton \
-            kivent-lighting kivent-paths
+            kivent-lighting kivent-paths kivent-platformer
           python .github/scripts/import_extensions.py
 
       - uses: actions/upload-artifact@v7

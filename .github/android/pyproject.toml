@@ -16,6 +16,7 @@ dependencies = [
     "kivent-skeleton>=3.0.0.dev0",
     "kivent-lighting>=3.0.0.dev0",
     "kivent-paths>=3.0.0.dev0",
+    "kivent-platformer>=3.0.0.dev0",
 ]
 
 [tool.kivy]

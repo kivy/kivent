@@ -144,7 +144,10 @@ def test_physics_goes_on_exactly(start):
     assert game.find('ball')[0].position.x == pytest.approx(before[0][0])
     game.world.run(1)
     assert state(game) == [pytest.approx(each, abs=.01) for each in later]
-    assert later[0][2] < 0 < later[1][2]
+    # They bumped: they don't bounce, so they have stopped
+    assert [each[2] for each in before] == [
+        pytest.approx(150), pytest.approx(-150)]
+    assert [each[2] for each in later] == [pytest.approx(0, abs=1)] * 2
 
 
 def test_systems_of_kivent(start, picture):

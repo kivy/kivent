@@ -21,6 +21,7 @@ Read the first three in this order. Pick the others when you need them.
 | [Pictures, animations and sounds](managers.md) | How do I load things? |
 | [Bumping with Cymunk](cymunk.md) | Where does the physics come from? |
 | [Smoke and fire](particles.md) | How do I make particles? |
+| [Trails](trails.md) | How do I get a soft band behind my ship or my sword? |
 | [Maps](maps.md) | How do I show a map from Tiled? |
 | [Weapons and bullets](projectiles.md) | What is in the projectiles module? |
 | [Characters made of bones](skeleton.md) | How does my hero walk and wave without a hundred pictures? |

@@ -50,7 +50,8 @@ PAGES = {
         'particles/kivent_particles/particle_formats.pyx']),
     'maps': ('Maps (kivent_maps)', 'Maps from the Tiled editor.', [
         'maps/kivent_maps/map_system.pyx', 'maps/kivent_maps/map_manager.pyx',
-        'maps/kivent_maps/map_data.pyx', 'maps/kivent_maps/map_utils.py']),
+        'maps/kivent_maps/map_data.pyx', 'maps/kivent_maps/map_utils.py',
+        'maps/kivent_maps/terrain.py']),
     'projectiles': ('Projectiles (kivent_projectiles)', 'Weapons, bullets and health.', [
         'projectiles/kivent_projectiles/combatstats.pyx', 'projectiles/kivent_projectiles/projectiles.pyx',
         'projectiles/kivent_projectiles/weapons.pyx', 'projectiles/kivent_projectiles/weapon_ai.pyx']),

@@ -24,6 +24,7 @@ description: Make it dark, and give your hero a lantern. With fireflies, ghosts,
 3. Press **Lantern**. It goes off. Press it again, and it's back.
 4. Walk around the wall, and look at the light in the gate.
 5. Press **Night or day**. The sun rises. Look at the shadows! Press it again, and the sun sets.
+6. Stand right in front of the wall when the sun rises or sets. Her shadow climbs up the bricks!
 
 ## The idea
 
@@ -34,7 +35,7 @@ That's how night works here. The **night** is the dark sheet. A **light** is a s
 A **shadow** is a place where the light doesn't come. There are two kinds in this forest:
 
 - **A wall stops the light.** Behind it, the hole is cut off.
-- **A thing lays its shape on the ground.** Near the light its shadow is short, and far away it is long.
+- **A thing lays its shape on the ground.** Near the light its shadow is short, and far away it is long. When it reaches the wall, it goes on up there.
 
 Open the file in your editor, and read along. The numbers next to the code are the same as the numbers there.
 
@@ -188,7 +189,7 @@ Factory.register('Walker', cls=Walker)
 class Night(Widget):
     hour = NumericProperty(EVENING)
     sky = ListProperty(NIGHT)
-    sun = ListProperty([1, -.3])
+    sun = ListProperty([1, 1])
     sun_length = NumericProperty(2)
     hero = None
 
@@ -216,7 +217,7 @@ class Night(Widget):
 | 51 | This is our game. |
 | 52 | **What time is it?** It starts in the evening. |
 | 53 | The color of the sky now. The light helper watches it. |
-| 54 | Which way do the shadows of the sun fall? The first number is to the right, the second one is up. Here: right, and a bit down. |
+| 54 | Which way do the shadows of the sun fall? The first number is to the right, the second one is up. Here: right and up. |
 | 55 | How long are they? 2 is twice as long as the thing is high. |
 | 56 | The girl. She isn't there yet. |
 | 58 | Kivy calls this when the kv file is read. |
@@ -279,7 +280,7 @@ class Night(Widget):
         if light:
             box['light'] = light
         if picture == 'wall':
-            box['blocker'] = {'width': 192, 'height': 90}
+            box['blocker'] = {'width': 192, 'height': 90, 'front': 66}
         if picture in SHADOWS:
             box['shadow'] = SHADOWS[picture]
         entity_id = self.gameworld.init_entity(box, list(box))
@@ -296,7 +297,7 @@ class Night(Widget):
 | 92 | Does it shine? |
 | 93 | **Then the light goes into the box. That's all!** Now it carries its light wherever it goes. |
 | 94 | Is it a wall? |
-| 95 | **Then it stops the light.** A `blocker` is an invisible box, as wide and as high as the wall. Behind it, it stays dark. |
+| 95 | **Then it stops the light.** A `blocker` is an invisible box, as wide and as high as the wall. Behind it, it stays dark. `front` is how high the side with the bricks is. **A shadow that reaches it climbs up there.** |
 | 96 | Did we write down where it stands? |
 | 97 | **Then it gets a shadow, with the shape of its picture.** |
 | 98 | Make it. You get its number. |
@@ -498,7 +499,7 @@ Everything comes from one number: the hour.
                 self.sky = [a + (b - a) * part for a, b in zip(old, new)]
         # It rises at 6 on the right, and it sets at 18 on the left
         turn = pi * (min(18, max(6, hour)) - 6) / 12
-        self.sun = -cos(turn), -.3 - .7 * sin(turn)
+        self.sun = -cos(turn), 1 - 2 * sin(turn)
         self.sun_length = 2 - 1.5 * sin(turn)
 ```
 
@@ -511,7 +512,7 @@ Everything comes from one number: the hour.
 | 174 | Mix the two colors: this much of the way from the old one to the new one. |
 | 175 | A note: 18 is 6 o'clock in the evening. |
 | 176 | The way of the sun is half a circle. At 6 it's 0, and at 18 it's `pi`, which is half a circle. Before and after, it waits. |
-| 177 | In the morning, the shadows fall to the left. At noon they fall down, and in the evening to the right. |
+| 177 | In the morning, the shadows fall to the left and up, so they can climb up a wall. At noon they fall down, and in the evening to the right and up. |
 | 178 | In the morning and in the evening they are long: 2. At noon they are short: only .5. |
 
 ### The app

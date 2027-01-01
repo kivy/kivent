@@ -162,6 +162,41 @@ reaches.
 
 You can also change it while you play: `self.gameworld.entities[hero].shadow.kind = 'beam'`
 
+## A shadow that climbs up a wall
+
+![The girl walks along an old wall when the sun rises. Her shadow lies on the grass, bends at the foot of the wall, and goes up the bricks](../images/guides/shadow_wall.gif){ .game }
+
+In real life, a shadow doesn't stop at a wall. It bends, and goes up. For that, tell KivEnt how high the side is that you
+see:
+
+```python
+'blocker': {'width': 192, 'height': 90, 'front': 66}
+```
+
+- `'width'` and `'height'` are the box that stops the light, as before.
+- `'front'` starts at the lower border of this box. The wall in the forest is 90 high in the picture. The lower 66 are the
+  side with the bricks, and the rest is its upper side. So `front` is 66.
+
+That's all. It works for the sun and for lamps. On the wall, the shadow of a lamp gets bigger the farther away the wall
+is, like in real life.
+
+**Can someone walk behind the wall?** Then the wall has to be in the same renderer as the people, with
+[`y_sort: True`](drawing.md#3-with-y_sort). KivEnt draws the shadow on the wall, and under everybody who stands in front of it.
+Is the wall only a part of the ground? Then you don't have to do anything.
+
+You can change it while you play: `self.gameworld.entities[wall].blocker.front = 0`. Now shadows lie flat on the ground again,
+and the wall covers them.
+
+**Five things to know:**
+
+- **The light has to come from the front**, so the shadow must fall up on the screen. For the sun, the second number of
+  `sun` has to be more than 0.
+- **It's for straight walls** that you see from the front. It doesn't work for round pillars, for trees or for people.
+- **Only shadows with a shape** climb up. The dark beam behind a pillar goes on in a straight line.
+- **When the camera is turned** and your things [keep standing](#when-the-camera-turns), the shadow of a lamp still climbs up, but it
+  doesn't get bigger.
+- **The front is a box.** If the upper border of your wall is broken, make `front` a bit smaller.
+
 ## The sun
 
 ![From the morning to the evening: the shadows of the girl and of a wall are long, get short at noon, and then grow to the other side](../images/guides/shadow_sun.gif){ .game }
@@ -175,14 +210,14 @@ ShadowSystem:
 ```
 
 - `sun` is the direction of the shadows. The first number is to the right, the second one is up. So this is left, and a
-  bit down.
+  bit down. When the second number is more than 0, shadows can [climb up a wall](#a-shadow-that-climbs-up-a-wall).
 - `sun_length` says how long they are. 1 is as long as the thing is high.
 
 | Time | `sun` | `sun_length` | `darkness` of the `LightSystem` |
 |---|---|---|---|
-| Sunrise | `(-1, -.3)` | 2 | `(1, .74, .66)`, pink |
+| Sunrise | `(-1, 1)` | 2 | `(1, .74, .66)`, pink |
 | Noon | `(0, -1)` | .5 | `(1, 1, 1)`, bright |
-| Sunset | `(1, -.3)` | 2 | `(1, .66, .4)`, orange |
+| Sunset | `(1, 1)` | 2 | `(1, .66, .4)`, orange |
 | Night | It doesn't matter | It doesn't matter | `(.15, .17, .32)`, dark blue |
 
 **KivEnt never moves the sun by itself.** You change these values, and the shadows follow. When it gets dark, the shadows
@@ -306,7 +341,8 @@ A phone is slower. If your game is too slow, try these, one after the other:
 
 ## What it can't do
 
-- A shadow doesn't fall onto other things. It always lies on the ground.
+- A shadow lies on the ground, or on a [wall with a `front`](#a-shadow-that-climbs-up-a-wall). It doesn't fall onto other
+  people or things.
 - Where two shadows of the sun meet, it gets a bit too dark.
 - A `blocker` only stops light. If your hero should stop too, use [physics](cymunk.md).
 - A `blocker` doesn't turn with its thing.

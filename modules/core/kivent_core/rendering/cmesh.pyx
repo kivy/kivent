@@ -1,8 +1,8 @@
 # cython: embedsignature=True
 '''The Kivy instructions that draw the batches.'''
 
-from kivy.graphics.instructions cimport (RenderContext, VertexInstruction,
-    getActiveContext)
+from kivy.graphics.instructions cimport (Instruction, RenderContext,
+    VertexInstruction, getActiveContext)
 from kivy.graphics.cgl cimport (GL_ARRAY_BUFFER, GL_ELEMENT_ARRAY_BUFFER,
     GL_UNSIGNED_SHORT, GLushort, cgl)
 from kivent_core.rendering.fixedvbo cimport FixedVBO
@@ -44,6 +44,7 @@ cdef class SortedMesh(VertexInstruction):
 
     def __cinit__(self, *args, **kwargs):
         self.batches = []
+        self.extras = []
         self.runs = NULL
         self.run_count = 0
         self.run_space = 0
@@ -57,13 +58,15 @@ cdef class SortedMesh(VertexInstruction):
 
     @property
     def draw_calls(self):
-        '''int: How many draw calls the last sorting needs. Read only.'''
+        '''int: How many draw calls the last sorting needs, where something
+        from **draw_after** counts as one. Read only.'''
         return self.run_count
 
     cdef int start_sorting(self) except -1:
         '''Forgets the last order. Called before the first **add**.'''
         cdef IndexedBatch batch
         self.run_count = 0
+        self.extras.clear()
         for batch in self.batches:
             batch.sorted_count = 0
 
@@ -72,13 +75,30 @@ cdef class SortedMesh(VertexInstruction):
         Adds the next **count** indices of the batch to what is drawn.
         '''
         cdef Run* run
-        cdef Run* new_runs
         if self.run_count:
             run = &self.runs[self.run_count - 1]
             if run.batch == <void*>batch:
                 run.count += count
                 batch.sorted_count += count
                 return 0
+        run = self.new_run()
+        run.batch = <void*>batch
+        run.start = batch.sorted_count
+        run.count = count
+        batch.sorted_count += count
+
+    cdef int add_extra(self, Instruction instruction) except -1:
+        '''
+        Draws another instruction after everything that was added so far, and
+        before everything that comes later.
+        '''
+        self.new_run().extra = len(self.extras)
+        self.extras.append(instruction)
+
+    cdef Run* new_run(self) except NULL:
+        '''Makes space for one more run, and returns it. It is empty.'''
+        cdef Run* new_runs
+        cdef Run* run
         if self.run_count == self.run_space:
             new_runs = <Run*>realloc(
                 self.runs, (self.run_space * 2 + 64) * sizeof(Run))
@@ -87,11 +107,11 @@ cdef class SortedMesh(VertexInstruction):
             self.runs = new_runs
             self.run_space = self.run_space * 2 + 64
         run = &self.runs[self.run_count]
-        run.batch = <void*>batch
-        run.start = batch.sorted_count
-        run.count = count
-        batch.sorted_count += count
+        run.batch = NULL
+        run.start = run.count = 0
+        run.extra = -1
         self.run_count += 1
+        return run
 
     cdef void forget(self, IndexedBatch batch):
         '''Stops drawing a batch that was removed since the last sorting.'''
@@ -125,6 +145,12 @@ cdef class SortedMesh(VertexInstruction):
                 indices.update_buffer()
         context = getActiveContext()
         for i in range(self.run_count):
+            if self.runs[i].extra >= 0:
+                (<Instruction>self.extras[self.runs[i].extra]).apply()
+                # It used its own shader, picture and buffers
+                cgl.glBlendFunc(self.blend_source, self.blend_dest)
+                texture, last = None, NULL
+                continue
             if not self.runs[i].count:
                 continue
             batch = <IndexedBatch>self.runs[i].batch

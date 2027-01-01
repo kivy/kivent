@@ -38,6 +38,8 @@ ctypedef struct BlockerStruct:
     float reach
     # It belongs to a shadow, so it is not a wall
     bint beam
+    # How high the side is that you see. Shadows climb up there.
+    float front
 
 
 ctypedef struct ShadowStruct:
@@ -121,7 +123,31 @@ cdef class ShadowComponent(MemComponent):
     pass
 
 
+# A wall that a shadow climbs up: the borders of its front
+ctypedef struct Front:
+    float left
+    float right
+    float foot
+    float top
+    unsigned int entity_id
+
+
+cdef enum:
+    # So many pieces a shadow can have, if it climbs up walls
+    MOST_PIECES = 24
+    # And so many walls it can reach
+    MOST_FRONTS = 6
+
+
 cdef class ShadowSystem(StaticMemGameSystem):
+    # The entity of the wall each piece is on, or -1 on the ground
+    cdef unsigned int[MOST_PIECES] piece_on
+    # The walls that are sorted together with other things, and what is drawn
+    # over them: the canvas, and its meshes
+    cdef dict layers
+    cdef object _in_the_middle(self, walls)
+    cdef int give(self, canvas, dict meshes, dict places, int start,
+                  bint copied) except -1
     cdef dict meshes
     cdef dict sheets
     # The numbers of the corners, the same for every mesh
@@ -137,6 +163,9 @@ cdef class ShadowSystem(StaticMemGameSystem):
                   seen, View view) except -1
     cdef int make_space(self, int count) except -1
     cdef object sheet_of(self, unsigned int texkey)
+    cdef int climb(self, int number, Walls* walls, unsigned int entity_id,
+                   float x, float y, float dx, float dy, float stretch,
+                   float high, float wide, Shine* shine, View view) except -1
 
 
 cdef class LightComponent(MemComponent):

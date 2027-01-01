@@ -22,6 +22,7 @@ description: Make it dark, and give your hero a lantern. With fireflies, ghosts,
 3. Press **Lantern**. It goes off. Press it again, and it's back.
 4. Walk around the wall, and look at the light in the gate.
 5. Press **Night or day**. The sun rises. Look at the shadows! Press it again, and the sun sets.
+6. Stand right in front of the wall when the sun rises or sets. Her shadow climbs up the bricks!
 
 ## The idea
 
@@ -32,7 +33,7 @@ That's how night works here. The **night** is the dark sheet. A **light** is a s
 A **shadow** is a place where the light doesn't come. There are two kinds in this forest:
 
 - **A wall stops the light.** Behind it, the hole is cut off.
-- **A thing lays its shape on the ground.** Near the light its shadow is short, and far away it is long.
+- **A thing lays its shape on the ground.** Near the light its shadow is short, and far away it is long. When it reaches the wall, it goes on up there.
 
 Open the file in your editor, and read along. The numbers next to the code are the same as the numbers there.
 

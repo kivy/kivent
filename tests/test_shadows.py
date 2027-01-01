@@ -206,3 +206,242 @@ def test_a_light_behind_a_thing(scene):
         colors.append(lit_red(scene, entity))
         scene.world.gameworld.remove_entity(light.entity_id)
     assert near([colors[1]], [colors[0] * .5])
+
+
+def wall(scene, front=60, x=200, foot=230, width=200, **more):
+    """Its foot is at 230, and you see its front from there up to 290"""
+    return scene.world.add(position=(x, foot + 30), blocker={
+        'width': width, 'height': 60, 'front': front, **more})
+
+
+def shadow_part(scene, x, y):
+    """How much light the shadow takes away here, from 0 to 1"""
+    there = bright(scene, x, y)
+    things = scene.world.having('shadow')
+    for each in things:
+        each.shadow.on = False
+    without = bright(scene, x, y)
+    for each in things:
+        each.shadow.on = True
+    return 1 - there / without if without else 0
+
+
+def sun_scene(scene, sun=(0, 1), length=3):
+    system = scene.world['shadow']
+    system.sun, system.sun_length, system.blur = sun, length, 0
+    scene.light.darkness = (1, 1, 1)
+    # Its feet are at 180, and the wall is 50 behind them. On the ground, the
+    # shadow would be 120 long.
+    return thing(scene, 200, 200)
+
+
+def test_the_shadow_climbs_up_a_wall(scene):
+    sun_scene(scene)
+    wall(scene)
+    # On the ground, it goes on until 300. The wall stops it at 230, and 70 of
+    # the ground are 70 / 3 of the wall.
+    assert shadow_part(scene, 200, 220) > .2
+    assert shadow_part(scene, 200, 240) > .2
+    assert shadow_part(scene, 200, 250) > .2
+    assert shadow_part(scene, 200, 257) < .02
+    assert shadow_part(scene, 200, 280) < .02
+
+
+def test_without_a_front_it_lies_on_the_ground(scene):
+    sun_scene(scene)
+    entity = wall(scene, front=0)
+    assert shadow_part(scene, 200, 280) > .1
+    entity.blocker.front = 60
+    assert shadow_part(scene, 200, 280) < .02
+    assert shadow_part(scene, 200, 245) > .2
+
+
+def test_it_is_one_piece(scene):
+    """The sun comes from the side"""
+    sun_scene(scene, sun=(.6, .8))
+    wall(scene)
+    # 50 to the wall are 50 * .6 / .8 = 37 to the side
+    assert shadow_part(scene, 237, 228) > .2
+    assert shadow_part(scene, 237, 232) > .2
+
+
+def test_it_ends_at_the_side_and_at_the_top_of_a_wall(scene):
+    sun_scene(scene, length=8)
+    # It covers only the left half of the shadow
+    wall(scene, front=20, x=100, width=200)
+    assert shadow_part(scene, 196, 240) > .2
+    assert shadow_part(scene, 196, 260) < .02
+    # The right half goes on, on the ground
+    assert shadow_part(scene, 204, 260) > .2
+
+
+@pytest.mark.parametrize('sun, foot', [((0, -1), 230), ((0, 1), 170)])
+def test_a_wall_somewhere_else_changes_nothing(scene, sun, foot):
+    """The sun shines away from it, or the thing stands behind it"""
+    sun_scene(scene, sun=sun)
+    places = [(200, y) for y in range(100, 300, 20)]
+    before = [bright(scene, *place) for place in places]
+    wall(scene, foot=foot)
+    # The wall has no shadow of its own here
+    assert [bright(scene, *place) for place in places] == before
+
+
+def test_the_shadow_of_a_lamp_climbs_too(scene):
+    scene.world['shadow'].blur = 0
+    scene.add(200, 100, radius=400, shadows=True, height=40)
+    thing(scene, 200, 200)
+    flat = shadow_part(scene, 200, 250)
+    entity = wall(scene)
+    assert flat > .2
+    # The lamp is as high as the thing, so on the wall the shadow is so high too:
+    # 40, from 230 to 270
+    assert shadow_part(scene, 200, 238) > .2
+    assert shadow_part(scene, 200, 260) > .2
+    assert shadow_part(scene, 200, 276) < .02
+    entity.blocker.on = False
+    assert abs(shadow_part(scene, 200, 250) - flat) < .02
+
+
+def test_it_is_bigger_on_a_wall_that_is_farther_away(scene):
+    """The lamp is near, so it grows. The thing is 20 wide."""
+    scene.world['shadow'].blur = 0
+    scene.add(200, 130, radius=400, shadows=True, height=22)
+    thing(scene, 200, 200)
+
+    def look(foot):
+        blocker = wall(scene, foot=230)
+        blocker.position.y = foot + 30
+        scene.look(0, 0)
+        width = sum(shadow_part(scene, x, foot + 12) > .1
+                    for x in range(160, 241, 4)) * 4
+        scene.world.gameworld.remove_entity(blocker.entity_id)
+        return width
+
+    near, far = look(184), look(205)
+    assert abs(near - 20) <= 6
+    assert far > near + 5
+
+
+def test_nothing_jumps_when_a_shadow_reaches_a_wall(scene):
+    scene.world['shadow'].blur = 0
+    scene.add(200, 100, radius=400, shadows=True, height=40)
+    thing(scene, 200, 200)
+    entity = wall(scene, foot=300)
+    # On the ground, it goes on until 260
+    entity.position.y = 291
+    before = [bright(scene, 200, y) for y in range(185, 255, 6)]
+    entity.position.y = 288
+    after = [bright(scene, 200, y) for y in range(185, 255, 6)]
+    assert near(after, before, 6)
+
+
+def test_two_walls_next_to_each_other(scene):
+    sun_scene(scene)
+    wall(scene, x=149, width=100)
+    wall(scene, x=251, width=100)
+    for x in (194, 206):
+        assert shadow_part(scene, x, 245) > .2
+        assert shadow_part(scene, x, 265) < .02
+
+
+def test_the_number_of_shadows_is_the_number_of_things(scene):
+    sun_scene(scene)
+    wall(scene)
+    scene.look(0, 0)
+    assert scene.world['shadow'].visible_shadows == 1
+
+
+@pytest.fixture
+def middle(make_world):
+    """Things and walls that are sorted, so that someone can stand in front of a
+    wall. They are white, and the ground is gray."""
+    def before_start(gameworld):
+        gameworld.ids.renderer.y_sort = True
+        return []
+
+    def sorted_world(*names):
+        return make_world(*names, before_start=before_start)
+
+    scene = Scene(sorted_world, 'color', 'blocker', 'shadow', 'renderer')
+    if 'thing' not in texture_manager.loaded_textures:
+        texture = Texture.create(size=(WIDTH, HEIGHT))
+        texture.blit_buffer(b'\xff' * WIDTH * HEIGHT * 4, colorfmt='rgba')
+        texture_manager.load_texture('thing', texture)
+    models = scene.world.gameworld.model_manager
+    models.load_textured_rectangle(
+        'vertex_format_4f', WIDTH, HEIGHT, 'thing', 'thing')
+    models.load_textured_rectangle(
+        'vertex_format_4f', 200, 60, 'thing', 'wall')
+    canvas, names = scene.world.gameworld.canvas, ('shadow', 'renderer', 'light')
+    # First the ground, then the things, and then the light
+    for name in names:
+        canvas.remove(scene.world[name].canvas)
+    for name in names:
+        canvas.add(scene.world[name].canvas)
+    return scene
+
+
+def sorted_wall(scene, x=200, foot=230):
+    return scene.world.add(
+        position=(x, foot + 30),
+        renderer={'texture': 'thing', 'model_key': 'wall'},
+        blocker={'width': 200, 'height': 60, 'front': 60})
+
+
+def test_a_shadow_on_a_wall_in_the_middle(middle):
+    sun_scene(middle)
+    sorted_wall(middle)
+    assert bright(middle, 150, 240) == 255
+    # It is on the wall, and not under it
+    assert bright(middle, 200, 245) < 210
+    assert bright(middle, 200, 280) == 255
+
+
+def test_someone_in_front_of_it_is_over_the_shadow(middle):
+    sun_scene(middle)
+    sorted_wall(middle)
+    # From 210 to 250, so in front of the wall, and without a shadow
+    middle.world.add(position=(195, 230), renderer={
+        'texture': 'thing', 'model_key': 'thing'})
+    assert bright(middle, 195, 245) == 255
+    assert bright(middle, 208, 245) < 210
+
+
+def test_a_wall_in_the_middle_can_go_away(middle):
+    sun_scene(middle)
+    entity = sorted_wall(middle)
+    # Here the lights come after the renderer, so a new wall needs a frame
+    middle.look(0, 0)
+    assert bright(middle, 200, 245) < 210
+    entity.blocker.front = 0
+    middle.look(0, 0)
+    assert bright(middle, 200, 245) == 255
+    entity.blocker.front = 60
+    middle.look(0, 0)
+    assert bright(middle, 200, 245) < 210
+    middle.world.gameworld.remove_entity(entity.entity_id)
+    middle.look(0, 0)
+    # Only the ground is left, with the flat shadow
+    assert bright(middle, 200, 245) < 110
+    # Someone else gets its number
+    other = thing(middle, 100, 100, on=False)
+    assert other.entity_id == entity.entity_id
+    assert bright(middle, 100, 100) == 255
+
+
+@pytest.mark.parametrize('lamp', [False, True])
+def test_a_wall_hides_the_wall_behind_it(scene, lamp):
+    if lamp:
+        scene.world['shadow'].blur = 0
+        scene.add(200, 100, radius=600, shadows=True, height=25)
+        thing(scene, 200, 200)
+    else:
+        sun_scene(scene, length=6)
+    wall(scene, foot=270)
+    assert shadow_part(scene, 200, 276) > .2
+    first = wall(scene, foot=210, front=40)
+    assert shadow_part(scene, 200, 216) > .2
+    assert shadow_part(scene, 200, 276) < .02
+    # It is wider than the shadow, but now it is only next to it
+    first.position.x = 320
+    assert shadow_part(scene, 200, 276) > .2

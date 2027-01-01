@@ -35,7 +35,7 @@ Factory.register('Walker', cls=Walker) => Tell the kv file about our helper.
 class Night(Widget): => This is our game.
 hour = NumericProperty(EVENING) => **What time is it?** It starts in the evening.
 sky = ListProperty(NIGHT) => The color of the sky now. The light helper watches it.
-sun = ListProperty([1, -.3]) => Which way do the shadows of the sun fall? The first number is to the right, the second one is up. Here: right, and a bit down.
+sun = ListProperty([1, 1]) => Which way do the shadows of the sun fall? The first number is to the right, the second one is up. Here: right and up.
 sun_length = NumericProperty(2) => How long are they? 2 is twice as long as the thing is high.
 hero = None => The girl. She isn't there yet.
 ['position', 'animation', 'walker', 'camera', 'ground', => ...these: who knows the places, who swaps the pictures, who walks, who looks, who draws the grass...
@@ -67,7 +67,7 @@ box['animation'] = {'name': animation, 'loop': True} => Then the animation goes 
 [make] if light: => Does it shine?
 box['light'] = light => **Then the light goes into the box. That's all!** Now it carries its light wherever it goes.
 if picture == 'wall': => Is it a wall?
-box['blocker'] = {'width': 192, 'height': 90} => **Then it stops the light.** A `blocker` is an invisible box, as wide and as high as the wall. Behind it, it stays dark.
+box['blocker'] = {'width': 192, 'height': 90, 'front': 66} => **Then it stops the light.** A `blocker` is an invisible box, as wide and as high as the wall. Behind it, it stays dark. `front` is how high the side with the bricks is. **A shadow that reaches it climbs up there.**
 if picture in SHADOWS: => Did we write down where it stands?
 box['shadow'] = SHADOWS[picture] => **Then it gets a shadow, with the shape of its picture.**
 entity_id = self.gameworld.init_entity(box, list(box)) => Make it. You get its number.
@@ -149,7 +149,7 @@ part = (hour - start) / (end - start) => How much of the way is done? 0 is the s
 self.sky = [a + (b - a) * part for a, b in zip(old, new)] => Mix the two colors: this much of the way from the old one to the new one.
 # It rises at 6 on the right, and it sets at 18 on the left => A note: 18 is 6 o'clock in the evening.
 turn = pi * (min(18, max(6, hour)) - 6) / 12 => The way of the sun is half a circle. At 6 it's 0, and at 18 it's `pi`, which is half a circle. Before and after, it waits.
-self.sun = -cos(turn), -.3 - .7 * sin(turn) => In the morning, the shadows fall to the left. At noon they fall down, and in the evening to the right.
+self.sun = -cos(turn), 1 - 2 * sin(turn) => In the morning, the shadows fall to the left and up, so they can climb up a wall. At noon they fall down, and in the evening to the right and up.
 self.sun_length = 2 - 1.5 * sin(turn) => In the morning and in the evening they are long: 2. At noon they are short: only .5.
 Window.clearcolor = (.09, .31, .27, 1) => The color behind everything: dark green.
 return Night() => Make the game, and show it.

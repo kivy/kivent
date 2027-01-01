@@ -35,6 +35,7 @@ SYSTEMS = {
     'position': 'PositionSystem2D',
     'rotate': 'RotateSystem2D',
     'scale': 'ScaleSystem2D',
+    'sound': 'SoundSystem',
     'color': 'ColorSystem',
     'cymunk_physics': 'CymunkPhysics',
     'cymunk_touch': 'CymunkTouchSystem',

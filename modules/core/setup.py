@@ -123,6 +123,7 @@ modules = {
         'renderers',
         'lifespan',
         'animation_sys',
+        'sound_system',
     ],
 }
 

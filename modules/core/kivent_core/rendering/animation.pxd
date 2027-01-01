@@ -12,6 +12,10 @@ ctypedef struct FrameStruct:
 cdef class Frame:
     #: Pointer to the FrameStruct.
     cdef FrameStruct* frame_pointer
+    #: The sounds of the whole FrameList.
+    cdef list sounds
+    #: Which frame of the FrameList this is.
+    cdef unsigned int index
     #: ModelManager used to find a model by its name.
     cdef ModelManager model_manager
 
@@ -23,5 +27,7 @@ cdef class FrameList:
     cdef ModelManager model_manager
     #: Name of the animation.
     cdef str name
+    #: (name, volume) of the sound of each frame, or None.
+    cdef list sounds
     #: Number of frames.
     cdef unsigned int frame_count

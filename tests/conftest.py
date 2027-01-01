@@ -59,6 +59,7 @@ SYSTEMS = {
     'lit': 'LitSystem',
     'light': 'LightSystem',
     'camera': 'GameView',
+    'background': 'BackgroundSystem',
 }
 # What some systems need to know, such as another system
 SETTINGS = {

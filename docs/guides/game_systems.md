@@ -166,6 +166,7 @@ renderers for shapes without a picture have `poly` in their name. They only want
 | Name | System | Its message |
 |---|---|---|
 | `default_gameview` | [GameView](../reference/camera.md#GameView) | none: it is [the camera](camera.md) |
+| `background` | [BackgroundSystem](../reference/camera.md#BackgroundSystem) | none: it is [a picture that moves slower](camera.md#far-away-pictures-that-move-slower) |
 | `default_map` | [GameMap](../reference/camera.md#GameMap) | none: it knows how big the world is |
 | `tile_map` | [MapSystem](../reference/maps.md#MapSystem) | `init_entities_from_map` writes it [for you](maps.md) |
 | `light` | [LightSystem](../reference/lighting.md#LightSystem) | `{'radius': 200}`: makes [night and lights](lighting.md) |

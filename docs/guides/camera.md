@@ -1,6 +1,6 @@
 ---
 title: Camera
-description: Follow the hero, zoom, scroll, and find out where a finger touched the world.
+description: Follow the hero, zoom, scroll, shake, put slow hills behind the world, and find out where a finger touched it.
 ---
 
 # Camera
@@ -44,7 +44,105 @@ And `'camera'` must be in the list of `init_gameworld`, like every system.
 | not scroll with a finger | `do_scroll: False` |
 | scroll only sideways | `allow_scroll_y: False` |
 | turn the world | `camera_rotate`, in radians |
+| shake everything | [`camera.shake(10, .3)`](#shake) |
+| see hills that are far away | [`BackgroundSystem`](#far-away-pictures-that-move-slower) |
 | turn the world, but nobody falls over | [`upright: True`](#keep-everybody-standing) on the renderer |
+
+## Shake
+
+Something explodes, or the hero lands hard? Let the whole picture tremble:
+
+![A girl falls down and lands hard. The whole picture trembles, and then it is still again](../images/guides/shake.gif){ .game }
+
+It's one line:
+
+```python
+self.ids.camera.shake(10, .3)
+```
+
+| Number | What it says |
+|---|---|
+| `10` | How strong it is. The picture moves up to 10 away from its place. |
+| `.3` | How long it takes, in seconds. |
+
+It gets weaker, and stops by itself. **Only the picture moves.** The camera still follows the hero, and a finger still
+touches the right thing.
+
+!!! tip "Not too much"
+    Don't shake at every small thing. After a while, the player doesn't feel it any more, and some people get dizzy.
+    Good numbers are 5 for a bump and 20 for an explosion. A switch in your menu to turn it off is kind.
+
+Two bumps at the same time? Then the stronger one wins.
+
+At the edge of the map, a shake can show a tiny bit of what is behind the edge. Let your ground go on a bit further there.
+
+## Far-away pictures that move slower
+
+Look out of the window of a train. The trees next to you fly by, but the hills far away hardly move. Your game can do
+this too. It makes a flat world look deep:
+
+![A girl runs to the right. The trees behind her move slower than the ground](../images/guides/background.gif){ .game }
+
+Use one `BackgroundSystem` for each picture:
+
+```yaml
+GameView:
+    id: camera
+    system_id: 'camera'
+    gameworld: gameworld
+    size: root.size
+    window_size: root.size
+    do_scroll_lock: False
+    render_system_order: ['renderer', 'trees', 'hills']
+BackgroundSystem:
+    system_id: 'hills'
+    gameworld: gameworld
+    gameview: 'camera'
+    picture: 'hills'
+    slow: .8
+BackgroundSystem:
+    system_id: 'trees'
+    gameworld: gameworld
+    gameview: 'camera'
+    picture: 'trees'
+    slow: .5
+```
+
+| Line | What it says |
+|---|---|
+| `render_system_order` | Who is in front. The first one is in front of all others, so the hills are last. |
+| `system_id: 'hills'` | A name. Each background needs its own. |
+| `gameview: 'camera'` | The name of the camera. Without it, you see no background. |
+| `picture: 'hills'` | The name of the picture. |
+| `slow: .8` | How slowly it moves. |
+
+Add `'hills'` and `'trees'` to the names in `init_gameworld`. Then load the pictures, like all others:
+
+```python
+texture_manager.load_image('assets/hills.png')
+texture_manager.load_image('assets/trees.png')
+```
+
+That's all! You don't make any entities. **The picture repeats by itself** from left to right, so it never ends. Its left
+side should fit to its right side, or you see where the next one begins.
+
+How slow should it be?
+
+| `slow` | What it looks like | Good for |
+|---|---|---|
+| `0` | Moves like the ground | A wall right behind the hero |
+| `.5` | Half as fast | Trees |
+| `.8` | Very slow | Hills |
+| `1` | Never moves | The sky, the moon |
+| `-.5` | **Faster** than the ground | Grass in front of everything. Put it first in `render_system_order`. |
+
+Is your picture at the wrong place?
+
+| Write | What it does |
+|---|---|
+| `picture_scale: 2` | Twice as big. |
+| `up: 50` | 50 higher. At first, the middle of the picture is in the middle of the screen. |
+| `slow_y: .8` | Lets it also move a bit when the camera goes up or down. It is 1 at first, so the picture stays at the same height on the screen. |
 
 ## Keep everybody standing
 

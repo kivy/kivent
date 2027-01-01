@@ -3,7 +3,8 @@
 The GameView, a camera that shows a part of the world.
 
 Renderers are drawn inside a GameView. It can follow an entity, and it can be
-moved, zoomed and rotated.
+moved, zoomed, rotated and shaken. A BackgroundSystem is a picture behind the
+world that moves slower than the world.
 '''
 
 from kivent_core.systems.gamesystem cimport GameSystem
@@ -16,7 +17,11 @@ from kivy.graphics.transformation cimport Matrix
 from kivy.graphics import RenderContext
 from kivy.factory import Factory
 from kivy.input import MotionEvent
-from libc.math cimport sin, cos
+from kivy.graphics import Mesh
+from kivy.logger import Logger
+from kivent_core.managers.resource_managers import texture_manager
+from libc.math cimport ceil, cos, fabs, floor, sin
+from random import random
 
 
 cdef class GameView(GameSystem):
@@ -141,7 +146,47 @@ cdef class GameView(GameSystem):
         self.matrix = Matrix()
         self._touch_count = 0
         self._touches = []
+        self._shake_strength = self._shake_left = 0
+        self._shake_length = 1
+        self._shake_start = (0., 0.)
         self.canvas = RenderContext()
+
+    def shake(self, double strength=10, double seconds=.3):
+        '''
+        Lets the picture tremble, for example when something explodes. It gets
+        weaker and stops by itself. Only the picture moves: **camera_pos**
+        stays as it is, and the camera keeps following its entity.
+
+        If the camera shakes already, the stronger one wins. So a small bump
+        doesn't stop a big explosion.
+
+        Kwargs:
+            strength (float): How far the picture moves, in units of the world.
+            Defaults to 10.
+
+            seconds (float): How long it takes. Defaults to 0.3.
+        '''
+        if strength < 0 or seconds <= 0:
+            raise ValueError('strength can not be less than 0, and seconds '
+                             'has to be more than 0')
+        if strength < self._shake_strength * self._shake_left / (
+                self._shake_length):
+            return
+        self._shake_strength = strength
+        self._shake_length = self._shake_left = seconds
+        # Each shake begins somewhere else
+        self._shake_start = (random() * 6.28, random() * 6.28)
+
+    def _get_shake(self):
+        '''Returns how far the picture is away from its place now, (x, y).'''
+        if self._shake_left <= 0:
+            return 0., 0.
+        cdef double now = self._shake_length - self._shake_left
+        cdef double far = (
+            self._shake_strength * self._shake_left / self._shake_length)
+        # Two different speeds, so that it isn't a straight line
+        return (far * sin(now * 91 + self._shake_start[0]),
+                far * sin(now * 117 + self._shake_start[1]))
 
     def _rotate_point(self, point, angle):
         '''
@@ -219,6 +264,9 @@ cdef class GameView(GameSystem):
         # Camera center
         cx = -px + sx
         cy = -py + sy
+        shake_x, shake_y = self._get_shake()
+        cx += shake_x
+        cy += shake_y
 
         tm = Matrix().translate(-cx, -cy, 0) # Bring frame to origin
         rm = Matrix().rotate(self.camera_rotate, 0, 0, 1) # Rotate around z
@@ -308,7 +356,11 @@ cdef class GameView(GameSystem):
             # dist_x, dist_y = self.convert_to_rotated_space((dist_x, dist_y))
             self.camera_pos[0] += dist_x*camera_speed_multiplier*dt
             self.camera_pos[1] += dist_y*camera_speed_multiplier*dt
+        self._shake_left = max(0, self._shake_left - dt)
         self.update_render_state()
+        for child in self.children:
+            if isinstance(child, BackgroundSystem):
+                child.follow(self)
 
     def on_size(self, instance, value):
         '''Keeps the camera inside the map when the size changes.'''
@@ -516,4 +568,104 @@ cdef class GameView(GameSystem):
         return distance_x, distance_y
 
 
+cdef class BackgroundSystem(GameSystem):
+    '''
+    A picture behind the world that moves slower than the world, such as hills
+    that are far away. It repeats from left to right, so it never ends. Use one
+    BackgroundSystem for each picture, and set their **gameview** to your
+    GameView. It has no entities.
+    '''
+    system_id = StringProperty('background')
+    '''The name of this system. Give each background its own.'''
+
+    picture = StringProperty('')
+    '''
+    The name of the picture in the texture_manager. Load the picture first.
+    '''
+
+    slow = NumericProperty(.5)
+    '''
+    How slowly it moves from left to right. 0 moves like the world, .5 moves
+    half as fast, and 1 always stays at the same place on the screen. Less than
+    0 is faster than the world, for something that is very near.
+    '''
+
+    slow_y = NumericProperty(1.)
+    '''
+    The same for up and down. It is 1, so the background always stays at the
+    same height on the screen.
+    '''
+
+    up = NumericProperty(0.)
+    '''
+    How much higher the middle of the picture is. With a **slow_y** of 1, this
+    is seen from the middle of the screen. With 0, it is the place in the
+    world.
+    '''
+
+    picture_scale = BoundedNumericProperty(1., min=.01)
+    '''How much bigger the picture is drawn.'''
+
+    do_components = BooleanProperty(False)
+    '''False, because entities have no component in this system.'''
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._missing = ''
+        self._mesh = Mesh(mode='triangles')
+        self.canvas.add(self._mesh)
+
+    def follow(self, GameView view):
+        '''
+        Puts the picture where this camera should see it. The GameView calls
+        this after it has moved.
+
+        Args:
+            view (GameView): The camera.
+        '''
+        picture = self.picture
+        try:
+            key = texture_manager.get_texkey_from_name(picture)
+        except KeyError:
+            if picture and picture != self._missing:
+                Logger.warning(
+                    f'KivEnt: {self.system_id} has no picture, because nothing '
+                    f'called {picture!r} is loaded')
+            self._missing = picture
+            self._mesh.indices = []
+            return
+        cdef double scale = view.camera_scale, turn = view.camera_rotate
+        cdef double wide = view.window_size[0] * scale / 2
+        cdef double high = view.window_size[1] * scale / 2
+        cdef double camera_x = wide - view.camera_pos[0]
+        cdef double camera_y = high - view.camera_pos[1]
+        # How far you can see to one side, also if the camera turns or shakes
+        cdef double far = (fabs(cos(turn)) * wide + fabs(sin(turn)) * high
+                           + view._shake_strength)
+        cdef double width, height, begin, bottom, x
+        width, height = texture_manager.get_size(key)
+        width *= self.picture_scale
+        height *= self.picture_scale
+        begin = camera_x * self.slow
+        bottom = camera_y * self.slow_y + self.up - height / 2
+        cdef int first = <int>floor((camera_x - far - begin) / width)
+        cdef int last = <int>ceil((camera_x + far - begin) / width)
+        cdef int i, n
+        u0, v0, u1, v1 = texture_manager.get_uvs(key)
+        vertices, indices = [], []
+        for i in range(first, last):
+            n = 4 * (i - first)
+            x = begin + i * width
+            vertices += (x, bottom, u0, v0, x, bottom + height, u0, v1)
+            # The same sum as for the next picture, so there is no gap
+            x = begin + (i + 1) * width
+            vertices += (x, bottom + height, u1, v1, x, bottom, u1, v0)
+            indices += (n, n + 1, n + 2, n + 2, n + 3, n)
+        self._mesh.texture = texture_manager.get_texture(
+            texture_manager.get_groupkey_from_texkey(key))
+        self._mesh.vertices = vertices
+        self._mesh.indices = indices
+
+
 Factory.register('GameView', cls=GameView)
+Factory.register('BackgroundSystem', cls=BackgroundSystem)

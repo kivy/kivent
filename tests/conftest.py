@@ -48,6 +48,7 @@ SYSTEMS = {
     'particles': 'ParticleSystem',
     'particle_renderer': 'ParticleRenderer',
     'rotate_renderer': 'RotateRenderer',
+    'saves': 'SaveSystem',
     'emitters': 'EmitterSystem',
     'combat_stats': 'CombatStatsSystem',
     'projectiles': 'ProjectileSystem',

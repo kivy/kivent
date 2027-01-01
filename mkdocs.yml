@@ -120,6 +120,7 @@ nav:
       - Smoke and fire: guides/particles.md
       - Trails: guides/trails.md
       - Maps: guides/maps.md
+      - Saving a game: guides/saving.md
       - Weapons and bullets: guides/projectiles.md
       - Characters made of bones: guides/skeleton.md
       - Characters from Rigby2D: guides/rigs.md
@@ -143,6 +144,7 @@ nav:
       - Pictures and models: reference/pictures.md
       - Sound: reference/sound.md
       - Screens: reference/screens.md
+      - Saving: reference/saving.md
       - Managers: reference/managers.md
       - Physics (kivent_cymunk): reference/cymunk.md
       - Particles (kivent_particles): reference/particles.md

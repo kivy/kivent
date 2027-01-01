@@ -10,6 +10,7 @@ trails => The guide [Trails](../guides/trails.md) shows how to use them.
 animation => The guide [Pictures, animations and sounds](../guides/managers.md) has examples.
 pictures => The guide [Pictures, animations and sounds](../guides/managers.md) has examples.
 sound => The guide [Pictures, animations and sounds](../guides/managers.md#sounds) has examples.
+saving => The guide [Saving a game](../guides/saving.md) shows how to use it.
 screens => The guide [States and screens](../guides/states.md) shows how to use them.
 managers => You rarely need these. The `GameWorld` uses them for you.
 cymunk => The guide [Bumping with Cymunk](../guides/cymunk.md) shows how to use them.

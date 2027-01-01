@@ -121,6 +121,8 @@ The first word is the `system_id`: the name you write in the dictionary of
 
 These four only remember. They have no `update`.
 
+Should the player go on tomorrow? The `saves` system puts your things into a file: [Saving a game](saving.md).
+
 ### Draw
 
 | Name | System | Also needs |

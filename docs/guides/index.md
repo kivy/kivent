@@ -23,6 +23,7 @@ Read the first three in this order. Pick the others when you need them.
 | [Smoke and fire](particles.md) | How do I make particles? |
 | [Trails](trails.md) | How do I get a soft band behind my ship or my sword? |
 | [Maps](maps.md) | How do I show a map from Tiled? |
+| [Saving a game](saving.md) | How does the player go on tomorrow? |
 | [Weapons and bullets](projectiles.md) | What is in the projectiles module? |
 | [Characters made of bones](skeleton.md) | How does my hero walk and wave without a hundred pictures? |
 | [Characters from Rigby2D](rigs.md) | How do I open a character that I made with the mouse? |

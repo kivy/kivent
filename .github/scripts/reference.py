@@ -38,6 +38,7 @@ PAGES = {
     'sound': ('Sound', 'Sounds and music.', ['core/kivent_core/managers/sound_manager.pyx']),
     'screens': ('Screens', 'Menus, and the base widget.', [
         'core/kivent_core/uix/gamescreens.pyx', 'core/kivent_core/uix/cwidget.pyx']),
+    'saving': ('Saving', 'Save the game, and go on later.', ['core/kivent_core/systems/save_system.py']),
     'managers': ('Managers', 'They look after systems and entities for the GameWorld.', [
         'core/kivent_core/managers/game_manager.pyx', 'core/kivent_core/managers/system_manager.pyx',
         'core/kivent_core/managers/entity_manager.pyx']),

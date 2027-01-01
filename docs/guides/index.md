@@ -28,6 +28,7 @@ Read the first three in this order. Pick the others when you need them.
 | [Night and lights](lighting.md) | How do I make it dark, and give my hero a lantern? |
 | [Shadows](shadows.md) | How do walls stop the light, and how does my hero get a shadow? |
 | [Finding the way](paths.md) | How do ghosts find their way around walls? |
+| [Running and jumping](platformer.md) | How does my hero jump over a hole, and walk up a hill? |
 | [Memory and zones](memory.md) | Which numbers do I write in `size_of_gameworld` and `zones`? |
 | [Fast Python](fast_python.md) | My game is slow. What now? |
 

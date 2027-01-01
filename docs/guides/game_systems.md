@@ -151,6 +151,7 @@ renderers for shapes without a picture have `poly` in their name. They only want
 | `lifespan` | [LifespanSystem](../reference/data.md#LifespanSystem) | `{'lifespan': 5.}` | Removes the entity after 5 seconds. |
 | `sound` | [SoundSystem](../reference/sound.md#SoundSystem) | `{'sound': 'waterfall', 'reach': 800}` | [Gets louder](managers.md#sounds-that-come-from-a-place) when you come closer. |
 | `emitters` | [EmitterSystem](../reference/particles.md#EmitterSystem) | `['smoke', 'fire']` | Throws out particles. |
+| `trail` | [TrailSystem](../reference/trails.md#TrailSystem) | `{'width': 20, 'seconds': .5}` | Draws a [trail](trails.md) behind it. |
 
 ### Bump and move
 

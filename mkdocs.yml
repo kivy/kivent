@@ -118,6 +118,7 @@ nav:
       - Pictures, animations and sounds: guides/managers.md
       - Bumping with Cymunk: guides/cymunk.md
       - Smoke and fire: guides/particles.md
+      - Trails: guides/trails.md
       - Maps: guides/maps.md
       - Weapons and bullets: guides/projectiles.md
       - Characters made of bones: guides/skeleton.md
@@ -137,6 +138,7 @@ nav:
       - Position, rotation, scale, color, lifespan: reference/data.md
       - Renderers: reference/renderers.md
       - Camera and map: reference/camera.md
+      - Trails: reference/trails.md
       - Animation: reference/animation.md
       - Pictures and models: reference/pictures.md
       - Sound: reference/sound.md

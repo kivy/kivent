@@ -6,6 +6,7 @@ gamesystem => The guide [Make your own system](../guides/own_system.md) shows ho
 data => What each of them wants in the box is in the guide [Game systems](../guides/game_systems.md#all-systems).
 renderers => The guide [Drawing](../guides/drawing.md) helps you to pick one.
 camera => The guide [Camera](../guides/camera.md) shows how to follow, zoom and scroll.
+trails => The guide [Trails](../guides/trails.md) shows how to use them.
 animation => The guide [Pictures, animations and sounds](../guides/managers.md) has examples.
 pictures => The guide [Pictures, animations and sounds](../guides/managers.md) has examples.
 sound => The guide [Pictures, animations and sounds](../guides/managers.md#sounds) has examples.

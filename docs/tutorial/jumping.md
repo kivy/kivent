@@ -155,6 +155,7 @@ class Game(Widget):
     girl = None
 
     def on_kv_post(self, base_widget):
+        self.keys = set()
         self.gameworld = self.ids.gameworld
         self.gameworld.init_gameworld(
             ['position', 'animation', 'hero', 'rules', 'camera', 'scenery',
@@ -165,7 +166,6 @@ class Game(Widget):
             state_name='main', screenmanager_screen='main',
             systems_added=['scenery', 'ground', 'renderer'])
         self.gameworld.state = 'main'
-        self.keys = set()
         Window.bind(on_key_down=self.on_key_down, on_key_up=self.on_key_up)
         self.load_pictures()
         for name, folder in ('jump', FOREST), ('ouch', FOREST), ('gem', GEMS):
@@ -209,16 +209,16 @@ class Game(Widget):
 | 41 | The big words in the middle. At first, there are none. |
 | 42 | There's no girl yet. |
 | 44 | Kivy calls this when the kv file is ready. |
-| 45 | Give the game world a short name. |
-| 46 | Wake up the helpers. In the next line, we tell which ones. |
-| 47 | ...these: who knows the places, who swaps the pictures, who moves the girl, the rules, who looks, who draws the trees far away... |
-| 48 | ...who draws the ground, and who draws the rest. Then call `start`. |
-| 50 | The game world is ready. Now we fill it. |
-| 51 | Make a screen for the game: |
-| 52 | it is called `main`, and it uses the screen `main` of the kv file. |
-| 53 | In this screen, you see the trees, the ground before them, and the things in front. |
-| 54 | "The game is now in the state `main`." From here on, you see something. |
-| 55 | An empty bag for the keys that are down. |
+| 45 | An empty bag for the keys and buttons that are down. |
+| 46 | Give the game world a short name. |
+| 47 | Wake up the helpers. In the next line, we tell which ones. |
+| 48 | ...these: who knows the places, who swaps the pictures, who moves the girl, the rules, who looks, who draws the trees far away... |
+| 49 | ...who draws the ground, and who draws the rest. Then call `start`. |
+| 51 | The game world is ready. Now we fill it. |
+| 52 | Make a screen for the game: |
+| 53 | it is called `main`, and it uses the screen `main` of the kv file. |
+| 54 | In this screen, you see the trees, the ground before them, and the things in front. |
+| 55 | "The game is now in the state `main`." From here on, you see something. |
 | 56 | When you press a key or let it go, tell us. |
 | 57 | Get all pictures ready. |
 | 58 | Three sounds, and where they are. |
@@ -383,7 +383,7 @@ class Game(Widget):
         self.keys.discard(KEYS.get(key))
 
     def wants(self, name):
-        return name in self.keys or self.ids[name].state == 'down'
+        return name in self.keys
 ```
 
 | Line | What it does |
@@ -393,7 +393,7 @@ class Game(Widget):
 | 146 | You let it go. |
 | 147 | Take it out again. |
 | 149 | Do you want to go left, right, down, or jump? |
-| 150 | Yes, if the key is in the bag, or if your finger is on the button. |
+| 150 | Yes, if its name is in the bag. The buttons on the screen put their names into it too. |
 
 ### In every step
 
@@ -792,20 +792,28 @@ A game can have pages: a menu, the game, the end. This helper shows the right on
         size: root.width, '60sp'
         opacity: .6
         Button:
-            id: left
             text: '<'
+            always_release: True
+            on_press: root.keys.add('left')
+            on_release: root.keys.discard('left')
         Button:
-            id: right
             text: '>'
+            always_release: True
+            on_press: root.keys.add('right')
+            on_release: root.keys.discard('right')
         Button:
             text: 'Again'
             on_press: root.again()
         Button:
-            id: down
             text: 'Down'
+            always_release: True
+            on_press: root.keys.add('down')
+            on_release: root.keys.discard('down')
         Button:
-            id: jump
             text: 'Jump'
+            always_release: True
+            on_press: root.keys.add('jump')
+            on_release: root.keys.discard('jump')
 ```
 
 | Line | What it does |
@@ -823,11 +831,21 @@ A game can have pages: a menu, the game, the end. This helper shows the right on
 | 72 | As wide as the window, and high enough for a finger. |
 | 73 | You can look through the buttons a bit. |
 | 74 | A button that you can press. |
-| 75 | Our name for it. `wants` looks if your finger is on it. |
-| 76 | What the button says. |
-| 77–81 | A button that you can press. |
-| 82 | Start again. |
-| 83–88 | A button that you can press. |
+| 75 | What the button says. |
+| 76 | Tell us when the finger goes up, **even if it slid off the button**. If not, she would run on and on. |
+| 77 | Your finger is on the button: put its name into the bag, like a key. |
+| 78 | Your finger is gone: take it out again. |
+| 79–80 | A button that you can press. |
+| 81 | Tell us when the finger goes up, **even if it slid off the button**. If not, she would run on and on. |
+| 82–83 | The same for the right... |
+| 84–85 | A button that you can press. |
+| 86 | Start again. |
+| 87–88 | A button that you can press. |
+| 89 | Tell us when the finger goes up, **even if it slid off the button**. If not, she would run on and on. |
+| 90–91 | ...for down... |
+| 92–93 | A button that you can press. |
+| 94 | Tell us when the finger goes up, **even if it slid off the button**. If not, she would run on and on. |
+| 95–96 | ...and for the jump. |
 
 The guide [Running and jumping](../guides/platformer.md) explains every word that a hero knows.
 

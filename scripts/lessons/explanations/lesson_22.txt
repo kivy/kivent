@@ -30,7 +30,7 @@ girl = None => There's no girl yet.
 ['position', 'animation', 'hero', 'rules', 'camera', 'scenery', => ...these: who knows the places, who swaps the pictures, who moves the girl, the rules, who looks, who draws the trees far away...
 'ground', 'renderer'], callback=self.start) => ...who draws the ground, and who draws the rest. Then call `start`.
 systems_added=['scenery', 'ground', 'renderer']) => In this screen, you see the trees, the ground before them, and the things in front.
-self.keys = set() => An empty bag for the keys that are down.
+self.keys = set() => An empty bag for the keys and buttons that are down.
 Window.bind(on_key_down=self.on_key_down, on_key_up=self.on_key_up) => When you press a key or let it go, tell us.
 for name, folder in ('jump', FOREST), ('ouch', FOREST), ('gem', GEMS): => Three sounds, and where they are.
 self.gameworld.sound_manager.load_sound( => Load each one...
@@ -113,7 +113,7 @@ self.keys.add(KEYS.get(key)) => Put its name into the bag.
 def on_key_up(self, window, key, *more): => You let it go.
 self.keys.discard(KEYS.get(key)) => Take it out again.
 def wants(self, name): => Do you want to go left, right, down, or jump?
-return name in self.keys or self.ids[name].state == 'down' => Yes, if the key is in the bag, or if your finger is on the button.
+return name in self.keys => Yes, if its name is in the bag. The buttons on the screen put their names into it too.
 # def play(self, dt): => In every step
 def play(self, dt): => This happens about 60 times in a second.
 if self.girl is None: => Is the girl not there yet?
@@ -193,10 +193,15 @@ text: root.message => The big words in the middle.
 outline_width: 3 => A black line around the letters, so you can read them on every color.
 size: root.width, '60sp' => As wide as the window, and high enough for a finger.
 opacity: .6 => You can look through the buttons a bit.
-id: left => Our name for it. `wants` looks if your finger is on it.
-id: right => ^
-id: down => ^
-id: jump => ^
+always_release: True => Tell us when the finger goes up, **even if it slid off the button**. If not, she would run on and on.
+on_press: root.keys.add('left') => Your finger is on the button: put its name into the bag, like a key.
+on_release: root.keys.discard('left') => Your finger is gone: take it out again.
+on_press: root.keys.add('right') => The same for the right...
+on_release: root.keys.discard('right') => ^
+on_press: root.keys.add('down') => ...for down...
+on_release: root.keys.discard('down') => ^
+on_press: root.keys.add('jump') => ...and for the jump.
+on_release: root.keys.discard('jump') => ^
 text: '<' => What the button says.
 text: '>' => ^
 text: 'Again' => ^

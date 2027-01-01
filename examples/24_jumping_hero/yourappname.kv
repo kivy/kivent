@@ -72,17 +72,25 @@
         size: root.width, '60sp'
         opacity: .6
         Button:
-            id: left
             text: '<'
+            always_release: True
+            on_press: root.keys.add('left')
+            on_release: root.keys.discard('left')
         Button:
-            id: right
             text: '>'
+            always_release: True
+            on_press: root.keys.add('right')
+            on_release: root.keys.discard('right')
         Button:
             text: 'Again'
             on_press: root.again()
         Button:
-            id: down
             text: 'Down'
+            always_release: True
+            on_press: root.keys.add('down')
+            on_release: root.keys.discard('down')
         Button:
-            id: jump
             text: 'Jump'
+            always_release: True
+            on_press: root.keys.add('jump')
+            on_release: root.keys.discard('jump')

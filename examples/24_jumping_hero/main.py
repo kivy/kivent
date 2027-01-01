@@ -42,6 +42,7 @@ class Game(Widget):
     girl = None
 
     def on_kv_post(self, base_widget):
+        self.keys = set()
         self.gameworld = self.ids.gameworld
         self.gameworld.init_gameworld(
             ['position', 'animation', 'hero', 'rules', 'camera', 'scenery',
@@ -52,7 +53,6 @@ class Game(Widget):
             state_name='main', screenmanager_screen='main',
             systems_added=['scenery', 'ground', 'renderer'])
         self.gameworld.state = 'main'
-        self.keys = set()
         Window.bind(on_key_down=self.on_key_down, on_key_up=self.on_key_up)
         self.load_pictures()
         for name, folder in ('jump', FOREST), ('ouch', FOREST), ('gem', GEMS):
@@ -147,7 +147,7 @@ class Game(Widget):
         self.keys.discard(KEYS.get(key))
 
     def wants(self, name):
-        return name in self.keys or self.ids[name].state == 'down'
+        return name in self.keys
 
     def play(self, dt):
         if self.girl is None:

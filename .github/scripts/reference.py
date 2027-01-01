@@ -27,6 +27,7 @@ PAGES = {
         'core/kivent_core/systems/scale_systems.pyx', 'core/kivent_core/systems/color_systems.pyx',
         'core/kivent_core/systems/lifespan.pyx']),
     'renderers': ('Renderers', 'The systems that draw.', ['core/kivent_core/systems/renderers.pyx']),
+    'trails': ('Trails', 'A soft band behind something fast.', ['core/kivent_core/systems/trail_system.pyx']),
     'camera': ('Camera and map', 'What you see of the world.', [
         'core/kivent_core/systems/gameview.pyx', 'core/kivent_core/systems/gamemap.pyx']),
     'animation': ('Animation', 'Pictures that change.', [

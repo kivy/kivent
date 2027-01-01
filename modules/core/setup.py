@@ -122,6 +122,7 @@ modules = {
         'gamemap',
         'renderers',
         'lifespan',
+        'trail_system',
         'animation_sys',
     ],
 }

@@ -41,6 +41,7 @@ SYSTEMS = {
     'steering': 'SteeringSystem',
     'steering_ai': 'SteeringAISystem',
     'lifespan': 'LifespanSystem',
+    'trail': 'TrailSystem',
     'particles': 'ParticleSystem',
     'particle_renderer': 'ParticleRenderer',
     'rotate_renderer': 'RotateRenderer',

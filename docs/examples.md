@@ -38,3 +38,4 @@ python main.py
 | `21_night` | A dark forest with a lantern, fireflies, ghosts and shadows, until the sun rises | [Lesson 19](tutorial/night.md) |
 | `22_stone_room` | A room with a fire, soft shadows, and a girl who gets dark behind the pillars | [Lesson 20](tutorial/room.md) |
 | `23_ghost_garden` | Many ghosts find their way through a garden to a girl | [Lesson 21](tutorial/garden.md) |
+| `24_jumping_hero` | Run over hills, jump over holes, and climb planks | [Lesson 22](tutorial/jumping.md) |

@@ -21,6 +21,7 @@ There is no code in this package. It only brings these seven, in the same versio
 | `kivent-skeleton` | Characters made of bones |
 | `kivent-lighting` | Night, torches and other lights |
 | `kivent-paths` | Many who find their way around walls |
+| `kivent-platformer` | A hero who runs, jumps and climbs hills |
 
 Do you want to stay on one version of Kivy? Use `kivent[kivy2]` or `kivent[kivy3]`.
 

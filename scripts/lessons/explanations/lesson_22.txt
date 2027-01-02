@@ -1,0 +1,239 @@
+# from os.path import abspath, dirname, join => Get the tools | Python doesn't know how to make games. So first, we fetch tools that other people made. `import` means "go and get it".
+from os.path import abspath, dirname, join => Tools to find files on your computer.
+import kivent_platformer => The helper for heroes. Loading it is enough: now the kv file knows `HeroSystem`.
+from kivy.core.window import Window => The window. It tells us which keys you press.
+from kivy.properties import NumericProperty, StringProperty => Numbers and words that the kv file can watch.
+# HERE = dirname(abspath(__file__)) => The level
+HERE = dirname(abspath(__file__)) => The folder of this file.
+FOREST = join(dirname(HERE), '18_haunted_forest', 'assets') => The girl and the trees come from the haunted forest.
+GEMS = join(dirname(HERE), '19_gem_forest', 'assets') => The sound of the gems comes from the gem forest.
+# The first line of the file is the sky, so we turn the lines around => ^
+with open(join(HERE, 'assets', 'level.txt')) as file: => Open the file with the level.
+LEVEL = file.read().split()[::-1] => Read it, and cut it into lines. `[::-1]` turns them around, because in a game, 0 is at the bottom.
+SQUARE = 48 => Each letter is a square, 48 wide and 48 high.
+WIDTH, HEIGHT = len(LEVEL[0]) * SQUARE, len(LEVEL) * SQUARE => So this is how big the level is.
+KINDS = {'#': 'wall', '/': 'up', '\\': 'down', '=': 'plank'} => What do the letters mean? A wall, two kinds of slopes, and a plank. (`'\\'` is only one `\`.)
+VIEW = 576 => How much of the level you see from below to above.
+# GIRL = {'speed': 270, 'jump_height': 152, 'width': 26, 'height': 66, => How she is
+GIRL = {'speed': 270, 'jump_height': 152, 'width': 26, 'height': 66, => She runs 270 far in a second, and jumps 152 high. That's a bit more than three squares. Her body is 26 wide and 66 high.
+'foot': -55} => Her feet are 55 below the middle of her picture.
+KEYS = {276: 'left', 275: 'right', 274: 'down', 273: 'jump', 32: 'jump'} => Each key has a number. These are the arrow keys, and 32 is the space bar.
+# class Rules(GameSystem): => The rules of the game
+class Rules(GameSystem): => A tiny system of our own.
+self.gameworld.parent.play(dt) => In every step, call `play` of our game. It's further down.
+# class Game(Widget): => This is our game
+class Game(Widget): => One big widget for everything.
+gems = NumericProperty(0) => How many gems do you have?
+all_gems = NumericProperty(0) => And how many are there?
+message = StringProperty('') => The big words in the middle. At first, there are none.
+girl = None => There's no girl yet.
+['position', 'animation', 'hero', 'rules', 'camera', 'scenery', => ...these: who knows the places, who swaps the pictures, who moves the girl, the rules, who looks, who draws the trees far away...
+'ground', 'renderer'], callback=self.start) => ...who draws the ground, and who draws the rest. Then call `start`.
+systems_added=['scenery', 'ground', 'renderer']) => In this screen, you see the trees, the ground before them, and the things in front.
+self.keys = set() => An empty bag for the keys and buttons that are down.
+Window.bind(on_key_down=self.on_key_down, on_key_up=self.on_key_up) => When you press a key or let it go, tell us.
+for name, folder in ('jump', FOREST), ('ouch', FOREST), ('gem', GEMS): => Three sounds, and where they are.
+self.gameworld.sound_manager.load_sound( => Load each one...
+name, join(folder, f'{name}.wav')) => ...from its file.
+self.build_level() => Build the level.
+models = self.gameworld.model_manager => A short name, so we type less.
+for atlas in (join(FOREST, 'scenery.atlas'), => Three files with many pictures: the trees...
+join(FOREST, 'actors.atlas'), => ...the girl...
+join(HERE, 'assets', 'tiles.atlas')): => ...and the ground, the flag and the gems.
+for name in texture_manager.load_atlas( => Load the file, and take each picture.
+atlas, mag_filter='nearest'): => `nearest` keeps the pixels sharp.
+if name in ('back', 'middle'): => Is it one of the big pictures with trees?
+width, height = width * 1.25, height * 1.25 => Then make it bigger, so it fills the window.
+models.load_textured_rectangle( => Make a shape for the picture:
+'vertex_format_4f', -width, height, name, f'{name}_left') => And the same again as in a mirror. **A minus in front of `width` turns it around.** Now she can look to the left.
+for side in '', '_left': => Do this for both sides.
+self.load_animation(f'stand{side}', ['attack1'], side) => She stands. One picture is enough.
+self.load_animation( => She runs:
+f'run{side}', [f'run{n}' for n in range(1, 8)], side) => seven pictures, `run1` to `run7`.
+self.load_animation(f'rise{side}', ['jump2'], side) => She goes up.
+self.load_animation(f'fall{side}', ['jump4'], side) => She comes down.
+self.load_animation('gem', [f'jewel{n}' for n in range(1, 5)]) => A gem turns around. It has four pictures.
+def load_animation(self, name, pictures, side=''): => Our own small helper for moving pictures.
+self.gameworld.animation_manager.load_animation(name, len(pictures), [ => Make the moving picture. It is a list:
+{'texture': picture, 'model': f'{picture}{side}', 'duration': 80} => each picture, its shape, and that it stays for 80 milliseconds.
+for picture in pictures]) => Do this for each picture.
+# def make(self, picture, x, y, renderer='renderer', **more): => Put something into the level
+def make(self, picture, x, y, renderer='renderer', **more): => Tell it which picture you want, where, and who draws it. `**more` is everything else that this thing can do.
+box = {'position': (x, y), **more, => Everything about the new thing goes into a box. First its place, then the rest.
+renderer: {'texture': picture, 'model_key': picture}} => Then its picture.
+# An animation needs a picture that is already there => ^
+order = sorted(box, key=lambda name: name == 'animation') => Make the parts in this order: everything as it is in the box, but the animation last.
+# def build_level(self): => Build the level
+def build_level(self): => This turns the letters into a world.
+self.scenery = [ => First the trees far away:
+(self.make(name, 0, 0, 'scenery'), n, slow) => a picture, its number, and how slow it moves,
+for name, slow in (('back', .8), ('middle', .55)) => for the trees at the back and in the middle. **What is far away moves slower.**
+for n in range(4)] => Four of each, side by side.
+self.gem_places, self.gem_ids = [], {} => Where gems belong, and which are there now.
+for row, line in enumerate(LEVEL): => Take each line, from below to above.
+for column, letter in enumerate(line): => Take each letter of this line.
+x, y = (column + .5) * SQUARE, (row + .5) * SQUARE => Where is the middle of this square? `.5` is half a square.
+if letter in KINDS: => Is it something to stand on?
+self.ids.hero.set_square(x, y, KINDS[letter]) => **Tell the hero system what is here.** A picture alone holds nobody.
+picture = KINDS[letter] => A slope and a plank have a picture with their own name.
+if letter == '#': => Is it a wall?
+above = LEVEL[row + 1][column] => Then look at the letter above it.
+picture = 'earth' if above in '#/\\' else 'turf' => Is there ground above? Then it's brown earth. If not, grass grows on it.
+self.make(picture, x, y, 'ground') => Put the picture there.
+elif letter == '*': => Is it a star?
+self.gem_places.append((x, y)) => Then a gem belongs here.
+elif letter == 'F': => Is it an F?
+self.flag = x => This is where the flag is.
+self.make('flag', x, y + SQUARE / 2, 'ground') => It's two squares high, so its middle is a bit higher.
+self.all_gems = len(self.gem_places) => Count the gems.
+self.girl = self.make( => Make the girl.
+'attack1', 0, 0, hero=GIRL, => **`hero` lets her run and jump.** Her place comes later.
+animation={'name': 'stand', 'loop': True}) => She stands still.
+self.jumps = 0 => How often did she jump?
+self.eye = [0, VIEW / 2] => Where the camera looks.
+self.again() => And go!
+# def again(self): => Start again
+def again(self): => This happens at the start, and when you press **Again**.
+for gem in self.gem_ids: => Take each gem that is still there...
+self.gameworld.remove_entity(gem) => ...out of the game.
+self.gem_ids = {} => Now there are none.
+for place in self.gem_places: => For each place:
+gem = self.make( => make a new gem.
+'jewel1', *place, animation={'name': 'gem', 'loop': True}) => It turns around, again and again.
+self.gem_ids[gem.entity_id] = place => Remember its number, and where it is.
+self.gems, self.message = 0, '' => You have no gems, and there are no words.
+self.safe = 2.5 * SQUARE, 2 * SQUARE - GIRL['foot'] => The safe place is at the start. Her **feet** are on the ground, so her middle is higher up.
+self.back_to_safe() => Put her there.
+def back_to_safe(self): => This puts her on the last safe place.
+self.girl.position.pos = self.safe => Here she is.
+self.girl.hero.velocity = 0, 0 => And she doesn't move.
+# def on_key_down(self, window, key, *more): => Keys and buttons
+def on_key_down(self, window, key, *more): => You press a key.
+self.keys.add(KEYS.get(key)) => Put its name into the bag.
+def on_key_up(self, window, key, *more): => You let it go.
+self.keys.discard(KEYS.get(key)) => Take it out again.
+def wants(self, name): => Do you want to go left, right, down, or jump?
+return name in self.keys => Yes, if its name is in the bag. The buttons on the screen put their names into it too.
+# def play(self, dt): => In every step
+def play(self, dt): => This happens about 60 times in a second.
+if self.girl is None: => Is the girl not there yet?
+return => Then wait.
+hero = self.girl.hero => A short name for the part of her that runs and jumps.
+hero.go = self.wants('right') - self.wants('left') => **Where to?** Right is 1, left is -1. Both or none is 0, and she stops.
+hero.jump = self.wants('jump') => **Is the jump button down?** We only pass it on. The hero system knows when she can jump.
+hero.down = self.wants('down') => With this, a jump goes down through a plank.
+if hero.jumps != self.jumps: => Did she jump just now?
+self.jumps = hero.jumps => Remember it...
+self.gameworld.sound_manager.play('jump', volume=.3) => ...and play the sound. `.3` is not very loud.
+x, y = self.girl.position.pos => Where is she?
+self.remember_safe_place(x, y) => Is it safe there?
+if y < -150: => Did she fall into a hole?
+self.gameworld.sound_manager.play('ouch', volume=.3) => Ouch!
+self.take_gems(x, y) => Is a gem here?
+if abs(x - self.flag) < 30: => Is she at the flag?
+self.message = f'You made it, with {self.gems} gems!' => Hooray!
+self.show(hero) => Choose her picture.
+self.look(x + hero.look * 90, y, dt) => Move the camera. It looks 90 ahead of her, so you see what comes.
+# def remember_safe_place(self, x, y): => Safe places and gems
+def remember_safe_place(self, x, y): => When she falls into a hole, she comes back to the last safe place.
+hero, level = self.girl.hero, self.ids.hero => Two short names.
+below = y + GIRL['foot'] - 5 => A tiny bit below her feet.
+if hero.on_ground and not hero.on_slope and all( => Does she stand, and not on a slope? And is there...
+level.is_wall(x + side, below) for side in (-40, 0, 40)): => ...ground below her, and also 40 to the left and to the right?
+self.safe = x, y => Then it's safe here.
+def take_gems(self, x, y): => This looks for gems near her.
+for gem, (gem_x, gem_y) in list(self.gem_ids.items()): => Look at each gem.
+if abs(gem_x - x) < 34 and abs(gem_y - y + 20) < 50: => Is it close to her body?
+del self.gem_ids[gem] => Forget it.
+self.gems += 1 => One more for you!
+self.gameworld.sound_manager.play('gem', volume=.3) => Pling!
+# def show(self, hero): => Which picture?
+def show(self, hero): => This chooses her moving picture.
+right, up = hero.velocity => How fast does she go to the right, and how fast up?
+if not hero.on_ground: => Is she in the air?
+name = 'rise' if up > 0 else 'fall' => Up, or down again?
+name = 'run' if abs(right) > 40 else 'stand' => Is she fast? Then she runs. If not, she stands.
+if hero.look < 0: => Does she look to the left?
+name += '_left' => Then take the picture from the mirror.
+if name != self.girl.animation.animation: => Is this a new one?
+self.girl.animation.animation = name => Then change it.
+# def look(self, x, y, dt): => The camera runs after her
+def look(self, x, y, dt): => This moves the camera.
+wide = VIEW * self.width / self.height => How much of the level do you see from left to right?
+turn = min(1, 4 * dt) => The camera is a bit lazy. In every step, it goes only a small part of the way.
+self.eye[0] += (x - self.eye[0]) * turn => A bit closer to the left or to the right...
+self.eye[1] += (max(VIEW / 2, y - 40) - self.eye[1]) * turn => ...and a bit up or down, but not below the ground.
+eye_x = max(wide / 2, min(WIDTH - wide / 2, self.eye[0])) => Don't look over the left or the right end of the level.
+eye_y = min(HEIGHT - VIEW / 2 + 60, self.eye[1]) => And not too far up.
+self.ids.camera.look_at((eye_x, eye_y)) => Look there.
+for thing, n, slow in self.scenery: => Now the trees far away.
+begin = eye_x * slow => They run after the camera, but slower.
+first = (eye_x - wide / 2 - begin) // 880 => Which picture is the first that you can see? One is 880 wide.
+thing.position.pos = begin + (first + n + .5) * 880, eye_y + 10 => Put them side by side. So the forest never ends.
+return Game() => Our game is the level.
+[Rules] def update(self, dt): => KivEnt calls this in every step of the game.
+# <Game>: => The world and its systems
+<Game>: => What our game is made of.
+system_count: 10 => There are not more than 10 systems.
+zones: {'general': 2000} => Space for 2000 things.
+# HeroSystem: => The hero system
+HeroSystem: => It moves everybody who runs and jumps.
+id: hero => Our name for it, so `main.py` can find it.
+square: 48 => How big a square is. It's the same number as `SQUARE` in `main.py`.
+map_size: 5904, 672 => How big the level is: 123 letters wide and 14 lines high, times 48.
+# Rules: => The rules and the camera
+camera_scale: 576 / max(1, root.height) => You always see 576 from below to above, however big the window is.
+render_system_order: ['renderer', 'ground', 'scenery'] => The first one is in front: the girl, then the ground, then the trees.
+system_id: 'scenery' => The one that draws the trees.
+system_names: ['scenery', 'position'] => It needs a picture and a place.
+# Label: => The words and the buttons
+size: root.width, '34sp' => As wide as the window, and 34 high.
+text: f'Gems: {root.gems} of {root.all_gems}' => It changes by itself when the numbers change.
+text: root.message => The big words in the middle.
+outline_width: 3 => A black line around the letters, so you can read them on every color.
+size: root.width, '60sp' => As wide as the window, and high enough for a finger.
+opacity: .6 => You can look through the buttons a bit.
+always_release: True => Tell us when the finger goes up, **even if it slid off the button**. If not, she would run on and on.
+on_press: root.keys.add('left') => Your finger is on the button: put its name into the bag, like a key.
+on_release: root.keys.discard('left') => Your finger is gone: take it out again.
+on_press: root.keys.add('right') => The same for the right...
+on_release: root.keys.discard('right') => ^
+on_press: root.keys.add('down') => ...for down...
+on_release: root.keys.discard('down') => ^
+on_press: root.keys.add('jump') => ...and for the jump.
+on_release: root.keys.discard('jump') => ^
+text: '<' => What the button says.
+text: '>' => ^
+text: 'Again' => ^
+text: 'Down' => ^
+text: 'Jump' => ^
+on_press: root.again() => Start again.
+size_of_gameworld: 100 * 1024 => How much memory the game may use: 100 MB.
+Rules: => Our own small system.
+system_id: 'rules' => Its name in the game.
+updateable: True => Call it in every step.
+do_components: False => Nothing in the game has a part of it.
+do_scroll_lock: False => The camera may look over the edge.
+do_scroll: False => Your finger doesn't move the camera.
+touch_pass_through: True => The camera leaves your clicks to us.
+top: root.height => At the top.
+def on_kv_post(self, base_widget): => Kivy calls this when the kv file is ready.
+self.gameworld = self.ids.gameworld => Give the game world a short name.
+[Game] def start(self): => The game world is ready. Now we fill it.
+self.gameworld.add_state( => Make a screen for the game:
+state_name='main', screenmanager_screen='main', => it is called `main`, and it uses the screen `main` of the kv file.
+self.load_pictures() => Get all pictures ready.
+def load_pictures(self): => This loads all pictures.
+width, height = texture_manager.get_size_by_name(name) => How big is it?
+'vertex_format_4f', width, height, name, name) => a rectangle that is as big as this, with the picture on it.
+entity_id = self.gameworld.init_entity(box, order) => Make it. We get its number.
+return self.gameworld.entities[entity_id] => Give the finished thing back.
+else: => If not:
+gamescreenmanager: screens => The helper that shows the pages. It's further down.
+system_names: ['animation', 'renderer'] => It swaps the pictures that the `renderer` draws.
+id: camera => Our name for it.
+system_names: ['ground', 'position'] => It needs a picture and a place.
+gameview: 'camera' => It draws what the camera sees.
+id: screens => Our name for the helper that shows the pages.
+BoxLayout: => Puts the buttons next to each other.
+font_size: '34sp' => Big letters.

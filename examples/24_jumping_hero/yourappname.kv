@@ -1,0 +1,96 @@
+<Game>:
+    GameWorld:
+        id: gameworld
+        gamescreenmanager: screens
+        size_of_gameworld: 100 * 1024
+        system_count: 10
+        zones: {'general': 2000}
+        PositionSystem2D:
+            gameworld: gameworld
+            zones: ['general']
+        AnimationSystem:
+            system_names: ['animation', 'renderer']
+            gameworld: gameworld
+            zones: ['general']
+        HeroSystem:
+            id: hero
+            gameworld: gameworld
+            zones: ['general']
+            square: 48
+            map_size: 5904, 672
+        Rules:
+            system_id: 'rules'
+            gameworld: gameworld
+            updateable: True
+            do_components: False
+        GameView:
+            id: camera
+            system_id: 'camera'
+            gameworld: gameworld
+            size: root.size
+            window_size: root.size
+            camera_scale: 576 / max(1, root.height)
+            do_scroll_lock: False
+            do_scroll: False
+            touch_pass_through: True
+            render_system_order: ['renderer', 'ground', 'scenery']
+        Renderer:
+            system_id: 'scenery'
+            system_names: ['scenery', 'position']
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            shader_source: '../assets/glsl/positionshader.glsl'
+        Renderer:
+            system_id: 'ground'
+            system_names: ['ground', 'position']
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            shader_source: '../assets/glsl/positionshader.glsl'
+        Renderer:
+            gameworld: gameworld
+            gameview: 'camera'
+            zones: ['general']
+            shader_source: '../assets/glsl/positionshader.glsl'
+    GameScreenManager:
+        id: screens
+        size: root.size
+        gameworld: gameworld
+        GameScreen:
+            name: 'main'
+    Label:
+        size: root.width, '34sp'
+        top: root.height
+        text: f'Gems: {root.gems} of {root.all_gems}'
+    Label:
+        size: root.size
+        text: root.message
+        font_size: '34sp'
+        outline_width: 3
+    BoxLayout:
+        size: root.width, '60sp'
+        opacity: .6
+        Button:
+            text: '<'
+            always_release: True
+            on_press: root.keys.add('left')
+            on_release: root.keys.discard('left')
+        Button:
+            text: '>'
+            always_release: True
+            on_press: root.keys.add('right')
+            on_release: root.keys.discard('right')
+        Button:
+            text: 'Again'
+            on_press: root.again()
+        Button:
+            text: 'Down'
+            always_release: True
+            on_press: root.keys.add('down')
+            on_release: root.keys.discard('down')
+        Button:
+            text: 'Jump'
+            always_release: True
+            on_press: root.keys.add('jump')
+            on_release: root.keys.discard('jump')

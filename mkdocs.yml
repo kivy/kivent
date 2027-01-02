@@ -91,6 +91,7 @@ nav:
       - "19. Good night, forest!": tutorial/night.md
       - "20. The room with the fire": tutorial/room.md
       - "21. The garden of the ghosts": tutorial/garden.md
+      - "22. The jumping hero": tutorial/jumping.md
       - A faster helper: tutorial/cython.md
       - The haunted forest:
           - tutorial/forest/index.md
@@ -127,6 +128,7 @@ nav:
       - Night and lights: guides/lighting.md
       - Shadows: guides/shadows.md
       - Finding the way: guides/paths.md
+      - Running and jumping: guides/platformer.md
       - Memory and zones: guides/memory.md
       - Fast Python: guides/fast_python.md
   - Examples: examples.md
@@ -153,6 +155,7 @@ nav:
       - Skeletons (kivent_skeleton): reference/skeleton.md
       - Lights (kivent_lighting): reference/lighting.md
       - Finding the way (kivent_paths): reference/paths.md
+      - Running and jumping (kivent_platformer): reference/platformer.md
       - Inside the drawing: reference/drawing.md
       - Inside the memory: reference/memory.md
   - Help: help.md

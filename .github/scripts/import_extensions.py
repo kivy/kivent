@@ -22,6 +22,7 @@ PACKAGES = {
     'kivent_skeleton': 'skeleton',
     'kivent_lighting': 'lighting',
     'kivent_paths': 'paths',
+    'kivent_platformer': 'platformer',
 }
 SUFFIXES = tuple(importlib.machinery.EXTENSION_SUFFIXES)
 

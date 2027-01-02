@@ -20,5 +20,6 @@ projectiles => The guide [Weapons and bullets](../guides/projectiles.md) has an 
 skeleton => The guide [Characters made of bones](../guides/skeleton.md) shows how to use them.
 lighting => The guides [Night and lights](../guides/lighting.md) and [Shadows](../guides/shadows.md) show how to use them.
 paths => The guide [Finding the way](../guides/paths.md) shows how to use them.
+platformer => The guide [Running and jumping](../guides/platformer.md) shows how to use them.
 drawing => The guide [Drawing](../guides/drawing.md#how-it-works-inside) tells the story behind these classes.
 memory => The guide [Memory and zones](../guides/memory.md) tells the story behind these classes.

@@ -164,6 +164,7 @@ renderers for shapes without a picture have `poly` in their name. They only want
 | `steering` | [SteeringSystem](../reference/cymunk.md#SteeringSystem) | `{'target': (x, y), 'speed': 250.}` | Drives to a place. |
 | `steering_ai` | [SteeringAISystem](../reference/cymunk.md#SteeringAISystem) | `{'target': entity_id}` | Follows another entity. |
 | `path` | [PathSystem](../reference/paths.md#PathSystem) | `{'speed': 80}` | [Finds the way](paths.md) around walls. No physics needed. |
+| `hero` | [HeroSystem](../reference/platformer.md#HeroSystem) | `{'width': 26, 'height': 66}` | [Runs and jumps](platformer.md) through your level. No physics needed. |
 
 ### Show the world
 
